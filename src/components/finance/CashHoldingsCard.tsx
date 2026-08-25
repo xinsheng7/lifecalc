@@ -207,24 +207,26 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
                   <strong>Retirement</strong>
                 </div>
               ) : (
-                <label className="input-group holding-type-input" htmlFor={`holding-${holding.id}-type`}>
-                  <span className="input-label">Type</span>
-                  <span className="input-control">
-                    <select
-                      id={`holding-${holding.id}-type`}
-                      value={fixedDeposit ? 'fixed-deposit' : 'flexible'}
-                      onChange={(event) => updateHolding(index, {
+                <div className="input-group holding-type-input">
+                  <span className="input-label" id={`holding-${holding.id}-type-label`}>Type</span>
+                  <div className="holding-type-options" role="group" aria-labelledby={`holding-${holding.id}-type-label`}>
+                    <button
+                      type="button"
+                      className={!fixedDeposit ? 'holding-type-option holding-type-option-active' : 'holding-type-option'}
+                      aria-pressed={!fixedDeposit}
+                      onClick={() => updateHolding(index, { ...holding, fixedDepositTenureMonths: null })}
+                    >Flexible</button>
+                    <button
+                      type="button"
+                      className={fixedDeposit ? 'holding-type-option holding-type-option-active' : 'holding-type-option'}
+                      aria-pressed={fixedDeposit}
+                      onClick={() => updateHolding(index, {
                         ...holding,
-                        fixedDepositTenureMonths: event.currentTarget.value === 'fixed-deposit'
-                          ? holding.fixedDepositTenureMonths ?? 12
-                          : null,
+                        fixedDepositTenureMonths: holding.fixedDepositTenureMonths ?? 12,
                       })}
-                    >
-                      <option value="flexible">Flexible</option>
-                      <option value="fixed-deposit">Fixed deposit</option>
-                    </select>
-                  </span>
-                </label>
+                    >Fixed deposit</button>
+                  </div>
+                </div>
               )}
               {fixedDeposit ? (
                 <NumberInput

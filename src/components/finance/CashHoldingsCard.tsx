@@ -201,12 +201,7 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
                 step={0.01}
                 className="holding-yield-input"
               />
-              {holding.isEpf ? (
-                <div className="holding-static-field holding-type-input">
-                  <span>Type</span>
-                  <strong>Retirement</strong>
-                </div>
-              ) : (
+              {!holding.isEpf ? (
                 <div className="input-group holding-type-input">
                   <span className="input-label" id={`holding-${holding.id}-type-label`}>Type</span>
                   <div className="holding-type-options" role="group" aria-labelledby={`holding-${holding.id}-type-label`}>
@@ -227,7 +222,7 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
                     >Fixed deposit</button>
                   </div>
                 </div>
-              )}
+              ) : null}
               {fixedDeposit ? (
                 <NumberInput
                   id={`holding-${holding.id}-tenure`}
@@ -240,12 +235,7 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
                   integer
                   className="holding-tenure-input"
                 />
-              ) : (
-                <div className="holding-static-field holding-tenure-input">
-                  <span>FD tenure</span>
-                  <strong>Not fixed</strong>
-                </div>
-              )}
+              ) : null}
               <div className="holding-daily">
                 <span>{fixedDeposit ? `Value at ${holding.fixedDepositTenureMonths}M maturity` : holding.isEpf && !includeEpf ? 'Own earnings / day' : 'Earns / day'}</span>
                 <strong>{formatCurrency(fixedDeposit

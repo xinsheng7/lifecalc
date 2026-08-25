@@ -10,9 +10,9 @@ export const DEFAULT_COMMUTE_STATE: CommuteState = {
 
 export const DEFAULT_FINANCE_STATE: FinanceState = {
   holdings: [
-    { id: 'high-yield-savings', name: 'High-yield savings', balance: 30000, annualRatePercent: 4, isEpf: false },
-    { id: 'flexible-cash', name: 'Flexible cash', balance: 15000, annualRatePercent: 3, isEpf: false },
-    { id: 'epf-retirement', name: 'EPF', balance: 0, annualRatePercent: 0, isEpf: true },
+    { id: 'high-yield-savings', name: 'High-yield savings', balance: 30000, annualRatePercent: 4, isEpf: false, fixedDepositTenureMonths: null },
+    { id: 'flexible-cash', name: 'Flexible cash', balance: 15000, annualRatePercent: 3, isEpf: false, fixedDepositTenureMonths: null },
+    { id: 'epf-retirement', name: 'EPF', balance: 0, annualRatePercent: 0, isEpf: true, fixedDepositTenureMonths: null },
   ],
   includeEpf: false,
   projectionPeriod: '1year',
@@ -114,7 +114,25 @@ export function normalizeCommuteState(value: unknown): CommuteState {
   };
 }
 
-const validProjectionPeriods = new Set<ProjectionPeriod>(['1month', '3months', '6months', '1year', '3years', '5years']);
+const validProjectionPeriods = new Set<ProjectionPeriod>([
+  '1month',
+  '3months',
+  '6months',
+  '9months',
+  '10months',
+  '1year',
+  '3years',
+  '5years',
+]);
+
+function fixedDepositTenure(value: unknown): number | null {
+  return typeof value === 'number'
+    && Number.isFinite(value)
+    && Number.isInteger(value)
+    && value > 0
+    ? value
+    : null;
+}
 
 function normalizeHolding(value: unknown, index: number, seenIds: Set<string>): CashHolding {
   const holding = isRecord(value) ? value : {};
@@ -132,6 +150,7 @@ function normalizeHolding(value: unknown, index: number, seenIds: Set<string>): 
     balance: nonNegativeNumber(holding.balance, 0),
     annualRatePercent: nonNegativeNumber(holding.annualRatePercent, 0),
     isEpf: inferredEpf,
+    fixedDepositTenureMonths: inferredEpf ? null : fixedDepositTenure(holding.fixedDepositTenureMonths),
   };
 }
 
@@ -155,6 +174,7 @@ export function normalizeFinanceState(value: unknown): FinanceState {
       balance: nonNegativeNumber(value.settings.balance, 45000),
       annualRatePercent: nonNegativeNumber(value.settings.annualRatePercent, 4),
       isEpf: false,
+      fixedDepositTenureMonths: null,
     }];
   } else {
     holdings = DEFAULT_FINANCE_STATE.holdings;
@@ -169,6 +189,7 @@ export function normalizeFinanceState(value: unknown): FinanceState {
         balance: 0,
         annualRatePercent: 0,
         isEpf: true,
+        fixedDepositTenureMonths: null,
       },
     ];
   }

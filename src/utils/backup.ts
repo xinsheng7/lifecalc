@@ -10,7 +10,7 @@ import type { CashHolding, FinanceState, ProjectionPeriod, Purchase } from '@/sr
 import type { WorkLogState, WorkVersion } from '@/src/types/work';
 
 export const LIFECALC_BACKUP_FORMAT = 'lifecalc-backup';
-export const LIFECALC_BACKUP_VERSION = 2;
+export const LIFECALC_BACKUP_VERSION = 3;
 
 export interface LifeCalcBackup {
   format: typeof LIFECALC_BACKUP_FORMAT;
@@ -61,14 +61,25 @@ function isCommuteState(value: unknown): value is CommuteState {
     && isNonNegativeNumber(value.settings.tripsPerDay, true);
 }
 
-function isCashHolding(value: unknown): value is CashHolding {
+function isFixedDepositTenure(value: unknown): value is number | null {
+  return value === null
+    || (typeof value === 'number' && Number.isInteger(value) && value > 0);
+}
+
+function isCashHolding(value: unknown, requireFixedDepositTenure: boolean): value is CashHolding {
   if (!isRecord(value)) return false;
-  return isString(value.id)
+  const hasBaseFields = isString(value.id)
     && value.id.trim().length > 0
     && isString(value.name)
     && isNonNegativeNumber(value.balance)
     && isNonNegativeNumber(value.annualRatePercent)
     && typeof value.isEpf === 'boolean';
+  if (!hasBaseFields) return false;
+
+  const hasTenure = Object.prototype.hasOwnProperty.call(value, 'fixedDepositTenureMonths');
+  if (!hasTenure) return !requireFixedDepositTenure;
+  if (!isFixedDepositTenure(value.fixedDepositTenureMonths)) return false;
+  return value.isEpf !== true || value.fixedDepositTenureMonths === null;
 }
 
 function isPurchase(value: unknown): value is Purchase {
@@ -86,16 +97,18 @@ const VALID_PROJECTION_PERIODS = new Set<ProjectionPeriod>([
   '1month',
   '3months',
   '6months',
+  '9months',
+  '10months',
   '1year',
   '3years',
   '5years',
 ]);
 
-function isFinanceState(value: unknown): value is FinanceState {
+function isFinanceState(value: unknown, requireFixedDepositTenure: boolean): value is FinanceState {
   if (!isRecord(value) || !Array.isArray(value.holdings) || value.holdings.length === 0) return false;
-  if (!value.holdings.every(isCashHolding)) return false;
+  if (!value.holdings.every((holding) => isCashHolding(holding, requireFixedDepositTenure))) return false;
 
-  const holdingIds = value.holdings.map((holding) => holding.id);
+  const holdingIds = (value.holdings as CashHolding[]).map((holding) => holding.id);
   return new Set(holdingIds).size === holdingIds.length
     && typeof value.includeEpf === 'boolean'
     && isPurchase(value.purchase)
@@ -157,7 +170,7 @@ export function parseLifeCalcBackup(value: unknown): ParsedLifeCalcBackup {
   if (!isRecord(value) || value.format !== LIFECALC_BACKUP_FORMAT) {
     throw new Error('This file is not a LifeCalc backup.');
   }
-  if (value.schemaVersion !== 1 && value.schemaVersion !== LIFECALC_BACKUP_VERSION) {
+  if (value.schemaVersion !== 1 && value.schemaVersion !== 2 && value.schemaVersion !== LIFECALC_BACKUP_VERSION) {
     if (typeof value.schemaVersion === 'number' && value.schemaVersion > LIFECALC_BACKUP_VERSION) {
       throw new Error('This backup was created by a newer version of LifeCalc.');
     }
@@ -175,12 +188,12 @@ export function parseLifeCalcBackup(value: unknown): ParsedLifeCalcBackup {
   if (!isCommuteState(commute)) {
     throw new Error('The commute data in this backup is invalid.');
   }
-  if (!isFinanceState(finance)) {
+  if (!isFinanceState(finance, value.schemaVersion === LIFECALC_BACKUP_VERSION)) {
     throw new Error('The finance data in this backup is invalid.');
   }
 
   let workLog: WorkLogState | null = null;
-  if (value.schemaVersion === LIFECALC_BACKUP_VERSION) {
+  if (value.schemaVersion === 2 || value.schemaVersion === LIFECALC_BACKUP_VERSION) {
     const storedWorkLog = value['lifecalc.workLog'];
     if (storedWorkLog === undefined) {
       throw new Error('The backup must contain work log data.');

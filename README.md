@@ -32,10 +32,11 @@ LifeCalc is a private, local-first dashboard for comparing commute routes, under
 ### Finance calculator
 
 - Track multiple named cash locations, each with its own balance and annual rate.
+- Mark any holding as a fixed deposit and enter its actual whole-month tenure, including terms such as 3, 6, 9, or 10 months.
 - Drag holdings to arrange them in your preferred order.
-- View combined daily, monthly, and yearly earnings.
-- Project each holding independently using daily compounding from one month to five years.
-- Record EPF separately and include or exclude it from every total, projection, and purchase calculation.
+- View combined daily and monthly equivalents plus term-aware earnings over the next 12 months.
+- Project flexible holdings with daily compounding and FDs with simple interest up to their maturity date.
+- Record EPF separately and include or exclude it from tracked totals and projections while keeping it unavailable for purchases.
 - Compare paying for a purchase in full or through installments.
 - Estimate interest forgone and the opportunity-adjusted cash impact over one, three, and five years.
 
@@ -99,7 +100,7 @@ LifeCalc has no account, backend, database, analytics service, or external finan
 - `lifecalc.finance`
 - `lifecalc.workLog`
 
-The device-only light/dark preference is stored separately as `lifecalc.theme`. Backups contain the two calculator records and the work log, not the theme preference. Older schema-v1 backups still import safely and leave any existing work log unchanged.
+The device-only light/dark preference is stored separately as `lifecalc.theme`. Backups contain the two calculator records and the work log, not the theme preference. Older schema-v1 and schema-v2 backups still import safely; schema-v1 imports leave any existing work log unchanged.
 
 The data is specific to the browser profile and site address where it was entered. For example, localhost and a separately hosted copy do not share records. Clearing browser site data removes it, and it is not automatically synchronized elsewhere. Use **Home → Export data** to create a portable backup before clearing site data or moving browsers, then use **Import data** to restore it. The JSON backup is not encrypted, so store it somewhere private.
 
@@ -110,10 +111,12 @@ If browser storage is unavailable, LifeCalc can keep changes in memory only unti
 - Commute cost is fuel cost plus toll and parking for one entered route trip.
 - Route values are treated as one-way trips; use two trips per day for a return commute.
 - Monthly commute impact multiplies the route difference by office days and trips per day. Maintenance, depreciation, insurance, and changing traffic are not modeled.
-- Finance summary earnings use simple daily, monthly, and annual estimates.
-- Growth projections compound each included holding daily at its entered annual rate.
-- EPF is excluded by default because it is treated as unavailable until age 55. The switch controls whether it participates in all finance calculations, but the app does not validate actual withdrawal eligibility or current EPF rules.
-- Full-cash purchase opportunity cost assumes the payment is drawn proportionally from included holdings.
+- Flexible-cash and EPF summary earnings use daily and monthly equivalents at the entered annual rate; their growth projections compound daily.
+- Fixed-deposit interest is estimated as `principal × annual rate × tenure months ÷ 12`. Projection buttons use their stated whole-month period, assume the term starts today, and stop growth at maturity without automatic renewal.
+- The next-12-month figure compounds flexible holdings daily and includes each FD only through its stated maturity. Rates are still entered as `% p.a.` even when the FD term is shorter than a year.
+- FDs remain part of tracked balances and earning projections, but are excluded from cash available now and purchase-funding calculations while locked.
+- EPF is excluded by default because it is treated as unavailable until age 55. The switch controls tracked earnings and projections, but EPF stays outside cash-available-now and purchase calculations. The app does not validate actual withdrawal eligibility or current EPF rules.
+- Full-cash purchase opportunity cost assumes the payment is drawn proportionally from available flexible-cash holdings.
 - Installment estimates treat the down payment as due today and monthly payments as due every 30 days. Only the immediate payment is checked against the current included balance; future income and full-plan affordability are not modeled.
 - Rates are assumed to remain unchanged. Taxes, fees, inflation, future income, new deposits, and withdrawals are not modeled.
 

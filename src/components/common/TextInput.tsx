@@ -4,11 +4,12 @@ interface TextInputProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  className?: string;
 }
 
-export function TextInput({ id, label, value, onChange, placeholder }: TextInputProps) {
+export function TextInput({ id, label, value, onChange, placeholder, className = '' }: TextInputProps) {
   return (
-    <label className="input-group" htmlFor={id}>
+    <label className={`input-group ${className}`.trim()} htmlFor={id}>
       <span className="input-label">{label}</span>
       <span className="input-control">
         <input

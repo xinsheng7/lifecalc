@@ -42,7 +42,7 @@ export function PurchaseOpportunityCard({ holdings, purchase, onChange }: Purcha
     <section className="purchase-card" aria-labelledby="purchase-title">
       <div className="purchase-heading">
         <div><p className="eyebrow">Spend or save?</p><h2 id="purchase-title">Thinking of buying something?</h2></div>
-        <p>Compare paying in full with spreading the cash impact across installments.</p>
+        <p>Compare payment options using cash available now; locked FDs stay outside this calculation.</p>
       </div>
 
       <div className="purchase-inputs">
@@ -118,7 +118,7 @@ export function PurchaseOpportunityCard({ holdings, purchase, onChange }: Purcha
               <span>Interest opportunity cost</span>
               <small>
                 {purchase.paymentMode === 'cash'
-                  ? 'Assumes the purchase is funded proportionally from all included cash places.'
+                  ? 'Assumes the purchase is funded proportionally from your available flexible cash places.'
                   : 'Each payment starts giving up interest only from its scheduled due date.'}
               </small>
             </div>

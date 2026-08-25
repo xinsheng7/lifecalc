@@ -5,10 +5,12 @@ import type { CashHolding } from '@/src/types/finance';
 import { formatCurrency } from '@/src/utils/formatters';
 import {
   calculateDailyInterest,
-  calculatePortfolioAnnualInterest,
+  calculateFixedDepositMaturityValue,
   calculatePortfolioBalance,
+  calculatePortfolioNextTwelveMonthsInterest,
   calculateWeightedAnnualRate,
   getIncludedHoldings,
+  isFixedDeposit,
 } from '@/src/utils/yieldCalculator';
 
 interface CashHoldingsCardProps {
@@ -29,7 +31,7 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
   const hasEpf = holdings.some((holding) => holding.isEpf);
   const includedHoldings = getIncludedHoldings(holdings, includeEpf);
   const totalBalance = calculatePortfolioBalance(includedHoldings);
-  const annualInterest = calculatePortfolioAnnualInterest(includedHoldings);
+  const nextTwelveMonthsInterest = calculatePortfolioNextTwelveMonthsInterest(includedHoldings);
   const weightedRate = calculateWeightedAnnualRate(includedHoldings);
 
   const updateHolding = (index: number, nextHolding: CashHolding) => {
@@ -45,6 +47,22 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
         balance: 0,
         annualRatePercent: 0,
         isEpf: false,
+        fixedDepositTenureMonths: null,
+      },
+    ]);
+  };
+
+  const addFixedDeposit = () => {
+    const fixedDepositCount = holdings.filter(isFixedDeposit).length;
+    onChange([
+      ...holdings,
+      {
+        id: createHoldingId(),
+        name: `Fixed deposit ${fixedDepositCount + 1}`,
+        balance: 0,
+        annualRatePercent: 0,
+        isEpf: false,
+        fixedDepositTenureMonths: 12,
       },
     ]);
   };
@@ -58,6 +76,7 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
         balance: 0,
         annualRatePercent: 0,
         isEpf: true,
+        fixedDepositTenureMonths: null,
       },
     ]);
   };
@@ -103,17 +122,20 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
           ) : (
             <button className="add-epf-button" type="button" onClick={addEpfHolding}>+ Add EPF</button>
           )}
+          <button className="add-epf-button" type="button" onClick={addFixedDeposit}>+ Add FD</button>
           <button className="add-holding-button" type="button" onClick={addHolding}>+ Add place</button>
         </div>
-        <p className="cash-holdings-help">Add each account with its own annual rate. EPF stays recorded even when excluded from calculations. Drag the grip to rearrange.</p>
+        <p className="cash-holdings-help">Choose Fixed deposit for money locked into a term, then enter any whole-month tenure such as 3, 6, 9, or 10 months. Rates stay annualized (% p.a.).</p>
       </div>
 
       <div className="holding-list">
         {holdings.map((holding, index) => {
           const holdingName = holding.name.trim() || `cash place ${index + 1}`;
+          const fixedDeposit = isFixedDeposit(holding);
           const rowClasses = [
             'holding-row',
             holding.isEpf ? 'holding-row-epf' : '',
+            fixedDeposit ? 'holding-row-fd' : '',
             holding.isEpf && !includeEpf ? 'holding-row-epf-excluded' : '',
             draggingId === holding.id ? 'holding-row-dragging' : '',
             dragOverId === holding.id ? 'holding-row-drop-target' : '',
@@ -159,6 +181,7 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
                 value={holding.name}
                 onChange={(name) => updateHolding(index, { ...holding, name })}
                 placeholder="e.g. Savings account"
+                className="holding-name-input"
               />
               <NumberInput
                 id={`holding-${holding.id}-balance`}
@@ -167,6 +190,7 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
                 onChange={(balance) => updateHolding(index, { ...holding, balance })}
                 prefix="RM"
                 step={100}
+                className="holding-balance-input"
               />
               <NumberInput
                 id={`holding-${holding.id}-yield`}
@@ -175,10 +199,56 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
                 onChange={(annualRatePercent) => updateHolding(index, { ...holding, annualRatePercent })}
                 suffix="% p.a."
                 step={0.01}
+                className="holding-yield-input"
               />
+              {holding.isEpf ? (
+                <div className="holding-static-field holding-type-input">
+                  <span>Type</span>
+                  <strong>Retirement</strong>
+                </div>
+              ) : (
+                <label className="input-group holding-type-input" htmlFor={`holding-${holding.id}-type`}>
+                  <span className="input-label">Type</span>
+                  <span className="input-control">
+                    <select
+                      id={`holding-${holding.id}-type`}
+                      value={fixedDeposit ? 'fixed-deposit' : 'flexible'}
+                      onChange={(event) => updateHolding(index, {
+                        ...holding,
+                        fixedDepositTenureMonths: event.currentTarget.value === 'fixed-deposit'
+                          ? holding.fixedDepositTenureMonths ?? 12
+                          : null,
+                      })}
+                    >
+                      <option value="flexible">Flexible</option>
+                      <option value="fixed-deposit">Fixed deposit</option>
+                    </select>
+                  </span>
+                </label>
+              )}
+              {fixedDeposit ? (
+                <NumberInput
+                  id={`holding-${holding.id}-tenure`}
+                  label="FD tenure"
+                  value={holding.fixedDepositTenureMonths ?? 12}
+                  onChange={(fixedDepositTenureMonths) => updateHolding(index, { ...holding, fixedDepositTenureMonths })}
+                  suffix="months"
+                  step={1}
+                  min={1}
+                  integer
+                  className="holding-tenure-input"
+                />
+              ) : (
+                <div className="holding-static-field holding-tenure-input">
+                  <span>FD tenure</span>
+                  <strong>Not fixed</strong>
+                </div>
+              )}
               <div className="holding-daily">
-                <span>{holding.isEpf && !includeEpf ? 'Own earnings / day' : 'Earns / day'}</span>
-                <strong>{formatCurrency(calculateDailyInterest(holding.balance, holding.annualRatePercent))}</strong>
+                <span>{fixedDeposit ? `Value at ${holding.fixedDepositTenureMonths}M maturity` : holding.isEpf && !includeEpf ? 'Own earnings / day' : 'Earns / day'}</span>
+                <strong>{formatCurrency(fixedDeposit
+                  ? calculateFixedDepositMaturityValue(holding)
+                  : calculateDailyInterest(holding.balance, holding.annualRatePercent))}</strong>
               </div>
               <div className="holding-actions">
                 <button
@@ -196,9 +266,9 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
       </div>
 
       <dl className="portfolio-strip">
-        <div><dt>{includeEpf && hasEpf ? 'Balance including EPF' : 'Total liquid cash'}</dt><dd>{formatCurrency(totalBalance)}</dd></div>
+        <div><dt>{includeEpf && hasEpf ? 'Balance including EPF' : 'Tracked balance'}</dt><dd>{formatCurrency(totalBalance)}</dd></div>
         <div><dt>Blended annual yield</dt><dd>{weightedRate.toFixed(2)}%</dd></div>
-        <div><dt>Estimated yearly earnings</dt><dd>{formatCurrency(annualInterest)}</dd></div>
+        <div><dt>Interest next 12 months</dt><dd>{formatCurrency(nextTwelveMonthsInterest)}</dd></div>
       </dl>
     </section>
   );

@@ -28,7 +28,7 @@ import {
   calculatePortfolioDailyInterest,
   calculatePortfolioPurchaseOpportunityCost,
   calculateWeightedAnnualRate,
-  getIncludedHoldings,
+  getLiquidHoldings,
 } from '@/src/utils/yieldCalculator';
 
 interface DashboardPageProps {
@@ -67,7 +67,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
   });
   const importInputRef = useRef<HTMLInputElement>(null);
 
-  const liquidHoldings = getIncludedHoldings(finance.holdings, false);
+  const liquidHoldings = getLiquidHoldings(finance.holdings);
   const liquidCash = calculatePortfolioBalance(liquidHoldings);
   const dailyEarnings = calculatePortfolioDailyInterest(liquidHoldings);
   const weightedYield = calculateWeightedAnnualRate(liquidHoldings);
@@ -243,7 +243,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           </div>
           <dl className="dashboard-number-list">
             <div>
-              <dt><span>Total liquid cash</span><small>EPF kept separate</small></dt>
+              <dt><span>Total liquid cash</span><small>FDs and EPF kept separate</small></dt>
               <dd>{formatCurrency(liquidCash)}</dd>
             </div>
             <div>

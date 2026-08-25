@@ -4,6 +4,7 @@ export interface CashHolding {
   balance: number;
   annualRatePercent: number;
   isEpf: boolean;
+  fixedDepositTenureMonths: number | null;
 }
 
 export interface Purchase {
@@ -19,6 +20,8 @@ export type ProjectionPeriod =
   | '1month'
   | '3months'
   | '6months'
+  | '9months'
+  | '10months'
   | '1year'
   | '3years'
   | '5years';

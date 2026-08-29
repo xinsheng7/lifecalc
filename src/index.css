@@ -135,11 +135,13 @@ select option, .currency-select option, .select-input option, .holding-meta-sele
 .page-header h1 { margin: 0; max-width: 680px; font-size: clamp(36px, 4vw, 58px); font-weight: 720; letter-spacing: -.055em; line-height: .99; }
 .page-header p:last-child { margin: 18px 0 0; max-width: 590px; color: var(--muted); font-size: 15px; line-height: 1.65; }
 .page-header > .input-group { width: 205px; flex: 0 0 auto; }
-.scenario-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto max-content; align-items: end; gap: 12px 18px; margin: -10px 0 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-translucent); padding: 13px 15px; }
+.scenario-bar { display: grid; grid-template-columns: minmax(0, 1fr) 140px max-content; align-items: end; gap: 12px 18px; margin: -10px 0 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface-translucent); padding: 13px 15px; }
 .scenario-bar label { display: grid; min-width: 0; gap: 6px; }
-.scenario-bar label > span { color: var(--muted); font-size: 12px; font-weight: 700; }
+.scenario-label { display: inline-flex; min-width: 0; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.scenario-label > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scenario-icon { display: inline-flex; width: 18px; flex: 0 0 18px; align-items: center; justify-content: center; font-size: 14px; line-height: 1; }
 .scenario-bar select { min-height: 42px; min-width: 0; width: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-input); padding: 8px 34px 8px 11px; color: var(--ink); font-size: 14px; font-weight: 680; text-overflow: ellipsis; white-space: nowrap; }
-.scenario-meta { align-self: center; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.scenario-meta { align-self: center; width: 140px; min-width: 0; overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .scenario-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .scenario-actions button { min-height: 38px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-soft); padding: 7px 10px; color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .scenario-actions button:hover:not(:disabled) { border-color: #82968b; color: var(--ink); }

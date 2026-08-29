@@ -32,6 +32,20 @@ test('scenarios can be duplicated and linked', async ({ page }) => {
   await expect(page).toHaveURL(/scenario=commute-/);
 });
 
+test('scenario bars keep their icons and date column aligned', async ({ page }) => {
+  await page.goto('/travel/budget');
+  await expect(page.locator('.scenario-icon')).toHaveText('✈️');
+  const travelMeta = await page.locator('.scenario-meta').boundingBox();
+
+  await page.goto('/commute');
+  await expect(page.locator('.scenario-icon')).toHaveText('🚗');
+  const commuteMeta = await page.locator('.scenario-meta').boundingBox();
+
+  expect(travelMeta).not.toBeNull();
+  expect(commuteMeta).not.toBeNull();
+  expect(Math.abs((travelMeta?.x ?? 0) - (commuteMeta?.x ?? 0))).toBeLessThan(1);
+});
+
 test('mobile navigation remains available above the safe area', async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.includes('mobile'), 'Mobile-only assertion');
   await page.goto('/');

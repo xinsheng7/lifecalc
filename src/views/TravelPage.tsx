@@ -241,6 +241,7 @@ export function TravelPage({ routeTab, onRouteTabChange }: TravelPageProps = {})
 
       <ScenarioBar
         label="Travel"
+        icon="✈️"
         items={scenarios.items}
         activeId={scenarios.activeId}
         onSelect={selectScenario}

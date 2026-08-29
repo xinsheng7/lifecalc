@@ -188,6 +188,7 @@ export function CommutePage() {
 
       <ScenarioBar
         label="Commute"
+        icon="🚗"
         items={scenarios.items}
         activeId={scenarios.activeId}
         onSelect={selectScenario}

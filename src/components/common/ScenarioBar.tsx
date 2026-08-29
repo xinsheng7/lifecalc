@@ -2,6 +2,7 @@ import type { ScenarioRecord } from '@/src/types/scenarios';
 
 interface ScenarioBarProps<T> {
   label: string;
+  icon: string;
   items: Array<ScenarioRecord<T>>;
   activeId: string;
   onSelect: (id: string) => void;
@@ -13,6 +14,7 @@ interface ScenarioBarProps<T> {
 
 export function ScenarioBar<T>({
   label,
+  icon,
   items,
   activeId,
   onSelect,
@@ -30,7 +32,10 @@ export function ScenarioBar<T>({
   return (
     <section className="scenario-bar" aria-label={`${label} scenarios`}>
       <label htmlFor={`${label}-scenario-select`}>
-        <span>{label}</span>
+        <span className="scenario-label">
+          <span className="scenario-icon" aria-hidden="true">{icon}</span>
+          <span>{label}</span>
+        </span>
         <select id={`${label}-scenario-select`} value={activeId} onChange={(event) => onSelect(event.currentTarget.value)}>
           {items.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>

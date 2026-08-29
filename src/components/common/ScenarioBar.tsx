@@ -42,7 +42,16 @@ export function ScenarioBar<T>({
         <button type="button" onClick={onNew}>New</button>
         <button type="button" onClick={onDuplicate}>Duplicate</button>
         <button type="button" onClick={requestRename}>Rename</button>
-        <button type="button" className="scenario-delete" onClick={onDelete} disabled={items.length <= 1}>Delete</button>
+        <button
+          type="button"
+          className="scenario-delete"
+          onClick={onDelete}
+          disabled={items.length <= 1}
+          title={items.length <= 1 ? 'Keep at least one scenario' : 'Delete this scenario'}
+          aria-label={items.length <= 1 ? 'Delete scenario (keep at least one scenario)' : 'Delete this scenario'}
+        >
+          Delete
+        </button>
       </div>
     </section>
   );

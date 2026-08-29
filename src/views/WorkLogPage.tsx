@@ -54,16 +54,31 @@ export function WorkLogPage() {
   );
   const [draft, setDraft] = useState<WorkVersionDraft>(createEmptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [saveStatus, setSaveStatus] = useState<SaveStatus>({
     tone: 'neutral',
     message: 'Your version history stays private to this browser and is included in LifeCalc backups.',
   });
 
-  const sortedEntries = useMemo(
+  const sortedAllEntries = useMemo(
     () => [...workLog.entries].sort((a, b) => b.releaseDate.localeCompare(a.releaseDate)),
     [workLog.entries],
   );
-  const latestEntry = sortedEntries[0];
+  const latestEntry = sortedAllEntries[0];
+
+  const filteredEntries = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    const sorted = [...workLog.entries].sort((a, b) =>
+      sortOrder === 'newest'
+        ? b.releaseDate.localeCompare(a.releaseDate)
+        : a.releaseDate.localeCompare(b.releaseDate),
+    );
+    if (!query) return sorted;
+    return sorted.filter((entry) =>
+      entry.version.toLowerCase().includes(query) || entry.notes.toLowerCase().includes(query),
+    );
+  }, [workLog.entries, sortOrder, searchQuery]);
 
   const resetDraft = () => {
     setDraft(createEmptyDraft());
@@ -115,6 +130,22 @@ export function WorkLogPage() {
         ? `Deleted ${versionLabel}.`
         : `Deleted ${versionLabel} for this session, but browser storage is unavailable.`,
     });
+  };
+
+  const copyChangelogMarkdown = async () => {
+    if (filteredEntries.length === 0) return;
+    const md = filteredEntries.map((entry) => {
+      const dateFormatted = formatReleaseDate(entry.releaseDate);
+      const notesText = entry.notes.trim() || 'No notes for this version.';
+      return `### ${entry.version} (${dateFormatted})\n\n${notesText}\n`;
+    }).join('\n');
+
+    try {
+      await navigator.clipboard.writeText(md);
+      setSaveStatus({ tone: 'success', message: 'Copied changelog Markdown to clipboard!' });
+    } catch {
+      setSaveStatus({ tone: 'error', message: 'Could not copy to clipboard.' });
+    }
   };
 
   return (
@@ -190,18 +221,65 @@ export function WorkLogPage() {
               <p className="eyebrow">Release history</p>
               <h2 id="work-log-history-title">Your versions</h2>
             </div>
-            <span className="work-log-count">{workLog.entries.length}</span>
+            <div className="work-log-toolbar">
+              {workLog.entries.length > 0 ? (
+                <>
+                  <button
+                    type="button"
+                    className="work-log-tool-button"
+                    onClick={() => setSortOrder(sortOrder === 'newest' ? 'oldest' : 'newest')}
+                    title={`Sort order: ${sortOrder === 'newest' ? 'Newest first' : 'Oldest first'}`}
+                  >
+                    {sortOrder === 'newest' ? '↓ Newest' : '↑ Oldest'}
+                  </button>
+                  <button
+                    type="button"
+                    className="work-log-tool-button"
+                    onClick={copyChangelogMarkdown}
+                    title="Copy formatted Markdown changelog"
+                  >
+                    Copy Markdown
+                  </button>
+                </>
+              ) : null}
+              <span className="work-log-count">{filteredEntries.length}</span>
+            </div>
           </div>
 
-          {sortedEntries.length === 0 ? (
+          {workLog.entries.length > 0 ? (
+            <div className="work-log-search-container">
+              <input
+                type="search"
+                className="work-log-search-input"
+                placeholder="Search versions or release notes…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.currentTarget.value)}
+                aria-label="Search versions or release notes"
+              />
+              {searchQuery ? (
+                <button
+                  type="button"
+                  className="work-log-search-clear"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                >×</button>
+              ) : null}
+            </div>
+          ) : null}
+
+          {filteredEntries.length === 0 ? (
             <div className="work-log-empty">
-              <span aria-hidden="true">01</span>
-              <h3>No versions recorded yet</h3>
-              <p>Add a version and its release date. Your history will appear here, newest first.</p>
+              <span aria-hidden="true">{searchQuery ? '?' : '01'}</span>
+              <h3>{searchQuery ? 'No matching versions found' : 'No versions recorded yet'}</h3>
+              <p>
+                {searchQuery
+                  ? 'Try a different search term or clear the filter.'
+                  : 'Add a version and its release date. Your history will appear here, newest first.'}
+              </p>
             </div>
           ) : (
             <ol className="work-log-list">
-              {sortedEntries.map((entry) => (
+              {filteredEntries.map((entry) => (
                 <li key={entry.id} className={editingId === entry.id ? 'work-log-entry work-log-entry-editing' : 'work-log-entry'}>
                   <div className="work-log-entry-date">
                     <time dateTime={entry.releaseDate}>{formatReleaseDate(entry.releaseDate)}</time>

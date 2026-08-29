@@ -1,4 +1,4 @@
-import type { CashHolding, ProjectionPeriod, Purchase } from '@/src/types/finance';
+import type { CashHolding, InstallmentVsDiscountComparison, PortfolioAllocation, ProjectionPeriod, Purchase } from '@/src/types/finance';
 
 export const PROJECTION_PERIODS: ReadonlyArray<{
   value: ProjectionPeriod;
@@ -222,4 +222,74 @@ export function getProjectionPeriod(period: ProjectionPeriod) {
   return PROJECTION_PERIODS.find((option) => option.value === period)
     ?? PROJECTION_PERIODS.find((option) => option.value === '1year')
     ?? PROJECTION_PERIODS[0];
+}
+
+export function calculatePortfolioAllocation(holdings: CashHolding[], includeEpf: boolean): PortfolioAllocation {
+  const included = getIncludedHoldings(holdings, includeEpf);
+  let flexibleBalance = 0;
+  let fixedDepositBalance = 0;
+  let epfBalance = 0;
+
+  for (const holding of included) {
+    const bal = safeAmount(holding.balance);
+    if (holding.isEpf) {
+      epfBalance += bal;
+    } else if (isFixedDeposit(holding)) {
+      fixedDepositBalance += bal;
+    } else {
+      flexibleBalance += bal;
+    }
+  }
+
+  const totalBalance = flexibleBalance + fixedDepositBalance + epfBalance;
+  const flexiblePercent = totalBalance > 0 ? (flexibleBalance / totalBalance) * 100 : 0;
+  const fixedDepositPercent = totalBalance > 0 ? (fixedDepositBalance / totalBalance) * 100 : 0;
+  const epfPercent = totalBalance > 0 ? (epfBalance / totalBalance) * 100 : 0;
+
+  return {
+    flexibleBalance,
+    flexiblePercent,
+    fixedDepositBalance,
+    fixedDepositPercent,
+    epfBalance,
+    epfPercent,
+    totalBalance,
+  };
+}
+
+export function calculateInstallmentVsDiscountOpportunity(
+  holdings: CashHolding[],
+  purchase: Purchase,
+  horizonDays = 365,
+): InstallmentVsDiscountComparison {
+  const discountPercent = safeAmount(purchase.cashDiscountPercent ?? 0);
+  const price = safeAmount(purchase.price);
+  const discountAmount = price * (discountPercent / 100);
+  const discountedCashPrice = Math.max(0, price - discountAmount);
+
+  const scheduledTotal = calculatePurchaseScheduledTotal(purchase);
+  const installmentCost = calculateScheduledPurchaseOpportunityCost(holdings, purchase, horizonDays);
+
+  const discountedCashPurchase: Purchase = {
+    ...purchase,
+    price: discountedCashPrice,
+    paymentMode: 'cash',
+  };
+  const cashCost = calculateScheduledPurchaseOpportunityCost(holdings, discountedCashPurchase, horizonDays);
+
+  const installmentTotalCost = scheduledTotal + installmentCost.lostInterest;
+  const discountCashTotalCost = discountedCashPrice + cashCost.lostInterest;
+  const installmentNetAdvantage = discountCashTotalCost - installmentTotalCost;
+
+  return {
+    discountPercent,
+    discountAmount,
+    discountedCashPrice,
+    scheduledTotal,
+    installmentLostInterest: installmentCost.lostInterest,
+    discountCashLostInterest: cashCost.lostInterest,
+    installmentTotalCost,
+    discountCashTotalCost,
+    installmentNetAdvantage,
+  };
 }

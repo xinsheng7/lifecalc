@@ -3,6 +3,7 @@ import { TextInput } from '@/src/components/common/TextInput';
 import type { CashHolding, Purchase } from '@/src/types/finance';
 import { formatCurrency } from '@/src/utils/formatters';
 import {
+  calculateInstallmentVsDiscountOpportunity,
   calculatePortfolioBalance,
   calculatePurchaseScheduledTotal,
   calculateScheduledPurchaseOpportunityCost,
@@ -37,6 +38,9 @@ export function PurchaseOpportunityCard({ holdings, purchase, onChange }: Purcha
   const adjustedLabel = purchase.paymentMode === 'cash'
     ? 'Opportunity-Adjusted Cost'
     : 'Opportunity-Adjusted Cash Impact';
+
+  const discountComparison = calculateInstallmentVsDiscountOpportunity(holdings, purchase, 365);
+  const hasCashDiscount = (purchase.cashDiscountPercent ?? 0) > 0;
 
   return (
     <section className="purchase-card" aria-labelledby="purchase-title">
@@ -79,6 +83,17 @@ export function PurchaseOpportunityCard({ holdings, purchase, onChange }: Purcha
           <NumberInput id="purchase-down-payment" label="Down payment" value={purchase.downPayment} onChange={(downPayment) => onChange({ ...purchase, downPayment })} prefix="RM" step={1} />
           <NumberInput id="purchase-monthly-payment" label="Monthly installment" value={purchase.monthlyPayment} onChange={(monthlyPayment) => onChange({ ...purchase, monthlyPayment })} prefix="RM" step={1} />
           <NumberInput id="purchase-installment-months" label="Number of months" value={purchase.installmentMonths} onChange={(installmentMonths) => onChange({ ...purchase, installmentMonths })} suffix="months" step={1} min={1} integer />
+          <div className="input-span-3">
+            <NumberInput
+              id="purchase-cash-discount"
+              label="Cash discount offered (if paid in full)"
+              value={purchase.cashDiscountPercent ?? 0}
+              onChange={(cashDiscountPercent) => onChange({ ...purchase, cashDiscountPercent })}
+              suffix="%"
+              step={0.5}
+              hint="e.g. 5% cash discount vs 0% installment plan"
+            />
+          </div>
         </div>
       ) : null}
 
@@ -110,6 +125,20 @@ export function PurchaseOpportunityCard({ holdings, purchase, onChange }: Purcha
                     : `${formatCurrency(Math.abs(financingDifference))} ${financingDifference > 0 ? 'above' : 'below'} the cash price`}
                 </span>
               </div>
+
+              {hasCashDiscount ? (
+                <div className={`discount-eval-card ${discountComparison.installmentNetAdvantage > 0 ? 'discount-eval-installment-wins' : 'discount-eval-cash-wins'}`}>
+                  <div className="discount-eval-heading">
+                    <p className="eyebrow">Discount vs 0% installment</p>
+                    <h3>{discountComparison.discountPercent}% Cash Discount ({formatCurrency(discountComparison.discountedCashPrice)})</h3>
+                  </div>
+                  <p className="discount-eval-summary">
+                    {discountComparison.installmentNetAdvantage > 0
+                      ? `0% Installment wins by ${formatCurrency(discountComparison.installmentNetAdvantage)} over 1 year. The yield from keeping cash in your accounts outweighs the ${discountComparison.discountPercent}% upfront discount.`
+                      : `Cash discount wins by ${formatCurrency(Math.abs(discountComparison.installmentNetAdvantage))} over 1 year. The ${discountComparison.discountPercent}% upfront discount saves more than the interest you would earn.`}
+                  </p>
+                </div>
+              ) : null}
             </>
           )}
 

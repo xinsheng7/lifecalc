@@ -11,6 +11,7 @@ export interface CommuteSettings {
   fuelPricePerLiter: number;
   officeDaysPerMonth: number;
   tripsPerDay: number;
+  hourlyTimeValue?: number;
 }
 
 export interface CommuteState {
@@ -34,4 +35,17 @@ export interface CommuteComparison {
   extraCost: number;
   costPerHourSaved: number | null;
   outcome: 'same-time' | 'faster-cheaper' | 'faster-same-cost' | 'trade-off';
+}
+
+export interface CommuteVerdict {
+  status: 'worth-it' | 'not-worth-it' | 'clear-win' | 'same-time' | 'no-benchmark';
+  label: string;
+  summary: string;
+  diffFromBenchmark?: number;
+}
+
+export interface AnnualImpact {
+  tripsPerYear: number;
+  costDifference: number;
+  timeSavedMinutes: number;
 }

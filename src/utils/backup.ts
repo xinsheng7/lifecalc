@@ -1,16 +1,26 @@
 import {
+  DEFAULT_TRAVEL_STATE,
   DEFAULT_WORK_LOG_STATE,
   normalizeCommuteState,
   normalizeFinanceState,
+  normalizeTravelState,
   normalizeWorkLogState,
   isValidWorkLogDate,
 } from '@/src/state/defaults';
+import {
+  createCommuteScenarioCollection,
+  createTravelScenarioCollection,
+  normalizeCommuteScenarioCollection,
+  normalizeTravelScenarioCollection,
+} from '@/src/state/scenarios';
 import type { CommuteState, Route } from '@/src/types/commute';
 import type { CashHolding, FinanceState, ProjectionPeriod, Purchase } from '@/src/types/finance';
+import type { ScenarioCollection } from '@/src/types/scenarios';
+import type { CurrencyCode, TravelState } from '@/src/types/travel';
 import type { WorkLogState, WorkVersion } from '@/src/types/work';
 
 export const LIFECALC_BACKUP_FORMAT = 'lifecalc-backup';
-export const LIFECALC_BACKUP_VERSION = 3;
+export const LIFECALC_BACKUP_VERSION = 6;
 
 export interface LifeCalcBackup {
   format: typeof LIFECALC_BACKUP_FORMAT;
@@ -19,12 +29,18 @@ export interface LifeCalcBackup {
   'lifecalc.commute': CommuteState;
   'lifecalc.finance': FinanceState;
   'lifecalc.workLog': WorkLogState;
+  'lifecalc.travel'?: TravelState;
+  'lifecalc.commuteScenarios': ScenarioCollection<CommuteState>;
+  'lifecalc.travelScenarios': ScenarioCollection<TravelState>;
 }
 
 export interface ParsedLifeCalcBackup {
   commute: CommuteState;
   finance: FinanceState;
   workLog: WorkLogState | null;
+  travel: TravelState | null;
+  commuteScenarios: ScenarioCollection<CommuteState>;
+  travelScenarios: ScenarioCollection<TravelState> | null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -58,7 +74,8 @@ function isCommuteState(value: unknown): value is CommuteState {
     && isRoute(value.routeB)
     && isNonNegativeNumber(value.settings.fuelPricePerLiter)
     && isNonNegativeNumber(value.settings.officeDaysPerMonth, true)
-    && isNonNegativeNumber(value.settings.tripsPerDay, true);
+    && isNonNegativeNumber(value.settings.tripsPerDay, true)
+    && (value.settings.hourlyTimeValue === undefined || isNonNegativeNumber(value.settings.hourlyTimeValue));
 }
 
 function isFixedDepositTenure(value: unknown): value is number | null {
@@ -90,7 +107,8 @@ function isPurchase(value: unknown): value is Purchase {
     && isNonNegativeNumber(value.downPayment)
     && isNonNegativeNumber(value.monthlyPayment)
     && isNonNegativeNumber(value.installmentMonths, true)
-    && value.installmentMonths >= 1;
+    && value.installmentMonths >= 1
+    && (value.cashDiscountPercent === undefined || isNonNegativeNumber(value.cashDiscountPercent));
 }
 
 const VALID_PROJECTION_PERIODS = new Set<ProjectionPeriod>([
@@ -135,26 +153,110 @@ function isWorkLogState(value: unknown): value is WorkLogState {
   return new Set(entryIds).size === entryIds.length;
 }
 
+const VALID_CURRENCIES = new Set<CurrencyCode>([
+  'MYR', 'JPY', 'THB', 'SGD', 'KRW', 'TWD', 'EUR', 'GBP', 'USD', 'CNY', 'AUD', 'IDR', 'VND',
+]);
+
+function isTravelState(value: unknown): value is TravelState {
+  if (!isRecord(value)) return false;
+  if (value.activeTab !== 'budget' && value.activeTab !== 'transport') return false;
+  if (!isRecord(value.budget)) return false;
+
+  const budget = value.budget;
+  if (!isRecord(budget.expenses)) return false;
+  const expenses = budget.expenses;
+
+  const hasValidBudget = isString(budget.destinationName)
+    && typeof budget.currencyCode === 'string'
+    && VALID_CURRENCIES.has(budget.currencyCode as CurrencyCode)
+    && isNonNegativeNumber(budget.exchangeRateToMyr)
+    && isNonNegativeNumber(budget.durationDays, true)
+    && isNonNegativeNumber(budget.durationNights, true)
+    && isNonNegativeNumber(budget.paxCount, true)
+    && (budget.inputMode === 'FOREIGN' || budget.inputMode === 'MYR')
+    && isNonNegativeNumber(expenses.flightsAndTransport)
+    && isNonNegativeNumber(expenses.hotelPerNight)
+    && isNonNegativeNumber(expenses.foodDailyPerPax)
+    && isNonNegativeNumber(expenses.activities)
+    && isNonNegativeNumber(expenses.shoppingMisc)
+    && isNonNegativeNumber(expenses.contingencyPercent)
+    && isNonNegativeNumber(budget.monthsUntilTrip, true);
+
+  if (!hasValidBudget) return false;
+
+  if (!isRecord(value.transport)) return false;
+  const transport = value.transport;
+  if (!isRecord(transport.drive) || !isRecord(transport.fly) || !isRecord(transport.train)) {
+    return false;
+  }
+
+  const drive = transport.drive;
+  const fly = transport.fly;
+  const train = transport.train;
+
+  return isString(transport.routeName)
+    && isNonNegativeNumber(transport.paxCount, true)
+    && isNonNegativeNumber(drive.distanceKm)
+    && isNonNegativeNumber(drive.travelTimeMinutes, true)
+    && isNonNegativeNumber(drive.fuelConsumptionLPer100Km)
+    && isNonNegativeNumber(drive.tollCost)
+    && isNonNegativeNumber(drive.parkingCost)
+    && isNonNegativeNumber(drive.wearTearPerKm)
+    && isNonNegativeNumber(fly.flightTicketPerPax)
+    && isNonNegativeNumber(fly.baggagePerPax)
+    && isNonNegativeNumber(fly.airportTransferCost)
+    && isNonNegativeNumber(fly.parkingAtAirport)
+    && isNonNegativeNumber(fly.flightMinutes, true)
+    && isNonNegativeNumber(fly.airportWaitMinutes, true)
+    && isNonNegativeNumber(train.ticketPerPax)
+    && isNonNegativeNumber(train.localTransferCost)
+    && isNonNegativeNumber(train.trainMinutes, true)
+    && isNonNegativeNumber(train.stationWaitMinutes, true);
+}
+
+function isScenarioCollection<T>(value: unknown, isState: (state: unknown) => state is T): value is ScenarioCollection<T> {
+  if (!isRecord(value) || typeof value.activeId !== 'string' || !Array.isArray(value.items) || value.items.length === 0) return false;
+  const ids = new Set<string>();
+  for (const item of value.items) {
+    if (!isRecord(item)
+      || typeof item.id !== 'string'
+      || !item.id
+      || typeof item.name !== 'string'
+      || typeof item.updatedAt !== 'string'
+      || !Number.isFinite(Date.parse(item.updatedAt))
+      || !isState(item.state)
+      || ids.has(item.id)) return false;
+    ids.add(item.id);
+  }
+  return ids.has(value.activeId);
+}
+
 export function createLifeCalcBackup(
   commute: CommuteState,
   finance: FinanceState,
-  exportedAt?: Date,
-): LifeCalcBackup;
-export function createLifeCalcBackup(
-  commute: CommuteState,
-  finance: FinanceState,
-  workLog: WorkLogState,
-  exportedAt?: Date,
-): LifeCalcBackup;
-export function createLifeCalcBackup(
-  commute: CommuteState,
-  finance: FinanceState,
-  workLogOrExportedAt: WorkLogState | Date = DEFAULT_WORK_LOG_STATE,
-  requestedExportedAt = new Date(),
+  workLogOrExportedAt?: WorkLogState | Date,
+  travelOrExportedAt?: TravelState | Date,
+  requestedExportedAt?: Date,
+  requestedCommuteScenarios?: ScenarioCollection<CommuteState>,
+  requestedTravelScenarios?: ScenarioCollection<TravelState>,
 ): LifeCalcBackup {
-  const usesLegacySignature = workLogOrExportedAt instanceof Date;
-  const workLog = usesLegacySignature ? DEFAULT_WORK_LOG_STATE : workLogOrExportedAt;
-  const exportedAt = usesLegacySignature ? workLogOrExportedAt : requestedExportedAt;
+  let workLog = DEFAULT_WORK_LOG_STATE;
+  let travel = DEFAULT_TRAVEL_STATE;
+  let exportedAt = new Date();
+
+  if (workLogOrExportedAt instanceof Date) {
+    exportedAt = workLogOrExportedAt;
+  } else if (workLogOrExportedAt) {
+    workLog = workLogOrExportedAt;
+    if (travelOrExportedAt instanceof Date) {
+      exportedAt = travelOrExportedAt;
+    } else if (travelOrExportedAt) {
+      travel = travelOrExportedAt;
+      if (requestedExportedAt instanceof Date) {
+        exportedAt = requestedExportedAt;
+      }
+    }
+  }
 
   return {
     format: LIFECALC_BACKUP_FORMAT,
@@ -163,6 +265,9 @@ export function createLifeCalcBackup(
     'lifecalc.commute': commute,
     'lifecalc.finance': finance,
     'lifecalc.workLog': workLog,
+    'lifecalc.travel': travel,
+    'lifecalc.commuteScenarios': requestedCommuteScenarios ?? createCommuteScenarioCollection(commute),
+    'lifecalc.travelScenarios': requestedTravelScenarios ?? createTravelScenarioCollection(travel),
   };
 }
 
@@ -170,7 +275,14 @@ export function parseLifeCalcBackup(value: unknown): ParsedLifeCalcBackup {
   if (!isRecord(value) || value.format !== LIFECALC_BACKUP_FORMAT) {
     throw new Error('This file is not a LifeCalc backup.');
   }
-  if (value.schemaVersion !== 1 && value.schemaVersion !== 2 && value.schemaVersion !== LIFECALC_BACKUP_VERSION) {
+  if (
+    value.schemaVersion !== 1
+    && value.schemaVersion !== 2
+    && value.schemaVersion !== 3
+    && value.schemaVersion !== 4
+    && value.schemaVersion !== 5
+    && value.schemaVersion !== LIFECALC_BACKUP_VERSION
+  ) {
     if (typeof value.schemaVersion === 'number' && value.schemaVersion > LIFECALC_BACKUP_VERSION) {
       throw new Error('This backup was created by a newer version of LifeCalc.');
     }
@@ -188,12 +300,12 @@ export function parseLifeCalcBackup(value: unknown): ParsedLifeCalcBackup {
   if (!isCommuteState(commute)) {
     throw new Error('The commute data in this backup is invalid.');
   }
-  if (!isFinanceState(finance, value.schemaVersion === LIFECALC_BACKUP_VERSION)) {
+  if (!isFinanceState(finance, value.schemaVersion >= 3)) {
     throw new Error('The finance data in this backup is invalid.');
   }
 
   let workLog: WorkLogState | null = null;
-  if (value.schemaVersion === 2 || value.schemaVersion === LIFECALC_BACKUP_VERSION) {
+  if (value.schemaVersion >= 2) {
     const storedWorkLog = value['lifecalc.workLog'];
     if (storedWorkLog === undefined) {
       throw new Error('The backup must contain work log data.');
@@ -204,10 +316,39 @@ export function parseLifeCalcBackup(value: unknown): ParsedLifeCalcBackup {
     workLog = normalizeWorkLogState(storedWorkLog);
   }
 
+  let travel: TravelState | null = null;
+  if (value.schemaVersion >= 4 || value['lifecalc.travel'] !== undefined) {
+    const storedTravel = value['lifecalc.travel'];
+    if (storedTravel !== undefined) {
+      if (!isTravelState(storedTravel)) {
+        throw new Error('The travel data in this backup is invalid.');
+      }
+      travel = normalizeTravelState(storedTravel);
+    }
+  }
+
+  let commuteScenarios = createCommuteScenarioCollection(normalizeCommuteState(commute));
+  let travelScenarios = travel ? createTravelScenarioCollection(travel) : null;
+  if (value.schemaVersion >= 6) {
+    const storedCommuteScenarios = value['lifecalc.commuteScenarios'];
+    const storedTravelScenarios = value['lifecalc.travelScenarios'];
+    if (!isScenarioCollection(storedCommuteScenarios, isCommuteState)) {
+      throw new Error('The commute scenarios in this backup are invalid.');
+    }
+    if (!isScenarioCollection(storedTravelScenarios, isTravelState)) {
+      throw new Error('The travel scenarios in this backup are invalid.');
+    }
+    commuteScenarios = normalizeCommuteScenarioCollection(storedCommuteScenarios);
+    travelScenarios = normalizeTravelScenarioCollection(storedTravelScenarios);
+  }
+
   return {
     commute: normalizeCommuteState(commute),
     finance: normalizeFinanceState(finance),
     workLog,
+    travel,
+    commuteScenarios,
+    travelScenarios,
   };
 }
 

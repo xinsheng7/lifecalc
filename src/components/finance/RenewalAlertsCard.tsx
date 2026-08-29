@@ -1,0 +1,120 @@
+import { useState } from 'react';
+import type { SubscriptionCalculation } from '@/src/types/finance';
+import { formatCurrency } from '@/src/utils/formatters';
+import { advanceAnnualRenewal, downloadRenewalCalendar } from '@/src/utils/calendar';
+
+interface RenewalAlertsCardProps {
+  calculation: SubscriptionCalculation;
+  onRenew: (id: string, nextDate: string) => void;
+}
+
+export function RenewalAlertsCard({ calculation, onRenew }: RenewalAlertsCardProps) {
+  const { upcomingRenewals } = calculation;
+  const notificationsSupported = typeof Notification !== 'undefined';
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | 'unsupported'>(
+    notificationsSupported ? Notification.permission : 'unsupported',
+  );
+
+  const enableNotifications = async () => {
+    if (!notificationsSupported) return;
+    const permission = await Notification.requestPermission();
+    setNotificationPermission(permission);
+    if (permission === 'granted') {
+      const urgent = upcomingRenewals.filter(({ daysUntil }) => daysUntil <= 30);
+      new Notification('LifeCalc renewal alerts enabled', {
+        body: urgent.length > 0
+          ? `${urgent.length} renewal${urgent.length === 1 ? '' : 's'} need attention within 30 days.`
+          : 'No renewals need attention within 30 days.',
+        icon: '/favicon.svg',
+      });
+    }
+  };
+
+  return (
+    <section className="card renewal-alerts-card" aria-labelledby="renewals-title">
+      <div className="card-header">
+        <div>
+          <p className="eyebrow">Upcoming commitments</p>
+          <h2 id="renewals-title">Annual renewal reminders</h2>
+        </div>
+        <span className="renewal-count-badge">
+          {upcomingRenewals.length} {upcomingRenewals.length === 1 ? 'Renewal scheduled' : 'Renewals scheduled'}
+        </span>
+        {upcomingRenewals.length > 0 ? (
+          <button
+            type="button"
+            className="renewal-calendar-button"
+            onClick={() => downloadRenewalCalendar(upcomingRenewals.map(({ item }) => item))}
+          >
+            Add all to calendar
+          </button>
+        ) : null}
+        {notificationPermission !== 'unsupported' && notificationPermission !== 'granted' ? (
+          <button type="button" className="renewal-calendar-button" onClick={enableNotifications}>
+            Enable browser alerts
+          </button>
+        ) : notificationPermission === 'granted' ? (
+          <span className="renewal-notification-enabled">Browser alerts enabled</span>
+        ) : null}
+      </div>
+
+      {upcomingRenewals.length > 0 ? (
+        <div className="renewals-grid">
+          {upcomingRenewals.map(({ item, daysUntil, formattedDate }) => {
+            const isUrgent = daysUntil <= 30 && daysUntil >= 0;
+            const isPastDue = daysUntil < 0;
+
+            let badgeClass = 'renewal-badge-normal';
+            let badgeText = `In ${daysUntil} days`;
+
+            if (isPastDue) {
+              badgeClass = 'renewal-badge-urgent';
+              badgeText = `Past due (${Math.abs(daysUntil)} days ago)`;
+            } else if (daysUntil === 0) {
+              badgeClass = 'renewal-badge-urgent';
+              badgeText = 'Due today!';
+            } else if (isUrgent) {
+              badgeClass = 'renewal-badge-urgent';
+              badgeText = `Due in ${daysUntil} days`;
+            }
+
+            return (
+              <article key={item.id} className={`renewal-item-card ${isUrgent || isPastDue ? 'is-urgent' : ''}`}>
+                <div className="renewal-header">
+                  <div>
+                    <h3>{item.name}</h3>
+                    <small>{formattedDate}</small>
+                  </div>
+                  <span className={`renewal-badge ${badgeClass}`}>{badgeText}</span>
+                </div>
+                <div className="renewal-amount-row">
+                  <span>Amount to pay</span>
+                  <strong>{formatCurrency(item.amount)}</strong>
+                </div>
+                {item.notes ? <p className="renewal-notes">{item.notes}</p> : null}
+                <div className="renewal-actions">
+                  <button type="button" onClick={() => downloadRenewalCalendar([item], `${item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-renewal.ics`)}>Add to calendar</button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (item.renewalDate && window.confirm(`Mark ${item.name} renewed and move it forward one year?`)) {
+                        onRenew(item.id, advanceAnnualRenewal(item.renewalDate));
+                      }
+                    }}
+                  >
+                    Mark renewed
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="renewal-empty-state">
+          <div className="empty-icon" aria-hidden="true">🛡️</div>
+          <p>No annual commitments or renewals scheduled. Set a <strong>Next Renewal Date</strong> on your annual subscriptions to track them here.</p>
+        </div>
+      )}
+    </section>
+  );
+}

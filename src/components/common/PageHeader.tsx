@@ -4,7 +4,7 @@ interface PageHeaderProps {
   eyebrow: string;
   title: string;
   description: string;
-  accent?: 'coral' | 'green';
+  accent?: 'coral' | 'green' | 'blue';
   control?: ReactNode;
 }
 

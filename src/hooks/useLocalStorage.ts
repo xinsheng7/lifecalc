@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
 const STORAGE_EVENT = 'lifecalc-storage';
+export const PERSISTENCE_EVENT = 'lifecalc-persistence';
 const memoryFallback = new Map<string, string | null>();
 
 export function useLocalStorage<T>(key: string, initialValue: T, normalize: (value: unknown) => T) {
@@ -55,6 +56,9 @@ export function useLocalStorage<T>(key: string, initialValue: T, normalize: (val
       memoryFallback.set(key, serialized);
     }
     window.dispatchEvent(new CustomEvent(STORAGE_EVENT, { detail: key }));
+    window.dispatchEvent(new CustomEvent(PERSISTENCE_EVENT, {
+      detail: { key, persisted, timestamp: Date.now() },
+    }));
     return persisted;
   }, [key]);
 
@@ -68,6 +72,9 @@ export function useLocalStorage<T>(key: string, initialValue: T, normalize: (val
       memoryFallback.set(key, null);
     }
     window.dispatchEvent(new CustomEvent(STORAGE_EVENT, { detail: key }));
+    window.dispatchEvent(new CustomEvent(PERSISTENCE_EVENT, {
+      detail: { key, persisted, timestamp: Date.now() },
+    }));
     return persisted;
   }, [key]);
 

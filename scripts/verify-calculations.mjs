@@ -13,6 +13,9 @@ const server = await createServer({
 try {
   const commute = await server.ssrLoadModule('/src/utils/commuteCalculator.ts');
   const finance = await server.ssrLoadModule('/src/utils/yieldCalculator.ts');
+  const travel = await server.ssrLoadModule('/src/utils/travelCalculator.ts');
+  const subscriptions = await server.ssrLoadModule('/src/utils/subscriptionCalculator.ts');
+  const runway = await server.ssrLoadModule('/src/utils/runwayCalculator.ts');
   const formatters = await server.ssrLoadModule('/src/utils/formatters.ts');
   const defaults = await server.ssrLoadModule('/src/state/defaults.ts');
   const backups = await server.ssrLoadModule('/src/utils/backup.ts');
@@ -23,7 +26,7 @@ try {
 
   const highway = { name: 'Highway', distanceKm: 28, travelTimeMinutes: 32, fuelConsumptionLPer100Km: 7.2, tollCost: 4.8, parkingCost: 0 };
   const normal = { name: 'Normal Road', distanceKm: 23, travelTimeMinutes: 51, fuelConsumptionLPer100Km: 8.5, tollCost: 0, parkingCost: 0 };
-  const settings = { fuelPricePerLiter: 2.05, officeDaysPerMonth: 22, tripsPerDay: 2 };
+  const settings = { fuelPricePerLiter: 2.05, officeDaysPerMonth: 22, tripsPerDay: 2, hourlyTimeValue: 30 };
   const highwayResult = commute.calculateRouteCashCost(highway, settings.fuelPricePerLiter);
   const normalResult = commute.calculateRouteCashCost(normal, settings.fuelPricePerLiter);
   const comparison = commute.calculateCommuteComparison(highway, normal, settings);
@@ -42,11 +45,31 @@ try {
   assert.equal(monthly.timeSavedMinutes, 836);
   assert.equal(formatters.formatHoursAndMinutes(836), '13h 56m');
 
+  const annual = commute.calculateAnnualImpact(comparison, settings);
+  assert.equal(annual.tripsPerYear, 528);
+  closeTo(annual.costDifference, 2600.4264);
+  assert.equal(annual.timeSavedMinutes, 10032);
+  assert.equal(formatters.formatHoursAndMinutes(annual.timeSavedMinutes), '167h 12m');
+
+  const verdictWorth = commute.evaluateCommuteVerdict(comparison, 30);
+  assert.equal(verdictWorth.status, 'worth-it');
+  assert.equal(verdictWorth.label, 'Worth taking');
+
+  const verdictExpensive = commute.evaluateCommuteVerdict(comparison, 10);
+  assert.equal(verdictExpensive.status, 'not-worth-it');
+  assert.equal(verdictExpensive.label, 'Expensive time');
+
+  const verdictNoBenchmark = commute.evaluateCommuteVerdict(comparison, 0);
+  assert.equal(verdictNoBenchmark.status, 'no-benchmark');
+
   const exactRoute = (name, travelTimeMinutes, tollCost) => ({ name, travelTimeMinutes, tollCost, distanceKm: 0, fuelConsumptionLPer100Km: 0, parkingCost: 0 });
   assert.equal(commute.calculateCommuteComparison(exactRoute('A', 40, 4), exactRoute('B', 40, 5), settings).outcome, 'same-time');
   assert.equal(commute.calculateCommuteComparison(exactRoute('A', 30, 4), exactRoute('B', 45, 5), settings).outcome, 'faster-cheaper');
   assert.equal(commute.calculateCommuteComparison(exactRoute('A', 30, 5), exactRoute('B', 45, 5), settings).outcome, 'faster-same-cost');
   assert.equal(commute.calculateRouteCashCost(highway, -2).fuelCost, 0);
+
+  assert.equal(commute.evaluateCommuteVerdict(commute.calculateCommuteComparison(exactRoute('A', 40, 4), exactRoute('B', 40, 5), settings)).status, 'same-time');
+  assert.equal(commute.evaluateCommuteVerdict(commute.calculateCommuteComparison(exactRoute('A', 30, 4), exactRoute('B', 45, 5), settings)).status, 'clear-win');
 
   closeTo(finance.calculateDailyInterest(45000, 4), 4.93150684931507);
   assert.equal(finance.calculateMonthlyInterest(45000, 4), 150);
@@ -204,7 +227,28 @@ try {
     finance.getLiquidHoldings([holdings[0], fixedDeposits[0], epfHolding]).map((holding) => holding.id),
     ['a'],
   );
-  assert.equal(finance.isFixedDeposit({ ...epfHolding, fixedDepositTenureMonths: 12 }), false);
+  const allocWithEpf = finance.calculatePortfolioAllocation([holdings[0], fixedDeposits[0], epfHolding], true);
+  assert.equal(allocWithEpf.totalBalance, 52000);
+  assert.equal(allocWithEpf.flexibleBalance, 30000);
+  assert.equal(allocWithEpf.fixedDepositBalance, 12000);
+  assert.equal(allocWithEpf.epfBalance, 10000);
+  closeTo(allocWithEpf.flexiblePercent, 57.6923076923, 1e-4);
+
+  const allocWithoutEpf = finance.calculatePortfolioAllocation([holdings[0], fixedDeposits[0], epfHolding], false);
+  assert.equal(allocWithoutEpf.totalBalance, 42000);
+  assert.equal(allocWithoutEpf.epfBalance, 0);
+  assert.equal(allocWithoutEpf.epfPercent, 0);
+
+  const discount5Percent = finance.calculateInstallmentVsDiscountOpportunity(
+    holdings,
+    { ...installmentPurchase, cashDiscountPercent: 5 },
+    365,
+  );
+  assert.equal(discount5Percent.discountPercent, 5);
+  assert.equal(discount5Percent.discountAmount, 500);
+  assert.equal(discount5Percent.discountedCashPrice, 9500);
+  assert.ok(discount5Percent.installmentTotalCost > 0);
+  assert.ok(discount5Percent.discountCashTotalCost > 0);
 
   assert.equal(finance.getProjectionPeriod('9months').days, 270);
   assert.equal(finance.getProjectionPeriod('10months').days, 300);
@@ -221,10 +265,10 @@ try {
   assert.equal(restoredCommute.settings.tripsPerDay, 2);
   assert.equal(restoredCommute.routeB.name, 'Normal Road');
   const restoredFinance = defaults.normalizeFinanceState({ holdings: null, settings: null, purchase: { price: -100 }, projectionPeriod: 'invalid' });
-  assert.equal(restoredFinance.holdings.length, 3);
+  assert.equal(restoredFinance.holdings.length, 4);
   assert.equal(restoredFinance.includeEpf, false);
-  assert.equal(restoredFinance.holdings[2].isEpf, true);
-  assert.ok(restoredFinance.holdings.every((holding) => holding.fixedDepositTenureMonths === null));
+  assert.equal(restoredFinance.holdings[3].isEpf, true);
+  assert.equal(restoredFinance.holdings[2].fixedDepositTenureMonths, 6);
   assert.equal(restoredFinance.purchase.price, 0);
   assert.equal(restoredFinance.projectionPeriod, '1year');
   const migratedFinance = defaults.normalizeFinanceState({ settings: { balance: 12345, annualRatePercent: 2.75 } });
@@ -299,7 +343,7 @@ try {
   const lifeCalcBackup = backups.createLifeCalcBackup(commuteState, currentFinance, workLogState, exportedAt);
   assert.equal(backups.createBackupFilename(backupDate), 'lifecalc-backup-2026-08-24.json');
   assert.equal(lifeCalcBackup.format, 'lifecalc-backup');
-  assert.equal(lifeCalcBackup.schemaVersion, 3);
+  assert.equal(lifeCalcBackup.schemaVersion, 6);
   assert.equal(lifeCalcBackup.exportedAt, '2026-08-24T08:15:00.000Z');
   assert.ok(lifeCalcBackup['lifecalc.commute']);
   assert.ok(lifeCalcBackup['lifecalc.finance']);
@@ -319,7 +363,7 @@ try {
   );
   assert.throws(() => backups.parseLifeCalcBackupText('{broken'), /valid JSON/);
   assert.throws(() => backups.parseLifeCalcBackup({ ...lifeCalcBackup, format: 'other' }), /not a LifeCalc backup/);
-  assert.throws(() => backups.parseLifeCalcBackup({ ...lifeCalcBackup, schemaVersion: 4 }), /newer version/);
+  assert.throws(() => backups.parseLifeCalcBackup({ ...lifeCalcBackup, schemaVersion: 7 }), /newer version/);
   assert.throws(() => backups.parseLifeCalcBackup({ ...lifeCalcBackup, schemaVersion: 0 }), /not supported/);
   assert.throws(
     () => backups.parseLifeCalcBackup({ ...lifeCalcBackup, 'lifecalc.finance': undefined }),
@@ -432,6 +476,28 @@ try {
     () => backups.parseLifeCalcBackup({ ...lifeCalcBackup, 'lifecalc.finance': legacyFinanceWithoutTenure }),
     /finance data/,
   );
+  const versionFourBackup = {
+    ...lifeCalcBackup,
+    schemaVersion: 4,
+    'lifecalc.travel': defaults.DEFAULT_TRAVEL_STATE,
+  };
+  const migratedVersionFour = backups.parseLifeCalcBackup(versionFourBackup);
+  assert.deepEqual(migratedVersionFour.commute, commuteState);
+  assert.deepEqual(migratedVersionFour.finance, currentFinance);
+  assert.deepEqual(migratedVersionFour.workLog, workLogState);
+  assert.deepEqual(migratedVersionFour.travel, defaults.DEFAULT_TRAVEL_STATE);
+
+  const versionThreeBackup = {
+    ...lifeCalcBackup,
+    schemaVersion: 3,
+    'lifecalc.travel': undefined,
+  };
+  const migratedVersionThree = backups.parseLifeCalcBackup(versionThreeBackup);
+  assert.deepEqual(migratedVersionThree.commute, commuteState);
+  assert.deepEqual(migratedVersionThree.finance, currentFinance);
+  assert.deepEqual(migratedVersionThree.workLog, workLogState);
+  assert.equal(migratedVersionThree.travel, null);
+
   const versionTwoBackup = {
     ...lifeCalcBackup,
     schemaVersion: 2,
@@ -456,6 +522,214 @@ try {
   assert.deepEqual(migratedVersionOne.commute, commuteState);
   assert.deepEqual(migratedVersionOne.finance, currentFinance);
   assert.equal(migratedVersionOne.workLog, null);
+  assert.equal(migratedVersionOne.travel, null);
+
+  // Travel calculation verification
+  const tokyoBudget = {
+    destinationName: 'Tokyo, Japan',
+    currencyCode: 'JPY',
+    exchangeRateToMyr: 0.031,
+    durationDays: 7,
+    durationNights: 6,
+    paxCount: 2,
+    inputMode: 'FOREIGN',
+    expenses: {
+      flightsAndTransport: 3200,
+      hotelPerNight: 16000,
+      foodDailyPerPax: 5000,
+      activities: 30000,
+      shoppingMisc: 40000,
+      contingencyPercent: 10,
+    },
+    monthsUntilTrip: 4,
+  };
+  const tokyoCalc = travel.calculateTripBudget(tokyoBudget);
+  assert.equal(tokyoCalc.transportCostMyr, 3200);
+  closeTo(tokyoCalc.accommodationCostMyr, 16000 * 6 * 0.031); // 2976
+  closeTo(tokyoCalc.foodCostMyr, 5000 * 7 * 2 * 0.031); // 2170
+  closeTo(tokyoCalc.activitiesCostMyr, 30000 * 0.031); // 930
+  closeTo(tokyoCalc.shoppingMiscCostMyr, 40000 * 0.031); // 1240
+  const expectedSubtotal = 3200 + 2976 + 2170 + 930 + 1240; // 10516
+  closeTo(tokyoCalc.subtotalCostMyr, expectedSubtotal);
+  closeTo(tokyoCalc.contingencyCostMyr, expectedSubtotal * 0.1); // 1051.6
+  closeTo(tokyoCalc.totalTripCostMyr, 11567.6);
+  closeTo(tokyoCalc.costPerPersonMyr, 11567.6 / 2); // 5783.8
+  closeTo(tokyoCalc.costPerDayMyr, 11567.6 / 7);
+
+  const tokyoInMyr = travel.convertTravelBudgetCurrency(tokyoBudget, 'MYR');
+  assert.equal(tokyoInMyr.currencyCode, 'MYR');
+  assert.equal(tokyoInMyr.inputMode, 'MYR');
+  assert.equal(tokyoInMyr.expenses.flightsAndTransport, 3200);
+  assert.equal(tokyoInMyr.expenses.hotelPerNight, 496);
+  assert.equal(tokyoInMyr.expenses.foodDailyPerPax, 155);
+  assert.equal(tokyoInMyr.expenses.activities, 930);
+  assert.equal(tokyoInMyr.expenses.shoppingMisc, 1240);
+  closeTo(
+    travel.calculateTripBudget(tokyoInMyr).totalTripCostMyr,
+    tokyoCalc.totalTripCostMyr,
+  );
+
+  const tokyoInSgd = travel.convertTravelBudgetCurrency(tokyoBudget, 'SGD');
+  assert.equal(tokyoInSgd.currencyCode, 'SGD');
+  assert.equal(tokyoInSgd.inputMode, 'FOREIGN');
+  closeTo(
+    travel.calculateTripBudget(tokyoInSgd).totalTripCostMyr,
+    tokyoCalc.totalTripCostMyr,
+    0.25,
+  );
+
+  // Regional transport comparison test
+  const penangTransport = {
+    routeName: 'KL ↔ Penang (Return)',
+    paxCount: 2,
+    drive: {
+      distanceKm: 720,
+      travelTimeMinutes: 480,
+      fuelConsumptionLPer100Km: 7.5,
+      tollCost: 95.0,
+      parkingCost: 30.0,
+      wearTearPerKm: 0.1,
+    },
+    fly: {
+      flightTicketPerPax: 190,
+      baggagePerPax: 60,
+      airportTransferCost: 110,
+      parkingAtAirport: 0,
+      flightMinutes: 120,
+      airportWaitMinutes: 240,
+    },
+    train: {
+      ticketPerPax: 160,
+      localTransferCost: 60,
+      trainMinutes: 500,
+      stationWaitMinutes: 60,
+    },
+  };
+  const transportComp = travel.calculateRegionalTransport(penangTransport, 2.05);
+  // Drive: Fuel = (720 * 0.075) * 2.05 = 54 * 2.05 = 110.7. Toll = 95, Parking = 30, Wear = 720 * 0.1 = 72. Total = 307.7
+  closeTo(transportComp.drive.totalCost, 307.7);
+  closeTo(transportComp.drive.costPerPax, 153.85);
+  assert.equal(transportComp.drive.totalMinutes, 480);
+  // Fly: Tickets = (190 + 60) * 2 = 500. Transfers = 110. Total = 610. Per pax = 305. Minutes = 360
+  closeTo(transportComp.fly.totalCost, 610);
+  closeTo(transportComp.fly.costPerPax, 305);
+  assert.equal(transportComp.fly.totalMinutes, 360);
+  // Train: Tickets = 160 * 2 = 320. Transfers = 60. Total = 380. Per pax = 190. Minutes = 560
+  closeTo(transportComp.train.totalCost, 380);
+  closeTo(transportComp.train.costPerPax, 190);
+  assert.equal(transportComp.train.totalMinutes, 560);
+  assert.equal(transportComp.cheapestMode, 'drive');
+  assert.equal(transportComp.fastestMode, 'fly');
+
+  // Trade-off calculations test
+  const travelTradeOffs = travel.calculateTravelTradeOffs(11567.6, 28.5, 30, 4, 3.8);
+  closeTo(travelTradeOffs.yieldDaysNeeded, 11567.6 / 28.5);
+  closeTo(travelTradeOffs.workHoursNeeded, 11567.6 / 30);
+  closeTo(travelTradeOffs.workDaysNeeded, 11567.6 / 240);
+  closeTo(travelTradeOffs.monthlySinkingFund, 11567.6 / 4);
+  closeTo(travelTradeOffs.installmentBonusYield, (11567.6 * (7 / 24)) * 0.038);
+
+  // Normalization test
+  const normalizedTravel = defaults.normalizeTravelState({});
+  assert.equal(normalizedTravel.activeTab, 'budget');
+  assert.equal(normalizedTravel.budget.destinationName, 'Tokyo, Japan');
+  assert.equal(normalizedTravel.transport.paxCount, 2);
+
+  // Subscriptions calculation verification
+  const testSubs = [
+    { id: 's1', name: 'Broadband', amount: 139, billingCycle: 'monthly', category: 'utilities', isActive: true },
+    { id: 's2', name: 'Mobile', amount: 70, billingCycle: 'monthly', category: 'utilities', isActive: true },
+    { id: 's3', name: 'Car Insurance', amount: 1200, billingCycle: 'annual', category: 'insurance', renewalDate: '2026-12-01', isActive: true },
+    { id: 's4', name: 'Paused Gym', amount: 200, billingCycle: 'monthly', category: 'fitness', isActive: false },
+  ];
+  const subCalc = subscriptions.calculateSubscriptionTotals(testSubs, 4.0, 30);
+  // Monthly total = 139 + 70 + (1200 / 12) = 139 + 70 + 100 = 309
+  assert.equal(subCalc.monthlyTotal, 309);
+  assert.equal(subCalc.annualTotal, 309 * 12);
+  assert.equal(subCalc.activeCount, 3);
+  // Capital to fund = (309 * 12) / 0.04 = 3708 / 0.04 = 92700
+  closeTo(subCalc.capitalRequiredToFund, 92700);
+  // Work hours = 309 / 30 = 10.3
+  closeTo(subCalc.workHoursPerMonth, 10.3);
+  assert.equal(subCalc.categoryBreakdown.utilities, 209);
+  assert.equal(subCalc.categoryBreakdown.insurance, 100);
+  assert.equal(subCalc.categoryBreakdown.fitness, 0);
+  assert.equal(subCalc.upcomingRenewals.length, 1);
+  assert.equal(subCalc.upcomingRenewals[0].item.id, 's3');
+
+  // Emergency Runway verification
+  const runwayCalc = runway.calculateEmergencyRunway(45000, { monthlyBaseExpenses: 3000, includeSubscriptions: true, targetRunwayMonths: 6 }, 309);
+  // Total burn rate = 3000 + 309 = 3309
+  assert.equal(runwayCalc.totalMonthlyBurnRate, 3309);
+  // Runway months = 45000 / 3309 = 13.599274705349048
+  closeTo(runwayCalc.runwayMonths, 45000 / 3309);
+  assert.equal(runwayCalc.status, 'freedom');
+  // Target amount = 3309 * 6 = 19854. Surplus = 45000 - 19854 = 25146
+  assert.equal(runwayCalc.targetAmount, 19854);
+  assert.equal(runwayCalc.surplusOrShortfall, 25146);
+
+  // Status checks for tight runway and cushion
+  const tightRunway = runway.calculateEmergencyRunway(5000, { monthlyBaseExpenses: 3000, includeSubscriptions: false, targetRunwayMonths: 6 }, 0);
+  assert.equal(tightRunway.status, 'danger'); // 5000 / 3000 = 1.666 < 3
+  const cushionRunway = runway.calculateEmergencyRunway(12000, { monthlyBaseExpenses: 3000, includeSubscriptions: false, targetRunwayMonths: 6 }, 0);
+  assert.equal(cushionRunway.status, 'cushion'); // 12000 / 3000 = 4 (3 <= x < 6)
+
+  // FD Ladder verification
+  const testHoldings = [
+    { id: 'h1', name: 'Flexible', balance: 20000, annualRatePercent: 3.0, isEpf: false, fixedDepositTenureMonths: null, goalTag: 'emergency' },
+    { id: 'h2', name: 'Maybank FD', balance: 30000, annualRatePercent: 4.0, isEpf: false, fixedDepositTenureMonths: 6, placementDate: '2026-01-01', goalTag: 'sinking_fund' },
+    { id: 'h3', name: 'EPF', balance: 50000, annualRatePercent: 5.5, isEpf: true, fixedDepositTenureMonths: null },
+  ];
+  const ladder = runway.calculateFdLadder(testHoldings);
+  assert.equal(ladder.length, 1);
+  assert.equal(ladder[0].name, 'Maybank FD');
+  assert.equal(ladder[0].tenureMonths, 6);
+  // Estimated interest = 30000 * 0.04 * (6/12) = 600
+  closeTo(ladder[0].estimatedInterestPayout, 600);
+  assert.equal(ladder[0].totalMaturityValue, 30600);
+  assert.equal(
+    runway.addCalendarMonthsClamped(new Date('2026-01-31T00:00:00.000Z'), 1).toISOString().slice(0, 10),
+    '2026-02-28',
+  );
+  assert.equal(
+    runway.addCalendarMonthsClamped(new Date('2028-01-31T00:00:00.000Z'), 1).toISOString().slice(0, 10),
+    '2028-02-29',
+  );
+  assert.equal(
+    runway.addCalendarMonthsClamped(new Date('2026-08-31T00:00:00.000Z'), 6).toISOString().slice(0, 10),
+    '2027-02-28',
+  );
+
+  // Goal Buckets verification
+  const goalSummary = runway.calculateGoalBucketAllocation(testHoldings, false);
+  assert.equal(goalSummary.emergencyBalance, 20000);
+  assert.equal(goalSummary.sinkingFundBalance, 30000);
+  assert.equal(goalSummary.generalBalance, 0);
+  assert.equal(goalSummary.totalBalance, 50000);
+  closeTo(goalSummary.emergencyPercent, 40);
+  closeTo(goalSummary.sinkingFundPercent, 60);
+
+  // Backup schema v6 scenario roundtrip and v5 migration tests
+  const travelState = defaults.DEFAULT_TRAVEL_STATE;
+  const v6Backup = backups.createLifeCalcBackup(commuteState, currentFinance, workLogState, travelState, exportedAt);
+  assert.equal(v6Backup.schemaVersion, 6);
+  const parsedV6 = backups.parseLifeCalcBackup(v6Backup);
+  assert.deepEqual(parsedV6.commute, commuteState);
+  assert.deepEqual(parsedV6.finance, currentFinance);
+  assert.deepEqual(parsedV6.workLog, workLogState);
+  assert.deepEqual(parsedV6.travel, travelState);
+  assert.equal(parsedV6.commuteScenarios.items.length, 1);
+  assert.equal(parsedV6.travelScenarios.items.length, 1);
+
+  const legacyV5Backup = {
+    ...v6Backup,
+    schemaVersion: 5,
+    'lifecalc.commuteScenarios': undefined,
+    'lifecalc.travelScenarios': undefined,
+  };
+  const migratedV5 = backups.parseLifeCalcBackup(legacyV5Backup);
+  assert.equal(migratedV5.commuteScenarios.items[0].name, 'Current commute');
+  assert.equal(migratedV5.travelScenarios.items[0].name, 'Current trip');
 
   console.log('LifeCalc calculation checks passed.');
 } finally {

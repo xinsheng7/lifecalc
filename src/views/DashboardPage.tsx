@@ -8,11 +8,19 @@ import { useLocalStorage } from '@/src/hooks/useLocalStorage';
 import {
   DEFAULT_COMMUTE_STATE,
   DEFAULT_FINANCE_STATE,
+  DEFAULT_TRAVEL_STATE,
   DEFAULT_WORK_LOG_STATE,
   normalizeCommuteState,
   normalizeFinanceState,
+  normalizeTravelState,
   normalizeWorkLogState,
 } from '@/src/state/defaults';
+import {
+  createCommuteScenarioCollection,
+  createTravelScenarioCollection,
+  normalizeCommuteScenarioCollection,
+  normalizeTravelScenarioCollection,
+} from '@/src/state/scenarios';
 import {
   createBackupFilename,
   createLifeCalcBackup,
@@ -23,6 +31,9 @@ import {
   calculateRouteCashCost,
 } from '@/src/utils/commuteCalculator';
 import { formatCurrency, formatHoursAndMinutes } from '@/src/utils/formatters';
+import { calculateEmergencyRunway } from '@/src/utils/runwayCalculator';
+import { calculateSubscriptionTotals } from '@/src/utils/subscriptionCalculator';
+import { calculateTripBudget } from '@/src/utils/travelCalculator';
 import {
   calculatePortfolioBalance,
   calculatePortfolioDailyInterest,
@@ -32,7 +43,7 @@ import {
 } from '@/src/utils/yieldCalculator';
 
 interface DashboardPageProps {
-  onNavigate: (page: 'commute' | 'finance') => void;
+  onNavigate: (page: 'commute' | 'finance' | 'travel', section?: string) => void;
 }
 
 type BackupStatus = {
@@ -41,6 +52,24 @@ type BackupStatus = {
 };
 
 const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
+
+const LAST_EXPORT_KEY = 'lifecalc.lastExported';
+
+function getLastExportString(): string | null {
+  try {
+    return window.localStorage.getItem(LAST_EXPORT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setLastExportString(dateIso: string) {
+  try {
+    window.localStorage.setItem(LAST_EXPORT_KEY, dateIso);
+  } catch {
+    // Session fallback
+  }
+}
 
 export function DashboardPage({ onNavigate }: DashboardPageProps) {
   const [commute, setCommute, resetCommute] = useLocalStorage(
@@ -58,9 +87,26 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
     DEFAULT_WORK_LOG_STATE,
     normalizeWorkLogState,
   );
+  const [travel, setTravel, resetTravel] = useLocalStorage(
+    'lifecalc.travel',
+    DEFAULT_TRAVEL_STATE,
+    normalizeTravelState,
+  );
+  const [commuteScenarios, setCommuteScenarios, resetCommuteScenarios] = useLocalStorage(
+    'lifecalc.commuteScenarios',
+    createCommuteScenarioCollection(commute),
+    normalizeCommuteScenarioCollection,
+  );
+  const [travelScenarios, setTravelScenarios, resetTravelScenarios] = useLocalStorage(
+    'lifecalc.travelScenarios',
+    createTravelScenarioCollection(travel),
+    normalizeTravelScenarioCollection,
+  );
+
   const [purchaseAmount, setPurchaseAmount] = useState(0);
   const [fuelPrice, setFuelPrice] = useState(commute.settings.fuelPricePerLiter);
   const [isImporting, setIsImporting] = useState(false);
+  const [lastExported, setLastExported] = useState<string | null>(getLastExportString);
   const [backupStatus, setBackupStatus] = useState<BackupStatus>({
     tone: 'neutral',
     message: 'Exported JSON is not encrypted, so keep the file somewhere private.',
@@ -86,6 +132,23 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
   const fasterRouteName = comparison.fasterRoute === commute.routeB ? routeBName : routeAName;
   const monthlyCommuteCost = overviewCalculation.totalCashCost * tripsPerMonth;
   const monthlyCommuteMinutes = overviewRoute.travelTimeMinutes * tripsPerMonth;
+  const dailyCommuteCost = overviewCalculation.totalCashCost * commute.settings.tripsPerDay;
+  const commuteCoveredPercent = dailyCommuteCost > 0 ? (dailyEarnings / dailyCommuteCost) * 100 : 0;
+
+  const subCalculation = calculateSubscriptionTotals(
+    finance.subscriptions,
+    weightedYield,
+    commute.settings.hourlyTimeValue ?? 30,
+  );
+  const dueSoonRenewals = subCalculation.upcomingRenewals.filter(({ daysUntil }) => daysUntil <= 30);
+  const runwayCalculation = calculateEmergencyRunway(
+    liquidCash,
+    finance.runway,
+    subCalculation.monthlyTotal,
+  );
+
+  const travelCalculation = calculateTripBudget(travel.budget);
+  const travelYieldDays = dailyEarnings > 0 ? Math.ceil(travelCalculation.totalTripCostMyr / dailyEarnings) : 0;
 
   const fasterRouteMetric = comparison.outcome === 'same-time'
     ? {
@@ -124,8 +187,17 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
 
   const handleExport = () => {
     try {
-      const backup = createLifeCalcBackup(commute, finance, workLog);
-      const filename = createBackupFilename();
+      const now = new Date();
+      const backup = createLifeCalcBackup(
+        commute,
+        finance,
+        workLog,
+        travel,
+        now,
+        commuteScenarios,
+        travelScenarios,
+      );
+      const filename = createBackupFilename(now);
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
       if (blob.size > MAX_BACKUP_BYTES) {
         setBackupStatus({ tone: 'error', message: 'Your data is larger than the 5 MB backup limit.' });
@@ -139,6 +211,9 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
       downloadLink.click();
       downloadLink.remove();
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+      const iso = now.toISOString();
+      setLastExportString(iso);
+      setLastExported(iso);
       setBackupStatus({ tone: 'success', message: `Exported ${filename}` });
     } catch {
       setBackupStatus({ tone: 'error', message: 'LifeCalc could not create the backup file.' });
@@ -159,19 +234,32 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
     setIsImporting(true);
     try {
       const parsed = parseLifeCalcBackupText(await file.text());
-      const confirmed = window.confirm(parsed.workLog
-        ? 'Import this backup? Your current commute, finance and work log data will be replaced.'
-        : 'Import this older backup? Your current commute and finance data will be replaced. Your work log will be kept.');
+      const confirmed = window.confirm(
+        'Import this backup? Your saved commute, finance, travel, and work log records will be updated.',
+      );
       if (!confirmed) return;
 
       const commutePersisted = setCommute(parsed.commute);
       const financePersisted = setFinance(parsed.finance);
-      const persistenceResults = [commutePersisted, financePersisted];
+      const persistenceResults = [
+        commutePersisted,
+        financePersisted,
+        setCommuteScenarios(parsed.commuteScenarios),
+      ];
       if (parsed.workLog) persistenceResults.push(setWorkLog(parsed.workLog));
+      if (parsed.travel) persistenceResults.push(setTravel(parsed.travel));
+      if (parsed.travelScenarios) persistenceResults.push(setTravelScenarios(parsed.travelScenarios));
+
       const partiallyPersisted = persistenceResults.some(Boolean) && !persistenceResults.every(Boolean);
       if (partiallyPersisted) {
-        const rollbackResults = [setCommute(commute), setFinance(finance)];
+        const rollbackResults = [
+          setCommute(commute),
+          setFinance(finance),
+          setCommuteScenarios(commuteScenarios),
+          setTravelScenarios(travelScenarios),
+        ];
         if (parsed.workLog) rollbackResults.push(setWorkLog(workLog));
+        if (parsed.travel) rollbackResults.push(setTravel(travel));
         setBackupStatus({
           tone: 'error',
           message: rollbackResults.every(Boolean)
@@ -182,10 +270,9 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
       }
       setFuelPrice(parsed.commute.settings.fuelPricePerLiter);
       setPurchaseAmount(0);
-      const olderBackupNote = parsed.workLog ? '' : ' Your existing work log was kept.';
       setBackupStatus(persistenceResults.every(Boolean)
-        ? { tone: 'success', message: `Imported ${file.name}.${olderBackupNote}` }
-        : { tone: 'neutral', message: `Imported ${file.name} for this session, but browser storage is unavailable.${olderBackupNote}` });
+        ? { tone: 'success', message: `Imported ${file.name}.` }
+        : { tone: 'neutral', message: `Imported ${file.name} for this session, but browser storage is unavailable.` });
     } catch (error) {
       setBackupStatus({
         tone: 'error',
@@ -197,15 +284,32 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
   };
 
   const handleReset = () => {
-    const confirmed = window.confirm('Reset all LifeCalc data? This removes your saved commute, finance and work log records from this browser.');
+    const confirmed = window.confirm('Reset all LifeCalc data? This removes your saved commute, finance, travel and work log records from this browser.');
     if (!confirmed) return;
 
     const commutePersisted = resetCommute();
     const financePersisted = resetFinance();
     const workLogPersisted = resetWorkLog();
-    const persistenceResults = [commutePersisted, financePersisted, workLogPersisted];
+    const travelPersisted = resetTravel();
+    const commuteScenariosPersisted = resetCommuteScenarios();
+    const travelScenariosPersisted = resetTravelScenarios();
+    const persistenceResults = [
+      commutePersisted,
+      financePersisted,
+      workLogPersisted,
+      travelPersisted,
+      commuteScenariosPersisted,
+      travelScenariosPersisted,
+    ];
     if (persistenceResults.some(Boolean) && !persistenceResults.every(Boolean)) {
-      const rollbackResults = [setCommute(commute), setFinance(finance), setWorkLog(workLog)];
+      const rollbackResults = [
+        setCommute(commute),
+        setFinance(finance),
+        setWorkLog(workLog),
+        setTravel(travel),
+        setCommuteScenarios(commuteScenarios),
+        setTravelScenarios(travelScenarios),
+      ];
       setBackupStatus({
         tone: 'error',
         message: rollbackResults.every(Boolean)
@@ -216,6 +320,12 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
     }
     setFuelPrice(DEFAULT_COMMUTE_STATE.settings.fuelPricePerLiter);
     setPurchaseAmount(0);
+    try {
+      window.localStorage.removeItem(LAST_EXPORT_KEY);
+    } catch {
+      // Export metadata is non-essential when storage is unavailable.
+    }
+    setLastExported(null);
     setBackupStatus(persistenceResults.every(Boolean)
       ? { tone: 'success', message: 'All saved data was reset to the LifeCalc defaults.' }
       : { tone: 'neutral', message: 'Data was reset for this session, but browser storage is unavailable.' });
@@ -226,7 +336,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
       <PageHeader
         eyebrow="LifeCalc home"
         title="Your life, in a few useful numbers."
-        description="A quiet overview of your liquid cash and monthly commute—without turning your life into a wall of charts."
+        description="A quiet overview of your liquid cash, monthly commute, and vacation plans—without turning your life into a wall of charts."
         control={(
           <div className="dashboard-local-note">
             <span className="dashboard-local-dot" aria-hidden="true" />
@@ -238,46 +348,114 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
       <div className="dashboard-module-grid">
         <section className="dashboard-module-card dashboard-finance-card" aria-labelledby="dashboard-finance-title">
           <div className="dashboard-module-heading">
-            <div><p>Finance</p><h2 id="dashboard-finance-title">Money available now</h2></div>
+            <div className="module-title-wrap">
+              <p>Finance</p>
+              <h2 id="dashboard-finance-title">Money available now</h2>
+            </div>
             <button type="button" onClick={() => onNavigate('finance')}>Open Finance <span aria-hidden="true">→</span></button>
           </div>
           <dl className="dashboard-number-list">
-            <div>
+            <div className="dashboard-stat-row">
               <dt><span>Total liquid cash</span><small>FDs and EPF kept separate</small></dt>
-              <dd>{formatCurrency(liquidCash)}</dd>
+              <dd className="stat-value">{formatCurrency(liquidCash)}</dd>
             </div>
-            <div>
-              <dt><span>Daily earnings</span><small>simple estimate</small></dt>
-              <dd>{formatCurrency(dailyEarnings)}</dd>
+            <div className="dashboard-stat-row">
+              <dt><span>Emergency runway</span><small>{runwayCalculation.statusLabel}</small></dt>
+              <dd className="stat-value">{runwayCalculation.runwayMonths >= 999 ? '∞' : `${runwayCalculation.runwayMonths.toFixed(1)}M`}</dd>
             </div>
-            <div>
-              <dt><span>Weighted yield</span><small>across liquid holdings</small></dt>
-              <dd>{liquidCash > 0 ? `${weightedYield.toFixed(2)}%` : '—'}</dd>
+            <div className="dashboard-stat-row">
+              <dt><span>Daily yield / Subs</span><small>+{formatCurrency(dailyEarnings)}/d · {formatCurrency(subCalculation.monthlyTotal)}/mo subs</small></dt>
+              <dd className="stat-value">{liquidCash > 0 ? `${weightedYield.toFixed(2)}%` : '—'}</dd>
             </div>
           </dl>
         </section>
 
         <section className="dashboard-module-card dashboard-commute-card" aria-labelledby="dashboard-commute-title">
           <div className="dashboard-module-heading">
-            <div><p>Commute</p><h2 id="dashboard-commute-title">Your monthly route snapshot</h2></div>
+            <div className="module-title-wrap">
+              <p>Commute</p>
+              <h2 id="dashboard-commute-title">Your monthly route snapshot</h2>
+            </div>
             <button type="button" onClick={() => onNavigate('commute')}>Open Commute <span aria-hidden="true">→</span></button>
           </div>
           <dl className="dashboard-number-list">
-            <div>
+            <div className="dashboard-stat-row">
               <dt><span>Monthly commute</span><small>{tripsPerMonth > 0 ? `using ${overviewRouteName}` : 'Set your monthly routine'}</small></dt>
-              <dd>{formatCurrency(monthlyCommuteCost)}</dd>
+              <dd className="stat-value">{formatCurrency(monthlyCommuteCost)}</dd>
             </div>
-            <div>
+            <div className="dashboard-stat-row">
               <dt><span>Commute time</span><small>{tripsPerMonth > 0 ? `${tripsPerMonth} trips per month` : 'Set your monthly routine'}</small></dt>
-              <dd>{formatHoursAndMinutes(monthlyCommuteMinutes)}</dd>
+              <dd className="stat-value">{formatHoursAndMinutes(monthlyCommuteMinutes)}</dd>
             </div>
-            <div>
+            <div className="dashboard-stat-row">
               <dt><span>{fasterRouteMetric.label}</span><small>{fasterRouteMetric.note}</small></dt>
-              <dd>{fasterRouteMetric.value}</dd>
+              <dd className={`stat-value ${typeof fasterRouteMetric.value === 'string' && !fasterRouteMetric.value.includes('RM') && !fasterRouteMetric.value.includes('%') ? 'stat-value-text' : ''}`}>
+                {fasterRouteMetric.value}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section className="dashboard-module-card dashboard-travel-card" aria-labelledby="dashboard-travel-title">
+          <div className="dashboard-module-heading">
+            <div className="module-title-wrap">
+              <p>Travel</p>
+              <h2 id="dashboard-travel-title">Next trip target</h2>
+            </div>
+            <button type="button" onClick={() => onNavigate('travel')}>Open Travel <span aria-hidden="true">→</span></button>
+          </div>
+          <dl className="dashboard-number-list">
+            <div className="dashboard-stat-row">
+              <dt><span>{travel.budget.destinationName || 'Vacation target'}</span><small>{travel.budget.durationDays}D{travel.budget.durationNights}N · {travel.budget.paxCount} pax</small></dt>
+              <dd className="stat-value">{formatCurrency(travelCalculation.totalTripCostMyr)}</dd>
+            </div>
+            <div className="dashboard-stat-row">
+              <dt><span>Cost per person</span><small>all expenses</small></dt>
+              <dd className="stat-value">{formatCurrency(travelCalculation.costPerPersonMyr)}</dd>
+            </div>
+            <div className="dashboard-stat-row">
+              <dt><span>Yield funding</span><small>from liquid cash</small></dt>
+              <dd className="stat-value">{dailyEarnings > 0 ? `${travelYieldDays.toLocaleString()} days` : '—'}</dd>
             </div>
           </dl>
         </section>
       </div>
+
+      {dueSoonRenewals.length > 0 ? (
+        <section className="dashboard-renewal-strip" aria-labelledby="dashboard-renewals-title">
+          <div>
+            <p className="eyebrow">Renewals needing attention</p>
+            <h2 id="dashboard-renewals-title">
+              {dueSoonRenewals.length} {dueSoonRenewals.length === 1 ? 'commitment is' : 'commitments are'} due or overdue within 30 days.
+            </h2>
+            <p>{dueSoonRenewals.slice(0, 3).map(({ item, daysUntil }) => `${item.name} (${daysUntil < 0 ? `${Math.abs(daysUntil)}d overdue` : `${daysUntil}d`})`).join(' · ')}</p>
+          </div>
+          <button type="button" onClick={() => onNavigate('finance', 'subscriptions')}>Review renewals</button>
+        </section>
+      ) : null}
+
+      <section className="dashboard-synergy-card" aria-labelledby="dashboard-synergy-title">
+        <div className="synergy-main">
+          <p className="eyebrow" id="dashboard-synergy-title">Lifestyle trade-offs</p>
+          <h3>
+            {dailyCommuteCost > 0
+              ? dailyEarnings >= dailyCommuteCost
+                ? `Your cash yield completely covers your daily commute (+${formatCurrency(dailyEarnings - dailyCommuteCost)}/day remaining).`
+                : `Your cash yield covers ${commuteCoveredPercent.toFixed(0)}% of your daily commute cost (${formatCurrency(dailyEarnings)} of ${formatCurrency(dailyCommuteCost)}/day).`
+              : `Your liquid cash generates ${formatCurrency(dailyEarnings)} in earnings every day.`}
+          </h3>
+          <p className="synergy-note">
+            {dailyEarnings > 0 && travelCalculation.totalTripCostMyr > 0
+              ? `Your current ${formatCurrency(dailyEarnings)}/day cash yield also funds ${travel.budget.destinationName || 'your vacation'} in ${travelYieldDays} days of compounding.`
+              : 'Comparing your daily flexible cash earnings against your typical routine and vacation goals.'}
+          </p>
+        </div>
+        <dl className="synergy-stats">
+          <div><dt>Daily yield</dt><dd className="positive-value">+{formatCurrency(dailyEarnings)}</dd></div>
+          <div><dt>Daily commute</dt><dd>{formatCurrency(dailyCommuteCost)}</dd></div>
+          <div><dt>Trip target</dt><dd>{formatCurrency(travelCalculation.totalTripCostMyr)}</dd></div>
+        </dl>
+      </section>
 
       <section className="dashboard-what-if-card" aria-labelledby="quick-what-if-title">
         <div className="dashboard-card-heading">
@@ -323,7 +501,10 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
         <div className="dashboard-backup-copy">
           <p className="eyebrow">Your data</p>
           <h2 id="backup-title">Backup & restore</h2>
-          <p>Export your calculators and work log into one JSON file. Importing or resetting always asks before replacing anything.</p>
+          <p>Export your calculators, travel budget, and work log into one JSON file. Importing or resetting always asks before replacing anything.</p>
+          {lastExported ? (
+            <small className="last-backup-badge">Last exported: {new Date(lastExported).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })}</small>
+          ) : null}
         </div>
         <div className="backup-actions">
           <button className="backup-button backup-button-primary" type="button" onClick={handleExport}>Export data</button>

@@ -10,47 +10,95 @@
 
 ![LifeCalc preview](public/og.png)
 
-LifeCalc is a private, local-first dashboard for comparing commute routes, understanding how cash grows across different accounts, and keeping a simple work-version history. Its Home page keeps the useful parts visible without filling the screen with charts. LifeCalc uses Malaysian Ringgit (RM/MYR), updates calculations as you type, and saves your entries in the browser on your current device.
+LifeCalc is a private, local-first dashboard for comparing commute routes, understanding how cash grows across different accounts, planning travel, monitoring renewals, and keeping a simple work-version history. Its Home page keeps the useful parts visible without filling the screen with charts. LifeCalc uses Malaysian Ringgit (RM/MYR), updates calculations as you type, and saves your entries in the browser on your current device.
 
 ## Features
 
 ### Home dashboard
 
 - See six practical numbers at a glance: liquid cash, daily earnings, weighted yield, monthly commute cost, commute time, and the value of the faster route.
+- Connect finance and commute with the **Lifestyle trade-off insight** (percentage of daily commute costs covered by liquid cash yield).
 - Keep EPF separate from the liquid-cash summary.
 - Try a temporary purchase amount or fuel price without changing either detailed calculator.
-- Jump directly into Finance or Commute when a number needs attention.
+- Track when data was last exported and backup with one click.
 - Switch between light and dark mode; LifeCalc remembers the theme on this device.
+- Open every workspace and internal tab through a direct, refresh-safe URL with browser Back/Forward support.
+- Install LifeCalc as an offline-capable web app on supported browsers.
 
 ### Commute calculator
 
 - Compare two routes by distance, travel time, fuel consumption, tolls, and parking.
+- Set your personal **hourly time value benchmark** (e.g. RM30/hr) to get an immediate recommendation on whether a faster toll route is worth the cash cost.
 - See fuel used, fuel cost, and total one-way cash cost for each route.
-- Identify the faster route and the cost of each hour saved.
-- Estimate monthly time and cost differences from office days and trips per day.
+- Swap routes or duplicate routes with one click to quickly test alternative scenarios.
+- Choose from Malaysian fuel price presets (RON95, RON97, Diesel).
+- Keep multiple named commute scenarios, duplicate alternatives, and share direct scenario links on the same device.
+- Switch between **Monthly impact** and **Annual impact** (yearly cash and time spent driving).
 
-### Finance calculator
+### Finance hub & cash optimizer
 
-- Track multiple named cash locations, each with its own balance and annual rate.
-- Mark any holding as a fixed deposit and enter its actual whole-month tenure, including terms such as 3, 6, 9, or 10 months.
-- Drag holdings to arrange them in your preferred order.
+Organized into three dedicated, synergistic tabs:
+
+#### 1. Cash & Yield
+- Track multiple named cash locations with custom balances and annual interest rates.
+- Earmark holdings by purpose with **Goal Tags** (*Emergency Cushion*, *Sinking Fund*, *Investments*, *General Cash*).
+- Mark any holding as a fixed deposit with its actual whole-month tenure (e.g., 3, 6, 9, 10, 12 months) and placement date.
+- View a pure CSS **Portfolio Allocation Breakdown** bar across flexible cash, fixed deposits, and EPF.
+- Reorder holdings seamlessly with drag-and-drop or touch nudge buttons (`▲` / `▼`).
 - View combined daily and monthly equivalents plus term-aware earnings over the next 12 months.
-- Project flexible holdings with daily compounding and FDs with simple interest up to their maturity date.
-- Record EPF separately and include or exclude it from tracked totals and projections while keeping it unavailable for purchases.
-- Compare paying for a purchase in full or through installments.
-- Estimate interest forgone and the opportunity-adjusted cash impact over one, three, and five years.
+- Compare paying upfront vs 0% installments with **Cash Discount vs Installment Opportunity Cost**.
+
+#### 2. Life Runway & FD Maturity Ladder
+- **Emergency Runway in Months**: Connects liquid cash holdings directly to your monthly burn rate to calculate how many months/years of living expenses your cash covers.
+- **Runway Status Gauge**: Instant visual resilience rating (*Tight Runway*, *Healthy Cushion*, *Secure Runway*, *Financial Freedom*).
+- **Goal Buckets Allocation**: Multi-segment progress breakdown showing cash allocated toward emergencies vs sinking funds vs investments.
+- **12-Month FD Maturity Ladder**: Visual timeline showing when active Fixed Deposits mature, principal returned, and interest payouts.
+
+#### 3. Subscriptions & "Silent Leaks" Optimizer
+- **Recurring Commitments Tracker**: Add and toggle monthly/annual subscriptions (Unifi/Time broadband, mobile postpaid, Netflix, Spotify, gym, car takaful/insurance, iCloud/Google One).
+- **Funded by Yield**: Calculates how much liquid cash you need to put into a high-yield account so interest completely pays for your subscriptions forever.
+- **Work Hours Required**: Converts monthly commitments into hours of your time based on your hourly rate.
+- **Renewal Calendar & Alerts**: Highlights countdown alerts for upcoming annual renewals (roadtax, takaful/insurance, domains).
+
+### Travel & Trip optimizer
+
+- Plan domestic and international vacations with real-time multi-currency conversion (JPY, THB, SGD, KRW, TWD, EUR, GBP, USD, CNY, AUD, IDR, VND, MYR).
+- Refresh reference exchange rates from Bank Negara Malaysia data via Frankfurter, with dated cached and manual fallbacks.
+- Enter expenses in local foreign currency or directly in Malaysian Ringgit (MYR).
+- Track categorized vacation costs: Flights & Transport, Stays, Food, Activities, Shopping, and a customizable Contingency safety buffer (0%–15%).
+- View a visual **Cost Distribution Bar** and key metrics: Total Trip Cost, Cost per Person, and Daily Burn Rate.
+- Compare door-to-door regional transport options: **Drive (Car)** vs. **Fly** vs. **Train (ETS/Bus)** with built-in route presets (KL ↔ Penang, KL ↔ Singapore, KL ↔ Ipoh).
+- Connect trip budgets to LifeCalc's **Lifestyle trade-off insights**:
+  - 🌴 **Yield-Funded Vacation**: Days of cash yield required to pay for the trip without touching principal.
+  - ⏳ **Work Hours Equivalent**: Hours and standard work days needed to fund the vacation based on your hourly rate.
+  - 🎯 **Sinking Fund Plan**: Monthly savings target until departure.
+  - 💳 **0% Card Installment Advantage**: Extra bonus yield earned by deferring cash payments over 6 months.
+- Keep multiple named travel scenarios with duplicate, rename, delete/undo, and direct links.
 
 ### Work log
 
 - Record each version of your work with its release date and optional notes.
-- See the newest releases first, then edit or delete any saved entry.
-- Keep the version history private to the current browser and include it in LifeCalc backups.
+- Search and filter releases by keyword or version tag in real time.
+- Toggle sort order between **Newest first** and **Oldest first**.
+- 1-click **Copy Markdown Changelog** formatted for documentation and release notes.
+
+### Renewal actions
+
+- Surface annual renewals due or overdue within 30 days on Home.
+- Export one renewal or the full renewal list as an `.ics` calendar file.
+- Mark an annual commitment renewed and safely advance its date by one year.
+- Enable optional browser alerts where supported.
+
+### Shortcuts & Mobile Ergonomics
+
+- Fast keyboard navigation: `1`–`5` or `H`/`C`/`F`/`V`/`W` to jump between workspaces, and `T` to toggle light/dark theme.
+- Responsive mobile bottom navigation bar supporting all 5 workspaces.
 
 ### Backup and restore
 
-- Export Commute, Finance, and Work Log together as `lifecalc-backup-YYYY-MM-DD.json`.
-- Import a valid LifeCalc JSON backup after confirming that it should replace the current records.
-- Reset only LifeCalc's three saved records after confirmation.
+- Export Commute, Finance, Travel, named scenarios, and Work Log together as `lifecalc-backup-YYYY-MM-DD.json` (Schema Version 6).
+- Import valid LifeCalc JSON backups (supporting v1 through v6) after confirmation, migrating older single-scenario records automatically.
+- Reset LifeCalc's saved records after confirmation.
 - Keep backup files entirely local—there is no upload or backend.
 - Limit each backup to 5 MB so files can be checked safely in the browser.
 
@@ -91,6 +139,8 @@ npm run preview
 | `npm run preview` | Preview the production build on port 3000. |
 | `npm run lint` | Check the source with ESLint. |
 | `npm run test:calculations` | Run calculation, saved-state, and backup checks. |
+| `npm run test:unit` | Run focused utility and component regression tests. |
+| `npm run test:e2e` | Run desktop and mobile browser interaction tests. |
 
 ## Privacy and saved data
 
@@ -98,11 +148,14 @@ LifeCalc has no account, backend, database, analytics service, or external finan
 
 - `lifecalc.commute`
 - `lifecalc.finance`
+- `lifecalc.travel`
 - `lifecalc.workLog`
+- `lifecalc.commuteScenarios`
+- `lifecalc.travelScenarios`
 
-The device-only light/dark preference is stored separately as `lifecalc.theme`. Backups contain the two calculator records and the work log, not the theme preference. Older schema-v1 and schema-v2 backups still import safely; schema-v1 imports leave any existing work log unchanged.
+The device-only light/dark preference and cached reference rates are stored separately. Backups contain calculator records, named scenarios, and the work log, but not the theme or rate cache. Older schema-v1 through schema-v5 backups still import safely; schema-v1 imports leave any existing work log unchanged.
 
-The data is specific to the browser profile and site address where it was entered. For example, localhost and a separately hosted copy do not share records. Clearing browser site data removes it, and it is not automatically synchronized elsewhere. Use **Home → Export data** to create a portable backup before clearing site data or moving browsers, then use **Import data** to restore it. The JSON backup is not encrypted, so store it somewhere private.
+The data is specific to the browser profile and site address where it was entered. For example, localhost and a separately hosted copy do not share records. Clearing browser site data removes it, and it is not automatically synchronized elsewhere. Use **Home → Export data** to create a portable backup before clearing site data or moving browsers, then use **Import data** to restore it. The JSON backup is not encrypted, so store it somewhere private. Refreshing an exchange rate sends only the selected currency code to the Frankfurter reference-rate service; balances, budgets, and other LifeCalc data are never sent.
 
 If browser storage is unavailable, LifeCalc can keep changes in memory only until the page is reloaded. Export still captures the values active in that session.
 
@@ -127,6 +180,8 @@ If browser storage is unavailable, LifeCalc can keep changes in memory only unti
 - Vite 8
 - Tailwind CSS 4
 - Browser `localStorage`
+- Progressive Web App service worker and manifest
+- Vitest, Testing Library, and Playwright regression coverage
 
 ## Project structure
 

@@ -110,7 +110,7 @@ Install [Node.js](https://nodejs.org/) `22.13.0` or newer, then double-click:
 run-lifecalc.bat
 ```
 
-The launcher installs dependencies on the first run, starts LifeCalc at [http://localhost:3000](http://localhost:3000), and opens it in your browser. Keep the terminal window open while using the app. Press `Ctrl+C` in that window to stop it.
+The launcher installs dependencies on the first run, starts LifeCalc at port 3000 (or the next available local port if 3000 is already in use), and opens it in your browser. Keep the terminal window open while using the app. Press `Ctrl+C` in that window to stop it.
 
 If port `3000` is already running LifeCalc, the launcher opens the existing app. If another program is using that port, close it before trying again.
 

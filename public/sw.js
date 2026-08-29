@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lifecalc-v6';
+const CACHE_NAME = 'lifecalc-v7';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg'];
 
 self.addEventListener('install', (event) => {

@@ -4,23 +4,24 @@ setlocal
 title LifeCalc
 cd /d "%~dp0"
 
-powershell -NoProfile -Command "try { $response = Invoke-WebRequest -UseBasicParsing -Uri 'http://localhost:3000/' -TimeoutSec 2; if ($response.Content -like '*<title>LifeCalc*') { exit 0 } else { exit 1 } } catch { exit 2 }" >nul 2>nul
-set "port_status=%errorlevel%"
+set "launch_port=3000"
+:find_available_port
+netstat -ano | findstr /R /C:":%launch_port% .*LISTENING" >nul 2>nul
+if errorlevel 1 goto port_ready
+set /a launch_port+=1
+if %launch_port% LEQ 3010 goto find_available_port
+echo.
+echo LifeCalc could not find an available local port between 3000 and 3010.
+echo Close an unused local server, then run this launcher again.
+echo.
+pause
+exit /b 1
 
-if "%port_status%"=="0" (
+:port_ready
+if not "%launch_port%"=="3000" (
   echo.
-  echo LifeCalc is already running. Opening it now...
-  start "" "http://localhost:3000"
-  exit /b 0
-)
-
-if "%port_status%"=="1" (
-  echo.
-  echo Port 3000 is being used by another application.
-  echo Close that application, then run this launcher again.
-  echo.
-  pause
-  exit /b 1
+  echo Port 3000 is already in use.
+  echo Starting the current project on port %launch_port%...
 )
 
 where npm >nul 2>nul
@@ -46,12 +47,12 @@ if not exist "node_modules\" (
 )
 
 echo.
-echo Starting LifeCalc at http://localhost:3000
+echo Starting LifeCalc at http://localhost:%launch_port%
 echo Keep this window open while using the app.
 echo Press Ctrl+C here when you want to stop it.
 echo.
 
-call npm run dev -- --open
+call npm run dev -- --host localhost --port %launch_port% --open
 
 if errorlevel 1 (
   echo.

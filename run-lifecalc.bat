@@ -3,6 +3,7 @@ setlocal
 
 title LifeCalc
 cd /d "%~dp0"
+set "launch_host=127.0.0.1"
 
 set "launch_port=3000"
 :find_available_port
@@ -47,12 +48,12 @@ if not exist "node_modules\" (
 )
 
 echo.
-echo Starting LifeCalc at http://localhost:%launch_port%
+echo Starting LifeCalc at http://%launch_host%:%launch_port%
 echo Keep this window open while using the app.
 echo Press Ctrl+C here when you want to stop it.
 echo.
 
-call npm run dev -- --host localhost --port %launch_port% --open
+call npm run dev -- --host %launch_host% --port %launch_port% --open
 
 if errorlevel 1 (
   echo.

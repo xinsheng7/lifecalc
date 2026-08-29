@@ -7,8 +7,8 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   css: { postcss: { plugins: [tailwindcss()] } },
   plugins: [react(), sites()],
-  server: { port: 3000, strictPort: true },
-  preview: { port: 3000, strictPort: true },
+  server: { host: '127.0.0.1', port: 3000, strictPort: true },
+  preview: { host: '127.0.0.1', port: 3000, strictPort: true },
   resolve: {
     alias: { '@': fileURLToPath(new URL('.', import.meta.url)) },
   },

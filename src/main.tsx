@@ -16,3 +16,14 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     });
   });
 }
+
+if (import.meta.env.DEV && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.getRegistrations().then((registrations) =>
+      Promise.all(registrations.map((registration) => registration.unregister())),
+    );
+    void caches.keys().then((keys) =>
+      Promise.all(keys.filter((key) => key.startsWith('lifecalc-')).map((key) => caches.delete(key))),
+    );
+  });
+}

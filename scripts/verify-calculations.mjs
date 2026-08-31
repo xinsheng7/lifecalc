@@ -343,7 +343,7 @@ try {
   const lifeCalcBackup = backups.createLifeCalcBackup(commuteState, currentFinance, workLogState, exportedAt);
   assert.equal(backups.createBackupFilename(backupDate), 'lifecalc-backup-2026-08-24.json');
   assert.equal(lifeCalcBackup.format, 'lifecalc-backup');
-  assert.equal(lifeCalcBackup.schemaVersion, 6);
+  assert.equal(lifeCalcBackup.schemaVersion, 7);
   assert.equal(lifeCalcBackup.exportedAt, '2026-08-24T08:15:00.000Z');
   assert.ok(lifeCalcBackup['lifecalc.commute']);
   assert.ok(lifeCalcBackup['lifecalc.finance']);
@@ -363,7 +363,7 @@ try {
   );
   assert.throws(() => backups.parseLifeCalcBackupText('{broken'), /valid JSON/);
   assert.throws(() => backups.parseLifeCalcBackup({ ...lifeCalcBackup, format: 'other' }), /not a LifeCalc backup/);
-  assert.throws(() => backups.parseLifeCalcBackup({ ...lifeCalcBackup, schemaVersion: 7 }), /newer version/);
+  assert.throws(() => backups.parseLifeCalcBackup({ ...lifeCalcBackup, schemaVersion: 8 }), /newer version/);
   assert.throws(() => backups.parseLifeCalcBackup({ ...lifeCalcBackup, schemaVersion: 0 }), /not supported/);
   assert.throws(
     () => backups.parseLifeCalcBackup({ ...lifeCalcBackup, 'lifecalc.finance': undefined }),
@@ -709,10 +709,10 @@ try {
   closeTo(goalSummary.emergencyPercent, 40);
   closeTo(goalSummary.sinkingFundPercent, 60);
 
-  // Backup schema v6 scenario roundtrip and v5 migration tests
+  // Backup schema v7 goal/scenario roundtrip and v5 migration tests
   const travelState = defaults.DEFAULT_TRAVEL_STATE;
   const v6Backup = backups.createLifeCalcBackup(commuteState, currentFinance, workLogState, travelState, exportedAt);
-  assert.equal(v6Backup.schemaVersion, 6);
+  assert.equal(v6Backup.schemaVersion, 7);
   const parsedV6 = backups.parseLifeCalcBackup(v6Backup);
   assert.deepEqual(parsedV6.commute, commuteState);
   assert.deepEqual(parsedV6.finance, currentFinance);
@@ -720,6 +720,7 @@ try {
   assert.deepEqual(parsedV6.travel, travelState);
   assert.equal(parsedV6.commuteScenarios.items.length, 1);
   assert.equal(parsedV6.travelScenarios.items.length, 1);
+  assert.deepEqual(parsedV6.goals, defaults.DEFAULT_GOALS_STATE);
 
   const legacyV5Backup = {
     ...v6Backup,

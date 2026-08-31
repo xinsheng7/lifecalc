@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { NumberInput } from '@/src/components/common/NumberInput';
+import type { LocalStorageUpdate } from '@/src/hooks/useLocalStorage';
 import type { CommuteComparison, CommuteSettings } from '@/src/types/commute';
 import { calculateAnnualImpact, calculateMonthlyImpact } from '@/src/utils/commuteCalculator';
 import { formatCurrency, formatHoursAndMinutes, formatNumber } from '@/src/utils/formatters';
@@ -7,7 +8,7 @@ import { formatCurrency, formatHoursAndMinutes, formatNumber } from '@/src/utils
 interface MonthlyImpactProps {
   comparison: CommuteComparison;
   settings: CommuteSettings;
-  onChange: (settings: CommuteSettings) => void;
+  onChange: (update: LocalStorageUpdate<CommuteSettings>) => void;
 }
 
 export function MonthlyImpact({ comparison, settings, onChange }: MonthlyImpactProps) {
@@ -50,7 +51,7 @@ export function MonthlyImpact({ comparison, settings, onChange }: MonthlyImpactP
             id="office-days"
             label="Office days / month"
             value={settings.officeDaysPerMonth}
-            onChange={(officeDaysPerMonth) => onChange({ ...settings, officeDaysPerMonth })}
+            onChange={(officeDaysPerMonth) => onChange((current) => ({ ...current, officeDaysPerMonth }))}
             step={1}
             integer
           />
@@ -58,7 +59,7 @@ export function MonthlyImpact({ comparison, settings, onChange }: MonthlyImpactP
             id="trips-per-day"
             label="Commutes / day"
             value={settings.tripsPerDay}
-            onChange={(tripsPerDay) => onChange({ ...settings, tripsPerDay })}
+            onChange={(tripsPerDay) => onChange((current) => ({ ...current, tripsPerDay }))}
             step={1}
             integer
           />
@@ -67,7 +68,7 @@ export function MonthlyImpact({ comparison, settings, onChange }: MonthlyImpactP
               id="hourly-time-value"
               label="Your hourly time value"
               value={settings.hourlyTimeValue ?? 30}
-              onChange={(hourlyTimeValue) => onChange({ ...settings, hourlyTimeValue })}
+              onChange={(hourlyTimeValue) => onChange((current) => ({ ...current, hourlyTimeValue }))}
               prefix="RM"
               suffix="/ hr"
               step={1}

@@ -1,10 +1,12 @@
 import {
   DEFAULT_TRAVEL_STATE,
+  DEFAULT_GOALS_STATE,
   DEFAULT_WORK_LOG_STATE,
   normalizeCommuteState,
   normalizeFinanceState,
   normalizeTravelState,
   normalizeWorkLogState,
+  normalizeGoalsState,
   isValidWorkLogDate,
 } from '@/src/state/defaults';
 import {
@@ -14,13 +16,23 @@ import {
   normalizeTravelScenarioCollection,
 } from '@/src/state/scenarios';
 import type { CommuteState, Route } from '@/src/types/commute';
-import type { CashHolding, FinanceState, ProjectionPeriod, Purchase } from '@/src/types/finance';
+import type {
+  CashHolding,
+  FinanceState,
+  GoalTag,
+  ProjectionPeriod,
+  Purchase,
+  RunwaySettings,
+  SubscriptionCategory,
+  SubscriptionItem,
+} from '@/src/types/finance';
 import type { ScenarioCollection } from '@/src/types/scenarios';
 import type { CurrencyCode, TravelState } from '@/src/types/travel';
 import type { WorkLogState, WorkVersion } from '@/src/types/work';
+import type { GoalsState, GoalType, GoalCommuteChoice } from '@/src/types/goals';
 
 export const LIFECALC_BACKUP_FORMAT = 'lifecalc-backup';
-export const LIFECALC_BACKUP_VERSION = 6;
+export const LIFECALC_BACKUP_VERSION = 7;
 
 export interface LifeCalcBackup {
   format: typeof LIFECALC_BACKUP_FORMAT;
@@ -32,6 +44,7 @@ export interface LifeCalcBackup {
   'lifecalc.travel'?: TravelState;
   'lifecalc.commuteScenarios': ScenarioCollection<CommuteState>;
   'lifecalc.travelScenarios': ScenarioCollection<TravelState>;
+  'lifecalc.goals': GoalsState;
 }
 
 export interface ParsedLifeCalcBackup {
@@ -41,6 +54,7 @@ export interface ParsedLifeCalcBackup {
   travel: TravelState | null;
   commuteScenarios: ScenarioCollection<CommuteState>;
   travelScenarios: ScenarioCollection<TravelState> | null;
+  goals: GoalsState | null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -83,7 +97,13 @@ function isFixedDepositTenure(value: unknown): value is number | null {
     || (typeof value === 'number' && Number.isInteger(value) && value > 0);
 }
 
-function isCashHolding(value: unknown, requireFixedDepositTenure: boolean): value is CashHolding {
+function isIsoDate(value: unknown): value is string {
+  return typeof value === 'string' && isValidWorkLogDate(value);
+}
+
+const VALID_GOAL_TAGS = new Set<GoalTag>(['emergency', 'sinking_fund', 'general', 'investment']);
+
+function isCashHolding(value: unknown, requireFixedDepositTenure: boolean, requireCurrentFields: boolean): value is CashHolding {
   if (!isRecord(value)) return false;
   const hasBaseFields = isString(value.id)
     && value.id.trim().length > 0
@@ -96,7 +116,14 @@ function isCashHolding(value: unknown, requireFixedDepositTenure: boolean): valu
   const hasTenure = Object.prototype.hasOwnProperty.call(value, 'fixedDepositTenureMonths');
   if (!hasTenure) return !requireFixedDepositTenure;
   if (!isFixedDepositTenure(value.fixedDepositTenureMonths)) return false;
-  return value.isEpf !== true || value.fixedDepositTenureMonths === null;
+  if (value.isEpf === true && value.fixedDepositTenureMonths !== null) return false;
+  if (!requireCurrentFields) return true;
+  if (value.goalTag !== undefined && (typeof value.goalTag !== 'string' || !VALID_GOAL_TAGS.has(value.goalTag as GoalTag))) {
+    return false;
+  }
+  return value.placementDate === undefined
+    || value.placementDate === null
+    || isIsoDate(value.placementDate);
 }
 
 function isPurchase(value: unknown): value is Purchase {
@@ -122,16 +149,55 @@ const VALID_PROJECTION_PERIODS = new Set<ProjectionPeriod>([
   '5years',
 ]);
 
-function isFinanceState(value: unknown, requireFixedDepositTenure: boolean): value is FinanceState {
+const VALID_SUBSCRIPTION_CATEGORIES = new Set<SubscriptionCategory>([
+  'utilities', 'entertainment', 'fitness', 'insurance', 'software', 'lifestyle', 'other',
+]);
+
+function isSubscription(value: unknown): value is SubscriptionItem {
+  if (!isRecord(value)) return false;
+  return isString(value.id)
+    && value.id.trim().length > 0
+    && isString(value.name)
+    && value.name.trim().length > 0
+    && isNonNegativeNumber(value.amount)
+    && (value.billingCycle === 'monthly' || value.billingCycle === 'annual')
+    && typeof value.category === 'string'
+    && VALID_SUBSCRIPTION_CATEGORIES.has(value.category as SubscriptionCategory)
+    && (value.renewalDate === undefined || value.renewalDate === null || isIsoDate(value.renewalDate))
+    && typeof value.isActive === 'boolean'
+    && (value.notes === undefined || isString(value.notes));
+}
+
+function isRunwaySettings(value: unknown): value is RunwaySettings {
+  return isRecord(value)
+    && isNonNegativeNumber(value.monthlyBaseExpenses)
+    && typeof value.includeSubscriptions === 'boolean'
+    && isNonNegativeNumber(value.targetRunwayMonths, true)
+    && value.targetRunwayMonths >= 1;
+}
+
+function isFinanceState(
+  value: unknown,
+  requireFixedDepositTenure: boolean,
+  requireCurrentFields: boolean,
+): value is FinanceState {
   if (!isRecord(value) || !Array.isArray(value.holdings) || value.holdings.length === 0) return false;
-  if (!value.holdings.every((holding) => isCashHolding(holding, requireFixedDepositTenure))) return false;
+  if (!value.holdings.every((holding) => isCashHolding(holding, requireFixedDepositTenure, requireCurrentFields))) return false;
 
   const holdingIds = (value.holdings as CashHolding[]).map((holding) => holding.id);
-  return new Set(holdingIds).size === holdingIds.length
+  const hasValidBaseState = new Set(holdingIds).size === holdingIds.length
     && typeof value.includeEpf === 'boolean'
     && isPurchase(value.purchase)
     && typeof value.projectionPeriod === 'string'
     && VALID_PROJECTION_PERIODS.has(value.projectionPeriod as ProjectionPeriod);
+  if (!hasValidBaseState || !requireCurrentFields) return hasValidBaseState;
+  if (value.activeTab !== undefined
+    && value.activeTab !== 'cash'
+    && value.activeTab !== 'runway'
+    && value.activeTab !== 'subscriptions') return false;
+  if (!Array.isArray(value.subscriptions) || !value.subscriptions.every(isSubscription)) return false;
+  const subscriptionIds = (value.subscriptions as SubscriptionItem[]).map((subscription) => subscription.id);
+  return new Set(subscriptionIds).size === subscriptionIds.length && isRunwaySettings(value.runway);
 }
 
 function isWorkVersion(value: unknown): value is WorkVersion {
@@ -151,6 +217,26 @@ function isWorkLogState(value: unknown): value is WorkLogState {
 
   const entryIds = value.entries.map((entry) => entry.id);
   return new Set(entryIds).size === entryIds.length;
+}
+
+const VALID_GOAL_TYPES = new Set<GoalType>(['travel', 'purchase', 'emergency', 'custom']);
+const VALID_GOAL_COMMUTE_CHOICES = new Set<GoalCommuteChoice>(['routeA', 'routeB']);
+
+function isGoalsState(value: unknown): value is GoalsState {
+  return isRecord(value)
+    && typeof value.goalType === 'string'
+    && VALID_GOAL_TYPES.has(value.goalType as GoalType)
+    && isString(value.customName)
+    && isNonNegativeNumber(value.targetAmount)
+    && isIsoDate(value.targetDate)
+    && isNonNegativeNumber(value.startingAmount)
+    && isNonNegativeNumber(value.monthlyIncome)
+    && isNonNegativeNumber(value.essentialExpenses)
+    && isNonNegativeNumber(value.plannedMonthlyContribution)
+    && typeof value.commuteChoice === 'string'
+    && VALID_GOAL_COMMUTE_CHOICES.has(value.commuteChoice as GoalCommuteChoice)
+    && typeof value.includeSubscriptions === 'boolean'
+    && typeof value.includeInstallments === 'boolean';
 }
 
 const VALID_CURRENCIES = new Set<CurrencyCode>([
@@ -183,6 +269,13 @@ function isTravelState(value: unknown): value is TravelState {
     && isNonNegativeNumber(budget.monthsUntilTrip, true);
 
   if (!hasValidBudget) return false;
+  if (budget.exchangeRateMode !== undefined
+    && budget.exchangeRateMode !== 'preset'
+    && budget.exchangeRateMode !== 'live'
+    && budget.exchangeRateMode !== 'manual') return false;
+  if (budget.exchangeRateUpdatedAt !== undefined
+    && (typeof budget.exchangeRateUpdatedAt !== 'string' || !Number.isFinite(Date.parse(budget.exchangeRateUpdatedAt)))) return false;
+  if (budget.exchangeRateSource !== undefined && !isString(budget.exchangeRateSource)) return false;
 
   if (!isRecord(value.transport)) return false;
   const transport = value.transport;
@@ -239,6 +332,7 @@ export function createLifeCalcBackup(
   requestedExportedAt?: Date,
   requestedCommuteScenarios?: ScenarioCollection<CommuteState>,
   requestedTravelScenarios?: ScenarioCollection<TravelState>,
+  requestedGoals?: GoalsState,
 ): LifeCalcBackup {
   let workLog = DEFAULT_WORK_LOG_STATE;
   let travel = DEFAULT_TRAVEL_STATE;
@@ -268,6 +362,7 @@ export function createLifeCalcBackup(
     'lifecalc.travel': travel,
     'lifecalc.commuteScenarios': requestedCommuteScenarios ?? createCommuteScenarioCollection(commute),
     'lifecalc.travelScenarios': requestedTravelScenarios ?? createTravelScenarioCollection(travel),
+    'lifecalc.goals': requestedGoals ?? DEFAULT_GOALS_STATE,
   };
 }
 
@@ -281,6 +376,7 @@ export function parseLifeCalcBackup(value: unknown): ParsedLifeCalcBackup {
     && value.schemaVersion !== 3
     && value.schemaVersion !== 4
     && value.schemaVersion !== 5
+    && value.schemaVersion !== 6
     && value.schemaVersion !== LIFECALC_BACKUP_VERSION
   ) {
     if (typeof value.schemaVersion === 'number' && value.schemaVersion > LIFECALC_BACKUP_VERSION) {
@@ -300,7 +396,7 @@ export function parseLifeCalcBackup(value: unknown): ParsedLifeCalcBackup {
   if (!isCommuteState(commute)) {
     throw new Error('The commute data in this backup is invalid.');
   }
-  if (!isFinanceState(finance, value.schemaVersion >= 3)) {
+  if (!isFinanceState(finance, value.schemaVersion >= 3, value.schemaVersion >= 6)) {
     throw new Error('The finance data in this backup is invalid.');
   }
 
@@ -319,6 +415,9 @@ export function parseLifeCalcBackup(value: unknown): ParsedLifeCalcBackup {
   let travel: TravelState | null = null;
   if (value.schemaVersion >= 4 || value['lifecalc.travel'] !== undefined) {
     const storedTravel = value['lifecalc.travel'];
+    if (value.schemaVersion >= 4 && storedTravel === undefined) {
+      throw new Error('The backup must contain travel data.');
+    }
     if (storedTravel !== undefined) {
       if (!isTravelState(storedTravel)) {
         throw new Error('The travel data in this backup is invalid.');
@@ -342,13 +441,41 @@ export function parseLifeCalcBackup(value: unknown): ParsedLifeCalcBackup {
     travelScenarios = normalizeTravelScenarioCollection(storedTravelScenarios);
   }
 
+  let goals: GoalsState | null = null;
+  if (value.schemaVersion >= 7) {
+    const storedGoals = value['lifecalc.goals'];
+    if (!isGoalsState(storedGoals)) {
+      throw new Error('The goals data in this backup is invalid.');
+    }
+    goals = normalizeGoalsState(storedGoals);
+  }
+
+  const normalizedCommute = normalizeCommuteState(commute);
+  const normalizedTravel = travel ? normalizeTravelState(travel) : null;
+  commuteScenarios = {
+    ...commuteScenarios,
+    items: commuteScenarios.items.map((item) => item.id === commuteScenarios.activeId
+      ? { ...item, state: normalizedCommute }
+      : item),
+  };
+  if (travelScenarios && normalizedTravel) {
+    const currentTravelScenarios = travelScenarios;
+    travelScenarios = {
+      ...currentTravelScenarios,
+      items: currentTravelScenarios.items.map((item) => item.id === currentTravelScenarios.activeId
+        ? { ...item, state: normalizedTravel }
+        : item),
+    };
+  }
+
   return {
-    commute: normalizeCommuteState(commute),
+    commute: normalizedCommute,
     finance: normalizeFinanceState(finance),
     workLog,
-    travel,
+    travel: normalizedTravel,
     commuteScenarios,
     travelScenarios,
+    goals,
   };
 }
 

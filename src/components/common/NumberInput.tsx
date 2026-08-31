@@ -13,9 +13,23 @@ interface NumberInputProps {
   integer?: boolean;
   hint?: string;
   className?: string;
+  action?: ReactNode;
 }
 
-export function NumberInput({ id, label, value, onChange, prefix, suffix, step = 0.1, min = 0, integer = false, hint, className = '' }: NumberInputProps) {
+export function NumberInput({
+  id,
+  label,
+  value,
+  onChange,
+  prefix,
+  suffix,
+  step = 0.1,
+  min = 0,
+  integer = false,
+  hint,
+  className = '',
+  action,
+}: NumberInputProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(String(value));
 
@@ -36,8 +50,11 @@ export function NumberInput({ id, label, value, onChange, prefix, suffix, step =
   };
 
   return (
-    <label className={`input-group ${className}`.trim()} htmlFor={id}>
-      <span className="input-label">{label}</span>
+    <div className={`input-group ${className}`.trim()}>
+      <div className="input-label-row">
+        <label className="input-label" htmlFor={id}>{label}</label>
+        {action}
+      </div>
       <span className="input-control">
         {prefix ? <span className="input-affix input-prefix">{prefix}</span> : null}
         <input
@@ -56,6 +73,6 @@ export function NumberInput({ id, label, value, onChange, prefix, suffix, step =
         {suffix ? <span className="input-affix input-suffix">{suffix}</span> : null}
       </span>
       {hint ? <span className="input-hint" id={`${id}-hint`}>{hint}</span> : null}
-    </label>
+    </div>
   );
 }

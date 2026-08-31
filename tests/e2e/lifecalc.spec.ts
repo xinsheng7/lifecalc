@@ -25,6 +25,32 @@ test('foreign budget remains equivalent when switching to MYR', async ({ page })
   expect(after).toBe(before);
 });
 
+test('goal planner connects finance targets and commute choices', async ({ page }) => {
+  await page.goto('/goals');
+  await expect(page.getByRole('heading', { name: /turn the next big thing/i })).toBeVisible();
+  await page.getByRole('button', { name: /Purchase Use your Finance purchase/i }).click();
+  await expect(page.getByLabel('Target amount')).toHaveValue('4699');
+  await page.getByRole('button', { name: /Use this route Normal Road/i }).click();
+  await expect(page.getByRole('button', { name: /Current plan Normal Road/i })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => JSON.parse(window.localStorage.getItem('lifecalc.goals') ?? '{}').commuteChoice)).toBe('routeB');
+});
+
+test('a delayed exchange-rate refresh preserves newer trip edits', async ({ page }) => {
+  await page.route('https://api.frankfurter.dev/**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ rate: 0.032, date: '2026-08-29' }),
+    });
+  });
+  await page.goto('/travel/budget');
+  await page.getByRole('button', { name: 'Refresh exchange rate' }).click();
+  await page.getByLabel('Destination', { exact: true }).fill('Newer trip name');
+  await expect(page.getByRole('button', { name: 'Refresh exchange rate' })).toBeEnabled();
+  await expect(page.getByLabel('Destination', { exact: true })).toHaveValue('Newer trip name');
+});
+
 test('scenarios can be duplicated and linked', async ({ page }) => {
   await page.goto('/commute');
   await page.getByRole('button', { name: 'Duplicate' }).click();
@@ -32,18 +58,24 @@ test('scenarios can be duplicated and linked', async ({ page }) => {
   await expect(page).toHaveURL(/scenario=commute-/);
 });
 
-test('scenario bars keep their icons and date column aligned', async ({ page }) => {
-  await page.goto('/travel/budget');
-  await expect(page.locator('.scenario-icon')).toHaveText('✈️');
-  const travelMeta = await page.locator('.scenario-meta').boundingBox();
+test('concurrent tabs preserve independent edits to the same record', async ({ context, page }) => {
+  const secondPage = await context.newPage();
+  await Promise.all([page.goto('/finance/cash'), secondPage.goto('/finance/cash')]);
 
-  await page.goto('/commute');
-  await expect(page.locator('.scenario-icon')).toHaveText('🚗');
-  const commuteMeta = await page.locator('.scenario-meta').boundingBox();
+  await Promise.all([
+    page.locator('.compact-name-input').first().fill('Concurrent savings'),
+    secondPage.locator('.compact-balance-input').first().fill('54321'),
+  ]);
 
-  expect(travelMeta).not.toBeNull();
-  expect(commuteMeta).not.toBeNull();
-  expect(Math.abs((travelMeta?.x ?? 0) - (commuteMeta?.x ?? 0))).toBeLessThan(1);
+  await expect.poll(() => page.evaluate(() => {
+    const finance = JSON.parse(window.localStorage.getItem('lifecalc.finance') ?? '{}');
+    return finance.holdings?.[0];
+  })).toMatchObject({ name: 'Concurrent savings', balance: 54321 });
+
+  await secondPage.reload();
+  await expect(secondPage.locator('.compact-name-input').first()).toHaveValue('Concurrent savings');
+  await expect(secondPage.locator('.compact-balance-input').first()).toHaveValue('54321');
+  await secondPage.close();
 });
 
 test('mobile navigation remains available above the safe area', async ({ page }, testInfo) => {

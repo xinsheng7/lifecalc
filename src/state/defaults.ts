@@ -12,6 +12,13 @@ import type {
 } from '@/src/types/finance';
 import type { CurrencyCode, TravelBudgetState, TravelState, TravelTab } from '@/src/types/travel';
 import type { WorkLogState, WorkVersion } from '@/src/types/work';
+import type { GoalCommuteChoice, GoalsState, GoalType } from '@/src/types/goals';
+
+function defaultGoalDate() {
+  const today = new Date();
+  const target = new Date(today.getFullYear(), today.getMonth() + 6, today.getDate());
+  return `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(target.getDate()).padStart(2, '0')}`;
+}
 
 export const DEFAULT_COMMUTE_STATE: CommuteState = {
   routeA: { name: 'Highway', distanceKm: 28, travelTimeMinutes: 32, fuelConsumptionLPer100Km: 7.2, tollCost: 4.8, parkingCost: 0 },
@@ -57,6 +64,20 @@ export const DEFAULT_FINANCE_STATE: FinanceState = {
 
 export const DEFAULT_WORK_LOG_STATE: WorkLogState = {
   entries: [],
+};
+
+export const DEFAULT_GOALS_STATE: GoalsState = {
+  goalType: 'travel',
+  customName: 'My next goal',
+  targetAmount: 15000,
+  targetDate: defaultGoalDate(),
+  startingAmount: 2000,
+  monthlyIncome: 8000,
+  essentialExpenses: 3500,
+  plannedMonthlyContribution: 1500,
+  commuteChoice: 'routeA',
+  includeSubscriptions: true,
+  includeInstallments: true,
 };
 
 export const DEFAULT_TRAVEL_STATE: TravelState = {
@@ -442,5 +463,38 @@ export function normalizeTravelState(value: unknown): TravelState {
     activeTab,
     budget,
     transport,
+  };
+}
+
+const VALID_GOAL_TYPES = new Set<GoalType>(['travel', 'purchase', 'emergency', 'custom']);
+const VALID_GOAL_COMMUTE_CHOICES = new Set<GoalCommuteChoice>(['routeA', 'routeB']);
+
+export function normalizeGoalsState(value: unknown): GoalsState {
+  if (!isRecord(value)) return DEFAULT_GOALS_STATE;
+  const goalType = typeof value.goalType === 'string' && VALID_GOAL_TYPES.has(value.goalType as GoalType)
+    ? value.goalType as GoalType
+    : DEFAULT_GOALS_STATE.goalType;
+  const commuteChoice = typeof value.commuteChoice === 'string'
+    && VALID_GOAL_COMMUTE_CHOICES.has(value.commuteChoice as GoalCommuteChoice)
+    ? value.commuteChoice as GoalCommuteChoice
+    : DEFAULT_GOALS_STATE.commuteChoice;
+
+  return {
+    goalType,
+    customName: stringValue(value.customName, DEFAULT_GOALS_STATE.customName),
+    targetAmount: nonNegativeNumber(value.targetAmount, DEFAULT_GOALS_STATE.targetAmount),
+    targetDate: typeof value.targetDate === 'string' && isValidWorkLogDate(value.targetDate)
+      ? value.targetDate
+      : DEFAULT_GOALS_STATE.targetDate,
+    startingAmount: nonNegativeNumber(value.startingAmount, DEFAULT_GOALS_STATE.startingAmount),
+    monthlyIncome: nonNegativeNumber(value.monthlyIncome, DEFAULT_GOALS_STATE.monthlyIncome),
+    essentialExpenses: nonNegativeNumber(value.essentialExpenses, DEFAULT_GOALS_STATE.essentialExpenses),
+    plannedMonthlyContribution: nonNegativeNumber(
+      value.plannedMonthlyContribution,
+      DEFAULT_GOALS_STATE.plannedMonthlyContribution,
+    ),
+    commuteChoice,
+    includeSubscriptions: value.includeSubscriptions !== false,
+    includeInstallments: value.includeInstallments !== false,
   };
 }

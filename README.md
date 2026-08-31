@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/lifecalc-logo.png" alt="LifeCalc logo" width="112" />
+  <img src="public/lifecalc-logo.svg" alt="LifeCalc logo" width="112" />
 </p>
 
 <h1 align="center">LifeCalc</h1>
@@ -10,7 +10,7 @@
 
 ![LifeCalc preview](public/og.png)
 
-LifeCalc is a private, local-first dashboard for comparing commute routes, understanding how cash grows across different accounts, planning travel, monitoring renewals, and keeping a simple work-version history. Its Home page keeps the useful parts visible without filling the screen with charts. LifeCalc uses Malaysian Ringgit (RM/MYR), updates calculations as you type, and saves your entries in the browser on your current device.
+LifeCalc is a private, local-first dashboard for comparing commute routes, understanding how cash grows across different accounts, planning goals and travel, monitoring renewals, and keeping a simple work-version history. Its Home page keeps the useful parts visible without filling the screen with charts. LifeCalc uses Malaysian Ringgit (RM/MYR), updates calculations as you type, and saves your entries in the browser on your current device.
 
 ## Features
 
@@ -75,6 +75,15 @@ Organized into three dedicated, synergistic tabs:
   - 💳 **0% Card Installment Advantage**: Extra bonus yield earned by deferring cash payments over 6 months.
 - Keep multiple named travel scenarios with duplicate, rename, delete/undo, and direct links.
 
+### Goal & cash-flow planner
+
+- Plan a vacation, purchase, emergency fund, or custom target using a target amount and date.
+- Model monthly take-home income, essential expenses, expected savings, active subscriptions, and installment commitments.
+- See the estimated completion date, required monthly contribution, projected target-date balance, and an **On track / Short by RM** result.
+- Pull target amounts from the active Travel budget, Finance purchase, or emergency-runway target.
+- Compare active commute routes and see how the monthly cost difference changes the projected completion date.
+- Review a simple 12-month savings timeline and warnings when subscriptions or installments make the plan unrealistic.
+
 ### Work log
 
 - Record each version of your work with its release date and optional notes.
@@ -91,13 +100,13 @@ Organized into three dedicated, synergistic tabs:
 
 ### Shortcuts & Mobile Ergonomics
 
-- Fast keyboard navigation: `1`–`5` or `H`/`C`/`F`/`V`/`W` to jump between workspaces, and `T` to toggle light/dark theme.
-- Responsive mobile bottom navigation bar supporting all 5 workspaces.
+- Fast keyboard navigation: `1`–`6` or `H`/`C`/`F`/`V`/`G`/`W` to jump between workspaces, and `T` to toggle light/dark theme.
+- Responsive mobile bottom navigation bar supporting all 6 workspaces.
 
 ### Backup and restore
 
-- Export Commute, Finance, Travel, named scenarios, and Work Log together as `lifecalc-backup-YYYY-MM-DD.json` (Schema Version 6).
-- Import valid LifeCalc JSON backups (supporting v1 through v6) after confirmation, migrating older single-scenario records automatically.
+- Export Commute, Finance, Travel, Goals, named scenarios, and Work Log together as `lifecalc-backup-YYYY-MM-DD.json` (Schema Version 7).
+- Import valid LifeCalc JSON backups (supporting v1 through v7) after confirmation, migrating older single-scenario records automatically.
 - Reset LifeCalc's saved records after confirmation.
 - Keep backup files entirely local—there is no upload or backend.
 - Limit each backup to 5 MB so files can be checked safely in the browser.
@@ -149,11 +158,12 @@ LifeCalc has no account, backend, database, analytics service, or external finan
 - `lifecalc.commute`
 - `lifecalc.finance`
 - `lifecalc.travel`
+- `lifecalc.goals`
 - `lifecalc.workLog`
 - `lifecalc.commuteScenarios`
 - `lifecalc.travelScenarios`
 
-The device-only light/dark preference and cached reference rates are stored separately. Backups contain calculator records, named scenarios, and the work log, but not the theme or rate cache. Older schema-v1 through schema-v5 backups still import safely; schema-v1 imports leave any existing work log unchanged.
+The device-only light/dark preference and cached reference rates are stored separately. Backups contain calculator records, the goal plan, named scenarios, and the work log, but not the theme or rate cache. Older schema-v1 through schema-v6 backups still import safely; imports preserve any Goals data when the older backup does not contain it.
 
 The data is specific to the browser profile and site address where it was entered. For example, localhost and a separately hosted copy do not share records. Clearing browser site data removes it, and it is not automatically synchronized elsewhere. Use **Home → Export data** to create a portable backup before clearing site data or moving browsers, then use **Import data** to restore it. The JSON backup is not encrypted, so store it somewhere private. Refreshing an exchange rate sends only the selected currency code to the Frankfurter reference-rate service; balances, budgets, and other LifeCalc data are never sent.
 
@@ -170,7 +180,8 @@ If browser storage is unavailable, LifeCalc can keep changes in memory only unti
 - FDs remain part of tracked balances and earning projections, but are excluded from cash available now and purchase-funding calculations while locked.
 - EPF is excluded by default because it is treated as unavailable until age 55. The switch controls tracked earnings and projections, but EPF stays outside cash-available-now and purchase calculations. The app does not validate actual withdrawal eligibility or current EPF rules.
 - Full-cash purchase opportunity cost assumes the payment is drawn proportionally from available flexible-cash holdings.
-- Installment estimates treat the down payment as due today and monthly payments as due every 30 days. Only the immediate payment is checked against the current included balance; future income and full-plan affordability are not modeled.
+- Finance purchase estimates treat the down payment as due today and monthly payments as due every 30 days. The Goals workspace separately models future monthly income and installment affordability.
+- Goal forecasts cap monthly contributions at the remaining cash after essentials, selected commute costs, enabled subscriptions, and active installments. Income, expenses, and rates are assumed to stay unchanged during the forecast.
 - Rates are assumed to remain unchanged. Taxes, fees, inflation, future income, new deposits, and withdrawals are not modeled.
 
 ## Technology

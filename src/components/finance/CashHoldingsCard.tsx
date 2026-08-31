@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NumberInput } from '@/src/components/common/NumberInput';
 import { TextInput } from '@/src/components/common/TextInput';
 import { UndoNotice } from '@/src/components/common/UndoNotice';
+import type { LocalStorageUpdate } from '@/src/hooks/useLocalStorage';
 import type { CashHolding, GoalTag } from '@/src/types/finance';
 import { formatCurrency } from '@/src/utils/formatters';
 import {
@@ -20,12 +21,17 @@ interface CashHoldingsCardProps {
   holdings: CashHolding[];
   includeEpf: boolean;
   onIncludeEpfChange: (includeEpf: boolean) => void;
-  onChange: (holdings: CashHolding[]) => void;
+  onChange: (update: LocalStorageUpdate<CashHolding[]>) => void;
 }
 
 function createHoldingId() {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
   return `cash-place-${Date.now()}`;
+}
+
+function getLocalDateIso() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 }
 
 export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onChange }: CashHoldingsCardProps) {
@@ -41,15 +47,26 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
   const allocation = calculatePortfolioAllocation(holdings, includeEpf);
 
   const updateHolding = (index: number, nextHolding: CashHolding) => {
-    onChange(holdings.map((holding, holdingIndex) => holdingIndex === index ? nextHolding : holding));
+    const previousHolding = holdings[index];
+    if (!previousHolding) return;
+    const changedFields = (Object.keys(nextHolding) as Array<keyof CashHolding>)
+      .filter((field) => nextHolding[field] !== previousHolding[field]);
+    const updates = changedFields.reduce<Partial<CashHolding>>(
+      (result, field) => ({ ...result, [field]: nextHolding[field] }),
+      {},
+    );
+    onChange((currentHoldings) => currentHoldings.map((holding) => holding.id === previousHolding.id
+      ? { ...holding, ...updates }
+      : holding));
   };
 
   const addHolding = () => {
-    onChange([
-      ...holdings,
+    const id = createHoldingId();
+    onChange((currentHoldings) => [
+      ...currentHoldings,
       {
-        id: createHoldingId(),
-        name: `Cash place ${holdings.length + 1}`,
+        id,
+        name: `Cash place ${currentHoldings.length + 1}`,
         balance: 0,
         annualRatePercent: 0,
         isEpf: false,
@@ -59,25 +76,28 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
   };
 
   const addFixedDeposit = () => {
-    const fixedDepositCount = holdings.filter(isFixedDeposit).length;
-    onChange([
-      ...holdings,
+    const id = createHoldingId();
+    const placementDate = getLocalDateIso();
+    onChange((currentHoldings) => [
+      ...currentHoldings,
       {
-        id: createHoldingId(),
-        name: `Fixed deposit ${fixedDepositCount + 1}`,
+        id,
+        name: `Fixed deposit ${currentHoldings.filter(isFixedDeposit).length + 1}`,
         balance: 0,
         annualRatePercent: 0,
         isEpf: false,
         fixedDepositTenureMonths: 12,
+        placementDate,
       },
     ]);
   };
 
   const addEpfHolding = () => {
-    onChange([
-      ...holdings,
+    const id = createHoldingId();
+    onChange((currentHoldings) => [
+      ...currentHoldings,
       {
-        id: createHoldingId(),
+        id,
         name: 'EPF',
         balance: 0,
         annualRatePercent: 0,
@@ -89,8 +109,12 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
 
   const removeHolding = (index: number) => {
     if (holdings.length === 1) return;
-    setRemovedHolding({ holding: holdings[index], index });
-    onChange(holdings.filter((_, holdingIndex) => holdingIndex !== index));
+    const holding = holdings[index];
+    if (!holding) return;
+    setRemovedHolding({ holding, index });
+    onChange((currentHoldings) => currentHoldings.length > 1
+      ? currentHoldings.filter((item) => item.id !== holding.id)
+      : currentHoldings);
   };
 
   useEffect(() => {
@@ -101,30 +125,39 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
 
   const undoRemoveHolding = () => {
     if (!removedHolding) return;
-    const nextHoldings = [...holdings];
-    nextHoldings.splice(Math.min(removedHolding.index, nextHoldings.length), 0, removedHolding.holding);
-    onChange(nextHoldings);
+    onChange((currentHoldings) => {
+      if (currentHoldings.some((holding) => holding.id === removedHolding.holding.id)) return currentHoldings;
+      const nextHoldings = [...currentHoldings];
+      nextHoldings.splice(Math.min(removedHolding.index, nextHoldings.length), 0, removedHolding.holding);
+      return nextHoldings;
+    });
     setRemovedHolding(null);
   };
 
   const moveHolding = (index: number, direction: 'up' | 'down') => {
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= holdings.length) return;
-    const nextHoldings = [...holdings];
-    const [moved] = nextHoldings.splice(index, 1);
-    nextHoldings.splice(targetIndex, 0, moved);
-    onChange(nextHoldings);
+    const holdingId = holdings[index]?.id;
+    if (!holdingId) return;
+    onChange((currentHoldings) => {
+      const currentIndex = currentHoldings.findIndex((holding) => holding.id === holdingId);
+      const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+      if (currentIndex < 0 || targetIndex < 0 || targetIndex >= currentHoldings.length) return currentHoldings;
+      const nextHoldings = [...currentHoldings];
+      const [moved] = nextHoldings.splice(currentIndex, 1);
+      nextHoldings.splice(targetIndex, 0, moved);
+      return nextHoldings;
+    });
   };
 
   const reorderHolding = (draggedId: string, targetId: string) => {
-    const sourceIndex = holdings.findIndex((holding) => holding.id === draggedId);
-    const targetIndex = holdings.findIndex((holding) => holding.id === targetId);
-    if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) return;
-
-    const nextHoldings = [...holdings];
-    const [movedHolding] = nextHoldings.splice(sourceIndex, 1);
-    nextHoldings.splice(targetIndex, 0, movedHolding);
-    onChange(nextHoldings);
+    onChange((currentHoldings) => {
+      const sourceIndex = currentHoldings.findIndex((holding) => holding.id === draggedId);
+      const targetIndex = currentHoldings.findIndex((holding) => holding.id === targetId);
+      if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) return currentHoldings;
+      const nextHoldings = [...currentHoldings];
+      const [movedHolding] = nextHoldings.splice(sourceIndex, 1);
+      nextHoldings.splice(targetIndex, 0, movedHolding);
+      return nextHoldings;
+    });
   };
 
   return (
@@ -483,7 +516,7 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
                             onClick={() => updateHolding(index, {
                               ...holding,
                               fixedDepositTenureMonths: 12,
-                              placementDate: holding.placementDate || new Date().toISOString().slice(0, 10),
+                              placementDate: holding.placementDate || getLocalDateIso(),
                             })}
                           >Convert to FD</button>
                         </div>
@@ -663,7 +696,7 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
                             id={`holding-${holding.id}-placed`}
                             type="date"
                             className="date-input compact-date-input"
-                            value={holding.placementDate || new Date().toISOString().slice(0, 10)}
+                            value={holding.placementDate || getLocalDateIso()}
                             onChange={(e) => updateHolding(index, { ...holding, placementDate: e.target.value })}
                           />
                         </div>

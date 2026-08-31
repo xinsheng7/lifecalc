@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import { PageHeader } from '@/src/components/common/PageHeader';
 import { CashHoldingsCard } from '@/src/components/finance/CashHoldingsCard';
 import { EmergencyRunwayCard } from '@/src/components/finance/EmergencyRunwayCard';
@@ -17,6 +18,7 @@ import {
   normalizeCommuteState,
   normalizeFinanceState,
 } from '@/src/state/defaults';
+import { createCommuteScenarioCollection, normalizeCommuteScenarioCollection } from '@/src/state/scenarios';
 import type { CommuteState } from '@/src/types/commute';
 import type { FinanceState, FinanceTab } from '@/src/types/finance';
 import { formatCurrency } from '@/src/utils/formatters';
@@ -48,11 +50,20 @@ export function FinancePage({ routeTab, onRouteTabChange }: FinancePageProps = {
     DEFAULT_FINANCE_STATE,
     normalizeFinanceState,
   );
-  const [commute] = useLocalStorage<CommuteState>(
+  const [legacyCommute] = useLocalStorage<CommuteState>(
     'lifecalc.commute',
     DEFAULT_COMMUTE_STATE,
     normalizeCommuteState,
   );
+  const initialCommuteScenarios = useMemo(() => createCommuteScenarioCollection(legacyCommute), [legacyCommute]);
+  const [commuteScenarios] = useLocalStorage(
+    'lifecalc.commuteScenarios',
+    initialCommuteScenarios,
+    normalizeCommuteScenarioCollection,
+  );
+  const commute = commuteScenarios.items.find((item) => item.id === commuteScenarios.activeId)?.state
+    ?? commuteScenarios.items[0]?.state
+    ?? legacyCommute;
 
   const {
     holdings,
@@ -82,7 +93,7 @@ export function FinancePage({ routeTab, onRouteTabChange }: FinancePageProps = {
   const goalSummary = calculateGoalBucketAllocation(holdings, includeEpf);
 
   const handleTabChange = (tab: FinanceTab) => {
-    setFinance({ ...finance, activeTab: tab });
+    setFinance((current) => ({ ...current, activeTab: tab }));
     onRouteTabChange?.(tab);
   };
 
@@ -158,18 +169,24 @@ export function FinancePage({ routeTab, onRouteTabChange }: FinancePageProps = {
           <CashHoldingsCard
             holdings={holdings}
             includeEpf={includeEpf}
-            onIncludeEpfChange={(nextIncludeEpf) => setFinance({ ...finance, includeEpf: nextIncludeEpf })}
-            onChange={(nextHoldings) => setFinance({ ...finance, holdings: nextHoldings })}
+            onIncludeEpfChange={(nextIncludeEpf) => setFinance((current) => ({ ...current, includeEpf: nextIncludeEpf }))}
+            onChange={(update) => setFinance((current) => ({
+              ...current,
+              holdings: typeof update === 'function' ? update(current.holdings) : update,
+            }))}
           />
           <ProjectionCard
             holdings={includedHoldings}
             period={projectionPeriod}
-            onPeriodChange={(nextPeriod) => setFinance({ ...finance, projectionPeriod: nextPeriod })}
+            onPeriodChange={(nextPeriod) => setFinance((current) => ({ ...current, projectionPeriod: nextPeriod }))}
           />
           <PurchaseOpportunityCard
             holdings={liquidHoldings}
             purchase={purchase}
-            onChange={(nextPurchase) => setFinance({ ...finance, purchase: nextPurchase })}
+            onChange={(update) => setFinance((current) => ({
+              ...current,
+              purchase: typeof update === 'function' ? update(current.purchase) : update,
+            }))}
           />
         </div>
       ) : activeTab === 'runway' ? (
@@ -179,7 +196,10 @@ export function FinancePage({ routeTab, onRouteTabChange }: FinancePageProps = {
             calculation={runwayCalculation}
             monthlySubscriptions={subscriptionCalculation.monthlyTotal}
             liquidCash={liquidBalance}
-            onChange={(nextRunway) => setFinance({ ...finance, runway: nextRunway })}
+            onChange={(update) => setFinance((current) => ({
+              ...current,
+              runway: typeof update === 'function' ? update(current.runway) : update,
+            }))}
           />
           <GoalBucketsCard summary={goalSummary} />
           <FdLadderCard
@@ -194,14 +214,17 @@ export function FinancePage({ routeTab, onRouteTabChange }: FinancePageProps = {
             calculation={subscriptionCalculation}
             weightedYield={weightedRate}
             hourlyTimeValue={hourlyTimeValue}
-            onChange={(nextSubscriptions) => setFinance({ ...finance, subscriptions: nextSubscriptions })}
+            onChange={(update) => setFinance((current) => ({
+              ...current,
+              subscriptions: typeof update === 'function' ? update(current.subscriptions) : update,
+            }))}
           />
           <RenewalAlertsCard
             calculation={subscriptionCalculation}
-            onRenew={(id, renewalDate) => setFinance({
-              ...finance,
-              subscriptions: subscriptions.map((item) => item.id === id ? { ...item, renewalDate } : item),
-            })}
+            onRenew={(id, renewalDate) => setFinance((current) => ({
+              ...current,
+              subscriptions: current.subscriptions.map((item) => item.id === id ? { ...item, renewalDate } : item),
+            }))}
           />
         </div>
       )}

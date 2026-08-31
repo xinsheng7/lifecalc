@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NumberInput } from '@/src/components/common/NumberInput';
 import { SelectInput } from '@/src/components/common/SelectInput';
 import { TextInput } from '@/src/components/common/TextInput';
+import type { LocalStorageUpdate } from '@/src/hooks/useLocalStorage';
 import type { CurrencyCode, TravelBudgetState, TripBudgetCalculation } from '@/src/types/travel';
 import { formatCurrency } from '@/src/utils/formatters';
 import { CURRENCY_PRESETS, convertTravelBudgetCurrency } from '@/src/utils/travelCalculator';
@@ -11,7 +12,7 @@ import type { ExchangeRateSnapshot } from '@/src/utils/exchangeRates';
 interface TripBudgetCardProps {
   budget: TravelBudgetState;
   calculation: TripBudgetCalculation;
-  onChange: (nextBudget: TravelBudgetState) => void;
+  onChange: (update: LocalStorageUpdate<TravelBudgetState>) => void;
 }
 
 const AVAILABLE_CURRENCIES: CurrencyCode[] = [
@@ -42,87 +43,120 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
   const currencySymbol = budget.inputMode === 'FOREIGN' && isForeign ? currentCurrency.symbol : 'RM';
   const [isRefreshingRate, setIsRefreshingRate] = useState(false);
   const [rateStatus, setRateStatus] = useState<{ currencyCode: CurrencyCode; message: string } | null>(null);
+  const rateRequestGeneration = useRef(0);
+  const activeRateRequest = useRef<AbortController | null>(null);
   const cachedRate = isForeign ? getCachedExchangeRate(budget.currencyCode) : null;
-  const defaultRateMessage = budget.exchangeRateMode === 'live' && budget.exchangeRateUpdatedAt
-    ? `${budget.exchangeRateSource ?? 'Reference rate'} · ${budget.exchangeRateUpdatedAt}`
-    : budget.exchangeRateMode === 'manual'
-      ? 'Manual rate · edit any time'
-      : cachedRate
-        ? `Cached ${cachedRate.rateDate}${cachedRate.stale ? ' · refresh recommended' : ''}`
-        : 'Editable reference rate · refresh for latest';
-  const rateMessage = rateStatus?.currencyCode === budget.currencyCode ? rateStatus.message : defaultRateMessage;
+
+  useEffect(() => () => {
+    rateRequestGeneration.current += 1;
+    activeRateRequest.current?.abort();
+  }, []);
+
+  const formatRateSourceLabel = () => {
+    if (rateStatus?.currencyCode === budget.currencyCode && rateStatus.message) {
+      return rateStatus.message;
+    }
+    if (budget.exchangeRateMode === 'manual') {
+      return 'Manual entry';
+    }
+    const source = budget.exchangeRateSource?.includes('Bank Negara') || budget.exchangeRateSource?.includes('BNM')
+      ? 'BNM'
+      : budget.exchangeRateSource?.includes('Frankfurter')
+        ? 'BNM'
+        : (budget.exchangeRateSource ?? 'BNM');
+    const dateStr = budget.exchangeRateUpdatedAt ? budget.exchangeRateUpdatedAt.slice(0, 10) : '';
+    let formattedDate = dateStr;
+    if (dateStr) {
+      const parts = dateStr.split('-');
+      if (parts.length === 3) {
+        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        if (!Number.isNaN(d.getTime())) {
+          formattedDate = d.toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+      }
+    }
+    return `${cachedRate?.stale ? 'Cached' : source}${formattedDate ? ` · ${formattedDate}` : ''}`;
+  };
+
+  const exchangeRateHint = isForeign
+    ? `1 ${currentCurrency.code} = RM${budget.exchangeRateToMyr.toFixed(4)} · ${formatRateSourceLabel()}`
+    : undefined;
 
   const handleCurrencyChange = (newCode: CurrencyCode) => {
-    onChange(convertTravelBudgetCurrency(budget, newCode));
+    onChange((currentBudget) => convertTravelBudgetCurrency(currentBudget, newCode));
   };
 
   const handleInputModeChange = (newMode: 'FOREIGN' | 'MYR') => {
-    if (newMode === budget.inputMode) return;
-    const rate = Math.max(0, budget.exchangeRateToMyr);
-
-    if (newMode === 'MYR') {
-      // Converting from FOREIGN to MYR
-      onChange({
-        ...budget,
-        inputMode: 'MYR',
+    onChange((currentBudget) => {
+      if (newMode === currentBudget.inputMode) return currentBudget;
+      const rate = Math.max(0, currentBudget.exchangeRateToMyr);
+      const toMyr = newMode === 'MYR';
+      return {
+        ...currentBudget,
+        inputMode: newMode,
         expenses: {
-          ...budget.expenses,
-          hotelPerNight: convertAmount(budget.expenses.hotelPerNight, rate, 1.0),
-          foodDailyPerPax: convertAmount(budget.expenses.foodDailyPerPax, rate, 1.0),
-          activities: convertAmount(budget.expenses.activities, rate, 1.0),
-          shoppingMisc: convertAmount(budget.expenses.shoppingMisc, rate, 1.0),
+          ...currentBudget.expenses,
+          hotelPerNight: convertAmount(currentBudget.expenses.hotelPerNight, toMyr ? rate : 1, toMyr ? 1 : rate),
+          foodDailyPerPax: convertAmount(currentBudget.expenses.foodDailyPerPax, toMyr ? rate : 1, toMyr ? 1 : rate),
+          activities: convertAmount(currentBudget.expenses.activities, toMyr ? rate : 1, toMyr ? 1 : rate),
+          shoppingMisc: convertAmount(currentBudget.expenses.shoppingMisc, toMyr ? rate : 1, toMyr ? 1 : rate),
         },
-      });
-    } else {
-      // Converting from MYR to FOREIGN
-      onChange({
-        ...budget,
-        inputMode: 'FOREIGN',
-        expenses: {
-          ...budget.expenses,
-          hotelPerNight: convertAmount(budget.expenses.hotelPerNight, 1.0, rate),
-          foodDailyPerPax: convertAmount(budget.expenses.foodDailyPerPax, 1.0, rate),
-          activities: convertAmount(budget.expenses.activities, 1.0, rate),
-          shoppingMisc: convertAmount(budget.expenses.shoppingMisc, 1.0, rate),
-        },
-      });
-    }
+      };
+    });
   };
 
   const handleCustomRateChange = (ratePerUnit: number) => {
-    const rawRate = ratePerUnit / currentCurrency.rateUnitMultiplier;
-    onChange({
-      ...budget,
-      exchangeRateToMyr: rawRate,
+    onChange((currentBudget) => ({
+      ...currentBudget,
+      exchangeRateToMyr: ratePerUnit / CURRENCY_PRESETS[currentBudget.currencyCode].rateUnitMultiplier,
       exchangeRateMode: 'manual',
       exchangeRateUpdatedAt: new Date().toISOString(),
       exchangeRateSource: 'Manual entry',
-    });
+    }));
   };
 
-  const applyRateSnapshot = (snapshot: ExchangeRateSnapshot) => {
-    onChange({
-      ...budget,
-      exchangeRateToMyr: snapshot.rateToMyr,
-      exchangeRateMode: 'live',
-      exchangeRateUpdatedAt: snapshot.rateDate,
-      exchangeRateSource: snapshot.source,
+  const applyRateSnapshot = (requestedCurrency: CurrencyCode, snapshot: ExchangeRateSnapshot) => {
+    onChange((currentBudget) => {
+      if (currentBudget.currencyCode !== requestedCurrency || snapshot.currencyCode !== requestedCurrency) {
+        return currentBudget;
+      }
+      return {
+        ...currentBudget,
+        exchangeRateToMyr: snapshot.rateToMyr,
+        exchangeRateMode: 'live',
+        exchangeRateUpdatedAt: snapshot.rateDate,
+        exchangeRateSource: snapshot.source,
+      };
     });
+    const d = new Date(snapshot.rateDate);
+    const dateFormatted = !Number.isNaN(d.getTime())
+      ? d.toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })
+      : snapshot.rateDate;
     setRateStatus({
-      currencyCode: budget.currencyCode,
-      message: `${snapshot.stale ? 'Cached' : snapshot.source} · ${snapshot.rateDate}`,
+      currencyCode: requestedCurrency,
+      message: `${snapshot.stale ? 'Cached' : 'BNM'} · ${dateFormatted}`,
     });
   };
 
   const refreshExchangeRate = async () => {
+    const requestedCurrency = budget.currencyCode;
+    const requestGeneration = ++rateRequestGeneration.current;
+    activeRateRequest.current?.abort();
+    const requestController = new AbortController();
+    activeRateRequest.current = requestController;
     setIsRefreshingRate(true);
-    setRateStatus({ currencyCode: budget.currencyCode, message: 'Checking latest reference rate…' });
+    setRateStatus({ currencyCode: requestedCurrency, message: 'Checking…' });
     try {
-      applyRateSnapshot(await fetchLatestRateToMyr(budget.currencyCode));
+      const snapshot = await fetchLatestRateToMyr(requestedCurrency, requestController.signal);
+      if (requestGeneration !== rateRequestGeneration.current) return;
+      applyRateSnapshot(requestedCurrency, snapshot);
     } catch {
-      setRateStatus({ currencyCode: budget.currencyCode, message: 'Could not refresh · manual rate preserved' });
+      if (requestGeneration === rateRequestGeneration.current) {
+        setRateStatus({ currencyCode: requestedCurrency, message: 'Offline · rate preserved' });
+      }
     } finally {
-      setIsRefreshingRate(false);
+      if (activeRateRequest.current === requestController) activeRateRequest.current = null;
+      if (requestGeneration === rateRequestGeneration.current) setIsRefreshingRate(false);
     }
   };
 
@@ -147,7 +181,7 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
           id="trip-destination"
           label="Destination"
           value={budget.destinationName}
-          onChange={(destinationName) => onChange({ ...budget, destinationName })}
+          onChange={(destinationName) => onChange((current) => ({ ...current, destinationName }))}
           placeholder="e.g. Tokyo, Japan"
         />
 
@@ -166,24 +200,29 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
         />
 
         {isForeign ? (
-          <div className="exchange-rate-control">
-            <NumberInput
-              id="trip-exchange-rate"
-              label={`Exchange rate (${currentCurrency.rateUnitLabel} =) `}
-              value={ratePerUnitDisplay}
-              onChange={handleCustomRateChange}
-              prefix="RM"
-              step={0.01}
-              min={0.0001}
-              hint={`1 ${currentCurrency.code} = RM${budget.exchangeRateToMyr.toFixed(4)}`}
-            />
-            <div className="rate-freshness" aria-live="polite">
-              <span>{rateMessage}</span>
-              <button type="button" onClick={refreshExchangeRate} disabled={isRefreshingRate}>
-                {isRefreshingRate ? 'Refreshing…' : 'Refresh rate'}
+          <NumberInput
+            id="trip-exchange-rate"
+            label={`Exchange rate (${currentCurrency.rateUnitLabel} =)`}
+            value={ratePerUnitDisplay}
+            onChange={handleCustomRateChange}
+            prefix="RM"
+            step={0.01}
+            min={0.0001}
+            hint={exchangeRateHint}
+            action={(
+              <button
+                type="button"
+                className="rate-sync-btn"
+                onClick={refreshExchangeRate}
+                disabled={isRefreshingRate}
+                title="Fetch latest BNM exchange rate"
+                aria-label="Refresh exchange rate"
+              >
+                <span className={`sync-icon ${isRefreshingRate ? 'is-spinning' : ''}`} aria-hidden="true">↻</span>
+                <span>{isRefreshingRate ? 'Updating…' : 'Live rate'}</span>
               </button>
-            </div>
-          </div>
+            )}
+          />
         ) : null}
 
         <div className="duration-inputs-row">
@@ -191,7 +230,7 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
             id="trip-duration-days"
             label="Days"
             value={budget.durationDays}
-            onChange={(durationDays) => onChange({ ...budget, durationDays, durationNights: Math.max(0, durationDays - 1) })}
+            onChange={(durationDays) => onChange((current) => ({ ...current, durationDays, durationNights: Math.max(0, durationDays - 1) }))}
             integer
             min={1}
             step={1}
@@ -200,7 +239,7 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
             id="trip-duration-nights"
             label="Nights"
             value={budget.durationNights}
-            onChange={(durationNights) => onChange({ ...budget, durationNights })}
+            onChange={(durationNights) => onChange((current) => ({ ...current, durationNights }))}
             integer
             min={0}
             step={1}
@@ -209,7 +248,7 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
             id="trip-pax-count"
             label="Pax count"
             value={budget.paxCount}
-            onChange={(paxCount) => onChange({ ...budget, paxCount })}
+            onChange={(paxCount) => onChange((current) => ({ ...current, paxCount }))}
             integer
             min={1}
             step={1}
@@ -245,10 +284,10 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
           label="Flights & long-distance transit (Total)"
           value={budget.expenses.flightsAndTransport}
           onChange={(flightsAndTransport) =>
-            onChange({
-              ...budget,
-              expenses: { ...budget.expenses, flightsAndTransport },
-            })
+            onChange((current) => ({
+              ...current,
+              expenses: { ...current.expenses, flightsAndTransport },
+            }))
           }
           prefix="RM"
           step={50}
@@ -260,10 +299,10 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
           label="Hotel / Accommodation (per night)"
           value={budget.expenses.hotelPerNight}
           onChange={(hotelPerNight) =>
-            onChange({
-              ...budget,
-              expenses: { ...budget.expenses, hotelPerNight },
-            })
+            onChange((current) => ({
+              ...current,
+              expenses: { ...current.expenses, hotelPerNight },
+            }))
           }
           prefix={currencySymbol}
           step={50}
@@ -275,10 +314,10 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
           label="Food & Dining (per day per person)"
           value={budget.expenses.foodDailyPerPax}
           onChange={(foodDailyPerPax) =>
-            onChange({
-              ...budget,
-              expenses: { ...budget.expenses, foodDailyPerPax },
-            })
+            onChange((current) => ({
+              ...current,
+              expenses: { ...current.expenses, foodDailyPerPax },
+            }))
           }
           prefix={currencySymbol}
           step={10}
@@ -290,10 +329,10 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
           label="Activities & Sightseeing (Total)"
           value={budget.expenses.activities}
           onChange={(activities) =>
-            onChange({
-              ...budget,
-              expenses: { ...budget.expenses, activities },
-            })
+            onChange((current) => ({
+              ...current,
+              expenses: { ...current.expenses, activities },
+            }))
           }
           prefix={currencySymbol}
           step={50}
@@ -305,10 +344,10 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
           label="Shopping & Souvenirs (Total)"
           value={budget.expenses.shoppingMisc}
           onChange={(shoppingMisc) =>
-            onChange({
-              ...budget,
-              expenses: { ...budget.expenses, shoppingMisc },
-            })
+            onChange((current) => ({
+              ...current,
+              expenses: { ...current.expenses, shoppingMisc },
+            }))
           }
           prefix={currencySymbol}
           step={50}
@@ -324,10 +363,10 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
                 type="button"
                 className={budget.expenses.contingencyPercent === pct ? 'preset-chip preset-chip-active' : 'preset-chip'}
                 onClick={() =>
-                  onChange({
-                    ...budget,
-                    expenses: { ...budget.expenses, contingencyPercent: pct },
-                  })
+                  onChange((current) => ({
+                    ...current,
+                    expenses: { ...current.expenses, contingencyPercent: pct },
+                  }))
                 }
               >
                 {pct === 0 ? 'None (0%)' : `+${pct}%`}

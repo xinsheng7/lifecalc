@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { PageHeader } from '@/src/components/common/PageHeader';
 import { useLocalStorage } from '@/src/hooks/useLocalStorage';
@@ -17,6 +17,13 @@ type SaveStatus = {
   tone: 'neutral' | 'success' | 'error';
   message: string;
 };
+
+const WORK_LOG_PAGE_SIZE = 50;
+const RELEASE_DATE_FORMATTER = new Intl.DateTimeFormat('en-MY', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
 
 function getTodayString() {
   const today = new Date();
@@ -39,11 +46,7 @@ function formatReleaseDate(value: string) {
   if (!isValidWorkLogDate(value)) return 'Date not set';
   const [year, month, day] = value.split('-').map(Number);
   const date = new Date(year, month - 1, day);
-  return new Intl.DateTimeFormat('en-MY', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(date);
+  return RELEASE_DATE_FORMATTER.format(date);
 }
 
 export function WorkLogPage() {
@@ -55,7 +58,9 @@ export function WorkLogPage() {
   const [draft, setDraft] = useState<WorkVersionDraft>(createEmptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
+  const [currentPage, setCurrentPage] = useState(1);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>({
     tone: 'neutral',
     message: 'Your version history stays private to this browser and is included in LifeCalc backups.',
@@ -68,24 +73,24 @@ export function WorkLogPage() {
   const latestEntry = sortedAllEntries[0];
 
   const filteredEntries = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    const sorted = [...workLog.entries].sort((a, b) =>
-      sortOrder === 'newest'
-        ? b.releaseDate.localeCompare(a.releaseDate)
-        : a.releaseDate.localeCompare(b.releaseDate),
-    );
+    const query = deferredSearchQuery.trim().toLowerCase();
+    const sorted = sortOrder === 'newest' ? sortedAllEntries : [...sortedAllEntries].reverse();
     if (!query) return sorted;
     return sorted.filter((entry) =>
       entry.version.toLowerCase().includes(query) || entry.notes.toLowerCase().includes(query),
     );
-  }, [workLog.entries, sortOrder, searchQuery]);
+  }, [deferredSearchQuery, sortOrder, sortedAllEntries]);
+  const totalPages = Math.max(1, Math.ceil(filteredEntries.length / WORK_LOG_PAGE_SIZE));
+  const visiblePage = Math.min(currentPage, totalPages);
+  const pageStart = (visiblePage - 1) * WORK_LOG_PAGE_SIZE;
+  const visibleEntries = filteredEntries.slice(pageStart, pageStart + WORK_LOG_PAGE_SIZE);
 
   const resetDraft = () => {
     setDraft(createEmptyDraft());
     setEditingId(null);
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const version = draft.version.trim();
     if (!version || !isValidWorkLogDate(draft.releaseDate)) {
@@ -99,16 +104,18 @@ export function WorkLogPage() {
       releaseDate: draft.releaseDate,
       notes: draft.notes.trim(),
     };
-    const entries = editingId
-      ? workLog.entries.map((entry) => entry.id === editingId ? nextEntry : entry)
-      : [nextEntry, ...workLog.entries];
-    const persisted = setWorkLog({ entries });
+    const persisted = await setWorkLog((current) => ({
+      entries: editingId
+        ? current.entries.map((entry) => entry.id === editingId ? nextEntry : entry)
+        : [nextEntry, ...current.entries],
+    }));
     setSaveStatus({
       tone: persisted ? 'success' : 'neutral',
       message: persisted
         ? `${editingId ? 'Updated' : 'Added'} ${version}.`
         : `${editingId ? 'Updated' : 'Added'} ${version} for this session, but browser storage is unavailable.`,
     });
+    setCurrentPage(1);
     resetDraft();
   };
 
@@ -119,10 +126,10 @@ export function WorkLogPage() {
     document.getElementById('work-log-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const handleDelete = (entry: WorkVersion) => {
+  const handleDelete = async (entry: WorkVersion) => {
     const versionLabel = entry.version.trim() || 'this version';
     if (!window.confirm(`Delete ${versionLabel} from your version history?`)) return;
-    const persisted = setWorkLog({ entries: workLog.entries.filter((item) => item.id !== entry.id) });
+    const persisted = await setWorkLog((current) => ({ entries: current.entries.filter((item) => item.id !== entry.id) }));
     if (editingId === entry.id) resetDraft();
     setSaveStatus({
       tone: persisted ? 'success' : 'neutral',
@@ -227,7 +234,10 @@ export function WorkLogPage() {
                   <button
                     type="button"
                     className="work-log-tool-button"
-                    onClick={() => setSortOrder(sortOrder === 'newest' ? 'oldest' : 'newest')}
+                    onClick={() => {
+                      setSortOrder(sortOrder === 'newest' ? 'oldest' : 'newest');
+                      setCurrentPage(1);
+                    }}
                     title={`Sort order: ${sortOrder === 'newest' ? 'Newest first' : 'Oldest first'}`}
                   >
                     {sortOrder === 'newest' ? '↓ Newest' : '↑ Oldest'}
@@ -253,14 +263,20 @@ export function WorkLogPage() {
                 className="work-log-search-input"
                 placeholder="Search versions or release notes…"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.currentTarget.value)}
+                onChange={(event) => {
+                  setSearchQuery(event.currentTarget.value);
+                  setCurrentPage(1);
+                }}
                 aria-label="Search versions or release notes"
               />
               {searchQuery ? (
                 <button
                   type="button"
                   className="work-log-search-clear"
-                  onClick={() => setSearchQuery('')}
+                  onClick={() => {
+                    setSearchQuery('');
+                    setCurrentPage(1);
+                  }}
                   aria-label="Clear search"
                 >×</button>
               ) : null}
@@ -279,7 +295,7 @@ export function WorkLogPage() {
             </div>
           ) : (
             <ol className="work-log-list">
-              {filteredEntries.map((entry) => (
+              {visibleEntries.map((entry) => (
                 <li key={entry.id} className={editingId === entry.id ? 'work-log-entry work-log-entry-editing' : 'work-log-entry'}>
                   <div className="work-log-entry-date">
                     <time dateTime={entry.releaseDate}>{formatReleaseDate(entry.releaseDate)}</time>
@@ -299,6 +315,27 @@ export function WorkLogPage() {
               ))}
             </ol>
           )}
+          {filteredEntries.length > WORK_LOG_PAGE_SIZE ? (
+            <nav className="work-log-pagination" aria-label="Work log pages">
+              <button
+                type="button"
+                disabled={visiblePage === 1}
+                onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+              >
+                Previous
+              </button>
+              <span>
+                Page {visiblePage} of {totalPages} · {pageStart + 1}–{Math.min(pageStart + WORK_LOG_PAGE_SIZE, filteredEntries.length)} of {filteredEntries.length}
+              </span>
+              <button
+                type="button"
+                disabled={visiblePage === totalPages}
+                onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
+              >
+                Next
+              </button>
+            </nav>
+          ) : null}
         </section>
       </div>
     </div>

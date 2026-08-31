@@ -1,4 +1,5 @@
 import { NumberInput } from '@/src/components/common/NumberInput';
+import type { LocalStorageUpdate } from '@/src/hooks/useLocalStorage';
 import type { RunwayCalculation, RunwaySettings } from '@/src/types/finance';
 import { formatCurrency } from '@/src/utils/formatters';
 
@@ -7,7 +8,7 @@ interface EmergencyRunwayCardProps {
   calculation: RunwayCalculation;
   monthlySubscriptions: number;
   liquidCash: number;
-  onChange: (nextSettings: RunwaySettings) => void;
+  onChange: (update: LocalStorageUpdate<RunwaySettings>) => void;
 }
 
 export function EmergencyRunwayCard({
@@ -77,7 +78,7 @@ export function EmergencyRunwayCard({
           id="runway-base-expenses"
           label="Base Monthly Living Expenses"
           value={runway.monthlyBaseExpenses}
-          onChange={(monthlyBaseExpenses) => onChange({ ...runway, monthlyBaseExpenses })}
+          onChange={(monthlyBaseExpenses) => onChange((current) => ({ ...current, monthlyBaseExpenses }))}
           prefix="RM"
           step={100}
           hint="Rent / mortgage, groceries, family, transport"
@@ -88,7 +89,7 @@ export function EmergencyRunwayCard({
             <input
               type="checkbox"
               checked={runway.includeSubscriptions}
-              onChange={(e) => onChange({ ...runway, includeSubscriptions: e.target.checked })}
+              onChange={(e) => onChange((current) => ({ ...current, includeSubscriptions: e.target.checked }))}
             />
             <span>Include active subscriptions & bills (+{formatCurrency(monthlySubscriptions)}/mo)</span>
           </label>
@@ -105,7 +106,7 @@ export function EmergencyRunwayCard({
                 key={months}
                 type="button"
                 className={runway.targetRunwayMonths === months ? 'preset-chip preset-chip-active' : 'preset-chip'}
-                onClick={() => onChange({ ...runway, targetRunwayMonths: months })}
+                onClick={() => onChange((current) => ({ ...current, targetRunwayMonths: months }))}
               >
                 {months} Months
               </button>

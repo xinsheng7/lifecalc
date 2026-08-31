@@ -14,19 +14,42 @@ export function RenewalAlertsCard({ calculation, onRenew }: RenewalAlertsCardPro
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | 'unsupported'>(
     notificationsSupported ? Notification.permission : 'unsupported',
   );
+  const [notificationPending, setNotificationPending] = useState(false);
+  const [notificationError, setNotificationError] = useState<string | null>(null);
 
   const enableNotifications = async () => {
-    if (!notificationsSupported) return;
-    const permission = await Notification.requestPermission();
-    setNotificationPermission(permission);
-    if (permission === 'granted') {
+    if (!notificationsSupported || notificationPending) return;
+    setNotificationPending(true);
+    setNotificationError(null);
+
+    try {
+      const permission = await Notification.requestPermission();
+      setNotificationPermission(permission);
+      if (permission !== 'granted') {
+        setNotificationError('Browser alerts are blocked. Allow notifications in your browser settings to enable them.');
+        return;
+      }
+
       const urgent = upcomingRenewals.filter(({ daysUntil }) => daysUntil <= 30);
-      new Notification('LifeCalc renewal alerts enabled', {
+      const options: NotificationOptions = {
         body: urgent.length > 0
           ? `${urgent.length} renewal${urgent.length === 1 ? '' : 's'} need attention within 30 days.`
           : 'No renewals need attention within 30 days.',
-        icon: '/favicon.svg',
-      });
+        icon: '/lifecalc-logo.svg',
+      };
+      const registration = 'serviceWorker' in navigator
+        ? await navigator.serviceWorker.getRegistration()
+        : undefined;
+
+      if (registration) {
+        await registration.showNotification('LifeCalc renewal alerts enabled', options);
+      } else {
+        new Notification('LifeCalc renewal alerts enabled', options);
+      }
+    } catch {
+      setNotificationError('LifeCalc could not start browser alerts. Check your browser settings and try again.');
+    } finally {
+      setNotificationPending(false);
     }
   };
 
@@ -49,13 +72,19 @@ export function RenewalAlertsCard({ calculation, onRenew }: RenewalAlertsCardPro
             Add all to calendar
           </button>
         ) : null}
-        {notificationPermission !== 'unsupported' && notificationPermission !== 'granted' ? (
-          <button type="button" className="renewal-calendar-button" onClick={enableNotifications}>
-            Enable browser alerts
+        {notificationPermission === 'default' || (notificationPermission === 'granted' && notificationError) ? (
+          <button
+            type="button"
+            className="renewal-calendar-button"
+            disabled={notificationPending}
+            onClick={enableNotifications}
+          >
+            {notificationPending ? 'Enabling alerts…' : notificationError ? 'Retry browser alerts' : 'Enable browser alerts'}
           </button>
-        ) : notificationPermission === 'granted' ? (
+        ) : notificationPermission === 'granted' && !notificationError ? (
           <span className="renewal-notification-enabled">Browser alerts enabled</span>
         ) : null}
+        {notificationError ? <span className="renewal-notification-error" role="status">{notificationError}</span> : null}
       </div>
 
       {upcomingRenewals.length > 0 ? (

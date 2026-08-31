@@ -3,6 +3,7 @@ import { NumberInput } from '@/src/components/common/NumberInput';
 import { SelectInput } from '@/src/components/common/SelectInput';
 import { TextInput } from '@/src/components/common/TextInput';
 import { UndoNotice } from '@/src/components/common/UndoNotice';
+import type { LocalStorageUpdate } from '@/src/hooks/useLocalStorage';
 import type {
   SubscriptionCalculation,
   SubscriptionItem,
@@ -15,7 +16,7 @@ interface SubscriptionTrackerCardProps {
   calculation: SubscriptionCalculation;
   weightedYield: number;
   hourlyTimeValue: number;
-  onChange: (nextSubscriptions: SubscriptionItem[]) => void;
+  onChange: (update: LocalStorageUpdate<SubscriptionItem[]>) => void;
 }
 
 function createSubId() {
@@ -34,21 +35,23 @@ export function SubscriptionTrackerCard({
   const [removedItem, setRemovedItem] = useState<{ item: SubscriptionItem; index: number } | null>(null);
 
   const addPreset = (preset: Omit<SubscriptionItem, 'id'>) => {
-    onChange([
-      ...subscriptions,
+    const id = createSubId();
+    onChange((currentSubscriptions) => [
+      ...currentSubscriptions,
       {
         ...preset,
-        id: createSubId(),
+        id,
       },
     ]);
   };
 
   const addCustomSubscription = () => {
-    onChange([
-      ...subscriptions,
+    const id = createSubId();
+    onChange((currentSubscriptions) => [
+      ...currentSubscriptions,
       {
-        id: createSubId(),
-        name: `New Subscription ${subscriptions.length + 1}`,
+        id,
+        name: `New Subscription ${currentSubscriptions.length + 1}`,
         amount: 50,
         billingCycle: 'monthly',
         category: 'entertainment',
@@ -58,16 +61,16 @@ export function SubscriptionTrackerCard({
   };
 
   const updateItem = (id: string, updates: Partial<SubscriptionItem>) => {
-    onChange(
-      subscriptions.map((item) => (item.id === id ? { ...item, ...updates } : item)),
-    );
+    onChange((currentSubscriptions) => currentSubscriptions.map(
+      (item) => (item.id === id ? { ...item, ...updates } : item),
+    ));
   };
 
   const removeItem = (id: string) => {
     const index = subscriptions.findIndex((item) => item.id === id);
     if (index < 0) return;
     setRemovedItem({ item: subscriptions[index], index });
-    onChange(subscriptions.filter((item) => item.id !== id));
+    onChange((currentSubscriptions) => currentSubscriptions.filter((item) => item.id !== id));
   };
 
   useEffect(() => {
@@ -78,9 +81,12 @@ export function SubscriptionTrackerCard({
 
   const undoRemoveItem = () => {
     if (!removedItem) return;
-    const nextSubscriptions = [...subscriptions];
-    nextSubscriptions.splice(Math.min(removedItem.index, nextSubscriptions.length), 0, removedItem.item);
-    onChange(nextSubscriptions);
+    onChange((currentSubscriptions) => {
+      if (currentSubscriptions.some((item) => item.id === removedItem.item.id)) return currentSubscriptions;
+      const nextSubscriptions = [...currentSubscriptions];
+      nextSubscriptions.splice(Math.min(removedItem.index, nextSubscriptions.length), 0, removedItem.item);
+      return nextSubscriptions;
+    });
     setRemovedItem(null);
   };
 

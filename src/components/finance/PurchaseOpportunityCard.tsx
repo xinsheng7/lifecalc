@@ -1,5 +1,6 @@
 import { NumberInput } from '@/src/components/common/NumberInput';
 import { TextInput } from '@/src/components/common/TextInput';
+import type { LocalStorageUpdate } from '@/src/hooks/useLocalStorage';
 import type { CashHolding, Purchase } from '@/src/types/finance';
 import { formatCurrency } from '@/src/utils/formatters';
 import {
@@ -12,7 +13,7 @@ import {
 interface PurchaseOpportunityCardProps {
   holdings: CashHolding[];
   purchase: Purchase;
-  onChange: (purchase: Purchase) => void;
+  onChange: (update: LocalStorageUpdate<Purchase>) => void;
 }
 
 const opportunityPeriods = [
@@ -50,8 +51,8 @@ export function PurchaseOpportunityCard({ holdings, purchase, onChange }: Purcha
       </div>
 
       <div className="purchase-inputs">
-        <TextInput id="purchase-name" label="Item" value={purchase.name} onChange={(name) => onChange({ ...purchase, name })} placeholder="e.g. Phone" />
-        <NumberInput id="purchase-price" label="Cash price" value={purchase.price} onChange={(price) => onChange({ ...purchase, price })} prefix="RM" step={1} />
+        <TextInput id="purchase-name" label="Item" value={purchase.name} onChange={(name) => onChange((current) => ({ ...current, name }))} placeholder="e.g. Phone" />
+        <NumberInput id="purchase-price" label="Cash price" value={purchase.price} onChange={(price) => onChange((current) => ({ ...current, price }))} prefix="RM" step={1} />
       </div>
 
       <fieldset className="payment-mode-fieldset">
@@ -61,7 +62,7 @@ export function PurchaseOpportunityCard({ holdings, purchase, onChange }: Purcha
             type="button"
             className={purchase.paymentMode === 'cash' ? 'payment-mode-button payment-mode-button-active' : 'payment-mode-button'}
             aria-pressed={purchase.paymentMode === 'cash'}
-            onClick={() => onChange({ ...purchase, paymentMode: 'cash' })}
+            onClick={() => onChange((current) => ({ ...current, paymentMode: 'cash' }))}
           >
             <strong>Pay in full</strong>
             <small>Entire cash price today</small>
@@ -70,7 +71,7 @@ export function PurchaseOpportunityCard({ holdings, purchase, onChange }: Purcha
             type="button"
             className={purchase.paymentMode === 'installment' ? 'payment-mode-button payment-mode-button-active' : 'payment-mode-button'}
             aria-pressed={purchase.paymentMode === 'installment'}
-            onClick={() => onChange({ ...purchase, paymentMode: 'installment' })}
+            onClick={() => onChange((current) => ({ ...current, paymentMode: 'installment' }))}
           >
             <strong>Installments</strong>
             <small>Upfront amount plus monthly payments</small>
@@ -80,15 +81,15 @@ export function PurchaseOpportunityCard({ holdings, purchase, onChange }: Purcha
 
       {purchase.paymentMode === 'installment' ? (
         <div className="installment-fields">
-          <NumberInput id="purchase-down-payment" label="Down payment" value={purchase.downPayment} onChange={(downPayment) => onChange({ ...purchase, downPayment })} prefix="RM" step={1} />
-          <NumberInput id="purchase-monthly-payment" label="Monthly installment" value={purchase.monthlyPayment} onChange={(monthlyPayment) => onChange({ ...purchase, monthlyPayment })} prefix="RM" step={1} />
-          <NumberInput id="purchase-installment-months" label="Number of months" value={purchase.installmentMonths} onChange={(installmentMonths) => onChange({ ...purchase, installmentMonths })} suffix="months" step={1} min={1} integer />
+          <NumberInput id="purchase-down-payment" label="Down payment" value={purchase.downPayment} onChange={(downPayment) => onChange((current) => ({ ...current, downPayment }))} prefix="RM" step={1} />
+          <NumberInput id="purchase-monthly-payment" label="Monthly installment" value={purchase.monthlyPayment} onChange={(monthlyPayment) => onChange((current) => ({ ...current, monthlyPayment }))} prefix="RM" step={1} />
+          <NumberInput id="purchase-installment-months" label="Number of months" value={purchase.installmentMonths} onChange={(installmentMonths) => onChange((current) => ({ ...current, installmentMonths }))} suffix="months" step={1} min={1} integer />
           <div className="input-span-3">
             <NumberInput
               id="purchase-cash-discount"
               label="Cash discount offered (if paid in full)"
               value={purchase.cashDiscountPercent ?? 0}
-              onChange={(cashDiscountPercent) => onChange({ ...purchase, cashDiscountPercent })}
+              onChange={(cashDiscountPercent) => onChange((current) => ({ ...current, cashDiscountPercent }))}
               suffix="%"
               step={0.5}
               hint="e.g. 5% cash discount vs 0% installment plan"

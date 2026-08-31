@@ -1,17 +1,18 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
+import { RouteErrorBoundary } from '@/src/components/common/RouteErrorBoundary';
 import { PERSISTENCE_EVENT } from '@/src/hooks/useLocalStorage';
 import type { FinanceTab } from '@/src/types/finance';
 import type { TravelTab } from '@/src/types/travel';
-
-const CommutePage = lazy(() => import('@/src/views/CommutePage').then((module) => ({ default: module.CommutePage })));
-const DashboardPage = lazy(() => import('@/src/views/DashboardPage').then((module) => ({ default: module.DashboardPage })));
-const FinancePage = lazy(() => import('@/src/views/FinancePage').then((module) => ({ default: module.FinancePage })));
-const TravelPage = lazy(() => import('@/src/views/TravelPage').then((module) => ({ default: module.TravelPage })));
-const WorkLogPage = lazy(() => import('@/src/views/WorkLogPage').then((module) => ({ default: module.WorkLogPage })));
+import { CommutePage } from '@/src/views/CommutePage';
+import { DashboardPage } from '@/src/views/DashboardPage';
+import { FinancePage } from '@/src/views/FinancePage';
+import { GoalsPage } from '@/src/views/GoalsPage';
+import { TravelPage } from '@/src/views/TravelPage';
+import { WorkLogPage } from '@/src/views/WorkLogPage';
 
 type Theme = 'light' | 'dark';
-type Page = 'home' | 'commute' | 'finance' | 'travel' | 'work' | 'not-found';
+type Page = 'home' | 'commute' | 'finance' | 'travel' | 'goals' | 'work' | 'not-found';
 
 interface RouteState {
   page: Page;
@@ -24,6 +25,7 @@ const PAGE_PATHS: Record<Exclude<Page, 'not-found'>, string> = {
   commute: '/commute',
   finance: '/finance/cash',
   travel: '/travel/budget',
+  goals: '/goals',
   work: '/work',
 };
 
@@ -46,6 +48,7 @@ function getRouteState(pathname = window.location.pathname): RouteState {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/') return { page: 'home' };
   if (path === '/commute') return { page: 'commute' };
+  if (path === '/goals') return { page: 'goals' };
   if (path === '/work') return { page: 'work' };
   if (path === '/finance' || path === '/finance/cash') return { page: 'finance', financeTab: 'cash' };
   if (path === '/finance/runway') return { page: 'finance', financeTab: 'runway' };
@@ -66,8 +69,9 @@ function getPageTitle(route: RouteState) {
 export default function Home() {
   const [route, setRoute] = useState<RouteState>(getRouteState);
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
-  const [storageAvailable, setStorageAvailable] = useState(true);
+  const [failedPersistenceKeys, setFailedPersistenceKeys] = useState<Set<string>>(() => new Set());
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+  const storageAvailable = failedPersistenceKeys.size === 0;
   const activePage = route.page;
   const themeActionLabel = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
 
@@ -113,8 +117,15 @@ export default function Home() {
     document.title = getPageTitle(route);
     const handlePopState = () => setRoute(getRouteState());
     const handlePersistence = (event: Event) => {
-      if (event instanceof CustomEvent && typeof event.detail?.persisted === 'boolean') {
-        setStorageAvailable(event.detail.persisted);
+      if (event instanceof CustomEvent
+        && typeof event.detail?.key === 'string'
+        && typeof event.detail?.persisted === 'boolean') {
+        setFailedPersistenceKeys((currentKeys) => {
+          const nextKeys = new Set(currentKeys);
+          if (event.detail.persisted) nextKeys.delete(event.detail.key);
+          else nextKeys.add(event.detail.key);
+          return nextKeys;
+        });
       }
     };
     const handleOnline = () => setIsOnline(true);
@@ -147,10 +158,10 @@ export default function Home() {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const activeEl = document.activeElement;
-      const isInput = activeEl instanceof HTMLInputElement
-        || activeEl instanceof HTMLTextAreaElement
-        || (activeEl && activeEl.getAttribute('contenteditable') === 'true');
-      if (isInput || event.metaKey || event.ctrlKey || event.altKey) return;
+      const isInteractiveControl = activeEl instanceof HTMLElement && activeEl.matches(
+        'input, textarea, select, button, a[href], [contenteditable]:not([contenteditable="false"])',
+      );
+      if (isInteractiveControl || event.metaKey || event.ctrlKey || event.altKey) return;
 
       const key = event.key.toLowerCase();
       if (key === '1' || key === 'h') {
@@ -161,7 +172,9 @@ export default function Home() {
         navigate('/finance/cash');
       } else if (key === '4' || key === 'v') {
         navigate('/travel/budget');
-      } else if (key === '5' || key === 'w') {
+      } else if (key === '5' || key === 'g') {
+        navigate('/goals');
+      } else if (key === '6' || key === 'w') {
         navigate('/work');
       } else if (key === 't') {
         toggleTheme();
@@ -177,7 +190,7 @@ export default function Home() {
       <aside className="app-sidebar">
         <div>
           <a className="brand" href="/" aria-label="LifeCalc home" onClick={(event) => handleNavigation(event, '/')}>
-            <img className="brand-logo" src="/favicon.svg" alt="" aria-hidden="true" />
+            <img className="brand-logo" src="/lifecalc-logo.svg" alt="" aria-hidden="true" />
             <span>LifeCalc</span>
           </a>
           <p className="sidebar-label">Workspace</p>
@@ -219,6 +232,15 @@ export default function Home() {
               <span><strong>Travel</strong><small>Plan your trips</small></span>
             </a>
             <a
+              href="/goals"
+              aria-current={activePage === 'goals' ? 'page' : undefined}
+              className={activePage === 'goals' ? 'nav-item nav-item-active' : 'nav-item'}
+              onClick={(event) => handleNavigation(event, '/goals')}
+            >
+              <span className="nav-dot nav-dot-goals" aria-hidden="true" />
+              <span><strong>Goals</strong><small>Plan what comes next</small></span>
+            </a>
+            <a
               href="/work"
               aria-current={activePage === 'work' ? 'page' : undefined}
               className={activePage === 'work' ? 'nav-item nav-item-active' : 'nav-item'}
@@ -243,7 +265,7 @@ export default function Home() {
 
       <div className="mobile-header">
         <a className="brand" href="/" aria-label="LifeCalc home" onClick={(event) => handleNavigation(event, '/')}>
-          <img className="brand-logo" src="/favicon.svg" alt="" aria-hidden="true" />
+          <img className="brand-logo" src="/lifecalc-logo.svg" alt="" aria-hidden="true" />
           <span>LifeCalc</span>
         </a>
         <div className="mobile-header-tools">
@@ -256,7 +278,7 @@ export default function Home() {
 
       <section id="workspace-panel" className="app-content">
         <span id="top" />
-        <Suspense fallback={<div className="route-loading" role="status">Loading workspace…</div>}>
+        <RouteErrorBoundary key={`${route.page}:${route.financeTab ?? route.travelTab ?? ''}`}>
           {activePage === 'home' ? (
             <DashboardPage onNavigate={(page, section) => navigate(section ? `/${page}/${section}` : PAGE_PATHS[page])} />
           ) : activePage === 'commute' ? (
@@ -265,6 +287,8 @@ export default function Home() {
             <FinancePage routeTab={route.financeTab} onRouteTabChange={(tab) => navigate(`/finance/${tab}`)} />
           ) : activePage === 'travel' ? (
             <TravelPage routeTab={route.travelTab} onRouteTabChange={(tab) => navigate(`/travel/${tab}`)} />
+          ) : activePage === 'goals' ? (
+            <GoalsPage />
           ) : activePage === 'work' ? (
             <WorkLogPage />
           ) : (
@@ -275,7 +299,7 @@ export default function Home() {
               <a href="/" onClick={(event) => handleNavigation(event, '/')}>Return home</a>
             </div>
           )}
-        </Suspense>
+        </RouteErrorBoundary>
       </section>
 
       <nav className="mobile-bottom-nav" aria-label="Mobile workspace navigation">
@@ -314,6 +338,15 @@ export default function Home() {
         >
           <span className="bottom-nav-dot nav-dot-travel" aria-hidden="true" />
           <span>Travel</span>
+        </a>
+        <a
+          href="/goals"
+          aria-current={activePage === 'goals' ? 'page' : undefined}
+          className={activePage === 'goals' ? 'mobile-bottom-item mobile-bottom-active' : 'mobile-bottom-item'}
+          onClick={(event) => handleNavigation(event, '/goals')}
+        >
+          <span className="bottom-nav-dot nav-dot-goals" aria-hidden="true" />
+          <span>Goals</span>
         </a>
         <a
           href="/work"

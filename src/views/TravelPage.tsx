@@ -9,6 +9,7 @@ import { TravelTradeOffCard } from '@/src/components/travel/TravelTradeOffCard';
 import { TripBudgetCard } from '@/src/components/travel/TripBudgetCard';
 import { TripPresetsBar } from '@/src/components/travel/TripPresetsBar';
 import { useLocalStorage } from '@/src/hooks/useLocalStorage';
+import type { LocalStorageUpdate } from '@/src/hooks/useLocalStorage';
 import {
   DEFAULT_COMMUTE_STATE,
   DEFAULT_FINANCE_STATE,
@@ -19,8 +20,10 @@ import {
 } from '@/src/state/defaults';
 import {
   cloneScenarioState,
+  createCommuteScenarioCollection,
   createScenarioId,
   createTravelScenarioCollection,
+  normalizeCommuteScenarioCollection,
   normalizeTravelScenarioCollection,
 } from '@/src/state/scenarios';
 import type { CommuteState } from '@/src/types/commute';
@@ -45,27 +48,78 @@ interface TravelPageProps {
   onRouteTabChange?: (tab: TravelTab) => void;
 }
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function mergeChangedFields<T extends object>(displayed: T, current: T, next: T): T {
+  const mergeRecord = (
+    displayedRecord: Record<string, unknown>,
+    currentRecord: Record<string, unknown>,
+    nextRecord: Record<string, unknown>,
+  ): Record<string, unknown> => {
+    const result = { ...currentRecord };
+    Object.keys(nextRecord).forEach((key) => {
+      if (Object.is(nextRecord[key], displayedRecord[key])) return;
+      result[key] = isPlainRecord(nextRecord[key])
+        && isPlainRecord(displayedRecord[key])
+        && isPlainRecord(currentRecord[key])
+        ? mergeRecord(displayedRecord[key], currentRecord[key], nextRecord[key])
+        : nextRecord[key];
+    });
+    return result;
+  };
+
+  return mergeRecord(
+    displayed as Record<string, unknown>,
+    current as Record<string, unknown>,
+    next as Record<string, unknown>,
+  ) as T;
+}
+
 export function TravelPage({ routeTab, onRouteTabChange }: TravelPageProps = {}) {
-  const [travel, setTravel] = useLocalStorage<TravelState>(
+  const [legacyTravel] = useLocalStorage<TravelState>(
     'lifecalc.travel',
     DEFAULT_TRAVEL_STATE,
     normalizeTravelState,
   );
-  const [commute] = useLocalStorage<CommuteState>(
+  const [legacyCommute] = useLocalStorage<CommuteState>(
     'lifecalc.commute',
     DEFAULT_COMMUTE_STATE,
     normalizeCommuteState,
+  );
+  const initialCommuteScenarios = useMemo(() => createCommuteScenarioCollection(legacyCommute), [legacyCommute]);
+  const [commuteScenarios] = useLocalStorage(
+    'lifecalc.commuteScenarios',
+    initialCommuteScenarios,
+    normalizeCommuteScenarioCollection,
   );
   const [finance] = useLocalStorage<FinanceState>(
     'lifecalc.finance',
     DEFAULT_FINANCE_STATE,
     normalizeFinanceState,
   );
+  const initialTravelScenarios = useMemo(() => createTravelScenarioCollection(legacyTravel), [legacyTravel]);
   const [scenarios, setScenarios] = useLocalStorage(
     'lifecalc.travelScenarios',
-    createTravelScenarioCollection(travel),
+    initialTravelScenarios,
     normalizeTravelScenarioCollection,
   );
+  const [selectedScenarioId, setSelectedScenarioId] = useState(() => {
+    const requestedId = new URL(window.location.href).searchParams.get('scenario');
+    return requestedId && scenarios.items.some((item) => item.id === requestedId)
+      ? requestedId
+      : scenarios.activeId;
+  });
+  const activeScenarioId = scenarios.items.some((item) => item.id === selectedScenarioId)
+    ? selectedScenarioId
+    : scenarios.activeId;
+  const travel = scenarios.items.find((item) => item.id === activeScenarioId)?.state
+    ?? scenarios.items[0]?.state
+    ?? legacyTravel;
+  const commute = commuteScenarios.items.find((item) => item.id === commuteScenarios.activeId)?.state
+    ?? commuteScenarios.items[0]?.state
+    ?? legacyCommute;
 
   const { budget, transport, activeTab: savedActiveTab } = travel;
   const activeTab = routeTab ?? savedActiveTab;
@@ -82,35 +136,35 @@ export function TravelPage({ routeTab, onRouteTabChange }: TravelPageProps = {})
     window.history.replaceState({}, '', url);
   };
 
-  const updateTravel = (nextTravel: TravelState) => {
+  const updateTravel = (update: LocalStorageUpdate<TravelState>) => {
     const updatedAt = new Date().toISOString();
-    setTravel(nextTravel);
-    setScenarios({
-      ...scenarios,
-      items: scenarios.items.map((item) => item.id === scenarios.activeId
-        ? { ...item, updatedAt, state: cloneScenarioState(nextTravel) }
-        : item),
-    });
+    setScenarios((currentScenarios) => ({
+      ...currentScenarios,
+      activeId: currentScenarios.items.some((item) => item.id === activeScenarioId)
+        ? activeScenarioId
+        : currentScenarios.activeId,
+      items: currentScenarios.items.map((item) => {
+        if (item.id !== activeScenarioId) return item;
+        const nextTravel = typeof update === 'function' ? update(item.state) : update;
+        return { ...item, updatedAt, state: cloneScenarioState(nextTravel) };
+      }),
+    }));
   };
 
   const selectScenario = (id: string) => {
-    const selected = scenarios.items.find((item) => item.id === id);
-    if (!selected) return;
-    setScenarios({ ...scenarios, activeId: id });
-    setTravel(cloneScenarioState(selected.state));
+    if (!scenarios.items.some((item) => item.id === id)) return;
+    setSelectedScenarioId(id);
+    setScenarios((currentScenarios) => currentScenarios.items.some((item) => item.id === id)
+      ? { ...currentScenarios, activeId: id }
+      : currentScenarios);
     setScenarioQuery(id);
   };
 
   useEffect(() => {
-    const requestedId = new URL(window.location.href).searchParams.get('scenario');
-    if (requestedId && requestedId !== scenarios.activeId && scenarios.items.some((item) => item.id === requestedId)) {
-      selectScenario(requestedId);
-    } else if (!requestedId) {
+    if (!scenarios.items.some((item) => item.id === selectedScenarioId)) {
       setScenarioQuery(scenarios.activeId);
     }
-    // Scenario query initialization should only run when the stored collection is first resolved.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scenarios.items.length]);
+  }, [scenarios.activeId, scenarios.items, selectedScenarioId]);
 
   useEffect(() => {
     if (!removedScenario) return;
@@ -120,43 +174,58 @@ export function TravelPage({ routeTab, onRouteTabChange }: TravelPageProps = {})
 
   const createScenario = (duplicate: boolean) => {
     const id = createScenarioId('travel');
-    const nextState = duplicate ? cloneScenarioState(travel) : cloneScenarioState(DEFAULT_TRAVEL_STATE);
-    const nextRecord: ScenarioRecord<TravelState> = {
-      id,
-      name: duplicate ? `${scenarios.items.find((item) => item.id === scenarios.activeId)?.name ?? 'Trip'} copy` : `Trip ${scenarios.items.length + 1}`,
-      updatedAt: new Date().toISOString(),
-      state: nextState,
-    };
-    setScenarios({ activeId: id, items: [...scenarios.items, nextRecord] });
-    setTravel(nextState);
+    setScenarios((currentScenarios) => {
+      const current = currentScenarios.items.find((item) => item.id === currentScenarios.activeId);
+      const nextState = duplicate && current
+        ? cloneScenarioState(current.state)
+        : cloneScenarioState(DEFAULT_TRAVEL_STATE);
+      const nextRecord: ScenarioRecord<TravelState> = {
+        id,
+        name: duplicate ? `${current?.name ?? 'Trip'} copy` : `Trip ${currentScenarios.items.length + 1}`,
+        updatedAt: new Date().toISOString(),
+        state: nextState,
+      };
+      return { activeId: id, items: [...currentScenarios.items, nextRecord] };
+    });
+    setSelectedScenarioId(id);
     setScenarioQuery(id);
   };
 
   const renameScenario = (name: string) => {
-    setScenarios({
-      ...scenarios,
-      items: scenarios.items.map((item) => item.id === scenarios.activeId ? { ...item, name } : item),
-    });
+    setScenarios((currentScenarios) => ({
+      ...currentScenarios,
+      items: currentScenarios.items.map((item) => item.id === activeScenarioId ? { ...item, name } : item),
+    }));
   };
 
-  const deleteScenario = () => {
-    if (scenarios.items.length <= 1) return;
-    const index = scenarios.items.findIndex((item) => item.id === scenarios.activeId);
-    if (index < 0) return;
-    const items = scenarios.items.filter((item) => item.id !== scenarios.activeId);
-    const nextActive = items[Math.min(index, items.length - 1)];
-    setRemovedScenario({ record: scenarios.items[index], index });
-    setScenarios({ activeId: nextActive.id, items });
-    setTravel(cloneScenarioState(nextActive.state));
-    setScenarioQuery(nextActive.id);
+  const deleteScenario = async () => {
+    let removed: { record: ScenarioRecord<TravelState>; index: number } | null = null;
+    let nextActiveId: string | null = null;
+    await setScenarios((currentScenarios) => {
+      if (currentScenarios.items.length <= 1) return currentScenarios;
+      const index = currentScenarios.items.findIndex((item) => item.id === activeScenarioId);
+      if (index < 0) return currentScenarios;
+      const items = currentScenarios.items.filter((item) => item.id !== activeScenarioId);
+      const nextActive = items[Math.min(index, items.length - 1)];
+      removed = { record: currentScenarios.items[index], index };
+      nextActiveId = nextActive.id;
+      return { activeId: nextActive.id, items };
+    });
+    if (!removed || !nextActiveId) return;
+    setRemovedScenario(removed);
+    setSelectedScenarioId(nextActiveId);
+    setScenarioQuery(nextActiveId);
   };
 
   const undoDeleteScenario = () => {
     if (!removedScenario) return;
-    const items = [...scenarios.items];
-    items.splice(Math.min(removedScenario.index, items.length), 0, removedScenario.record);
-    setScenarios({ activeId: removedScenario.record.id, items });
-    setTravel(cloneScenarioState(removedScenario.record.state));
+    setScenarios((currentScenarios) => {
+      if (currentScenarios.items.some((item) => item.id === removedScenario.record.id)) return currentScenarios;
+      const items = [...currentScenarios.items];
+      items.splice(Math.min(removedScenario.index, items.length), 0, removedScenario.record);
+      return { activeId: removedScenario.record.id, items };
+    });
+    setSelectedScenarioId(removedScenario.record.id);
     setScenarioQuery(removedScenario.record.id);
     setRemovedScenario(null);
   };
@@ -192,32 +261,26 @@ export function TravelPage({ routeTab, onRouteTabChange }: TravelPageProps = {})
 
   const handleSelectPreset = (presetState: TravelBudgetState) => {
     setReplacedState({ kind: 'budget', budget });
-    updateTravel({
-      ...travel,
-      budget: presetState,
-    });
+    updateTravel((current) => ({ ...current, budget: presetState }));
   };
 
   const handleSelectTransportPreset = (nextTransport: TravelState['transport']) => {
     setReplacedState({ kind: 'transport', transport });
-    updateTravel({ ...travel, transport: nextTransport });
+    updateTravel((current) => ({ ...current, transport: nextTransport }));
   };
 
   const undoPresetReplacement = () => {
     if (!replacedState) return;
-    updateTravel(replacedState.kind === 'budget' && replacedState.budget
-      ? { ...travel, budget: replacedState.budget }
+    updateTravel((current) => replacedState.kind === 'budget' && replacedState.budget
+      ? { ...current, budget: replacedState.budget }
       : replacedState.transport
-        ? { ...travel, transport: replacedState.transport }
-        : travel);
+        ? { ...current, transport: replacedState.transport }
+        : current);
     setReplacedState(null);
   };
 
   const handleTabChange = (tab: TravelTab) => {
-    updateTravel({
-      ...travel,
-      activeTab: tab,
-    });
+    updateTravel((current) => ({ ...current, activeTab: tab }));
     onRouteTabChange?.(tab);
   };
 
@@ -241,9 +304,8 @@ export function TravelPage({ routeTab, onRouteTabChange }: TravelPageProps = {})
 
       <ScenarioBar
         label="Travel"
-        icon="✈️"
         items={scenarios.items}
-        activeId={scenarios.activeId}
+        activeId={activeScenarioId}
         onSelect={selectScenario}
         onNew={() => createScenario(false)}
         onDuplicate={() => createScenario(true)}
@@ -284,9 +346,13 @@ export function TravelPage({ routeTab, onRouteTabChange }: TravelPageProps = {})
         <div id="travel-panel-budget" role="tabpanel" aria-labelledby="travel-tab-budget" tabIndex={0}>
           <TripPresetsBar onSelectPreset={handleSelectPreset} activeDestination={budget.destinationName} />
           <TripBudgetCard
+            key={`${activeScenarioId}:${budget.currencyCode}`}
             budget={budget}
             calculation={budgetCalculation}
-            onChange={(nextBudget) => updateTravel({ ...travel, budget: nextBudget })}
+            onChange={(nextBudget) => updateTravel((current) => ({
+              ...current,
+              budget: typeof nextBudget === 'function' ? nextBudget(current.budget) : nextBudget,
+            }))}
           />
           <TravelTradeOffCard
             tradeOffs={tradeOffs}
@@ -296,10 +362,10 @@ export function TravelPage({ routeTab, onRouteTabChange }: TravelPageProps = {})
             weightedYield={weightedYield}
             monthsUntilTrip={budget.monthsUntilTrip}
             onMonthsChange={(monthsUntilTrip) =>
-              updateTravel({
-                ...travel,
-                budget: { ...budget, monthsUntilTrip },
-              })
+              updateTravel((current) => ({
+                ...current,
+                budget: { ...current.budget, monthsUntilTrip },
+              }))
             }
           />
         </div>
@@ -309,7 +375,10 @@ export function TravelPage({ routeTab, onRouteTabChange }: TravelPageProps = {})
             transport={transport}
             comparison={transportComparison}
             fuelPrice={commute.settings.fuelPricePerLiter}
-            onChange={(nextTransport) => updateTravel({ ...travel, transport: nextTransport })}
+            onChange={(nextTransport) => updateTravel((current) => ({
+              ...current,
+              transport: mergeChangedFields(transport, current.transport, nextTransport),
+            }))}
             onSelectPreset={handleSelectTransportPreset}
           />
         </div>

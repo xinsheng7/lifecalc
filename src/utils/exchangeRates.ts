@@ -1,6 +1,7 @@
 import type { CurrencyCode } from '@/src/types/travel';
 
-const CACHE_KEY = 'lifecalc.exchangeRates';
+const LEGACY_CACHE_KEY = 'lifecalc.exchangeRates';
+const CACHE_KEY_PREFIX = 'lifecalc.exchangeRate.';
 const API_ROOT = 'https://api.frankfurter.dev/v2';
 
 export interface ExchangeRateSnapshot {
@@ -12,42 +13,43 @@ export interface ExchangeRateSnapshot {
   stale: boolean;
 }
 
-type ExchangeRateCache = Partial<Record<CurrencyCode, ExchangeRateSnapshot>>;
+type LegacyExchangeRateCache = Partial<Record<CurrencyCode, ExchangeRateSnapshot>>;
 
-function readCache(): ExchangeRateCache {
+function readCachedSnapshot(currencyCode: CurrencyCode): ExchangeRateSnapshot | null {
   try {
-    const value = JSON.parse(window.localStorage.getItem(CACHE_KEY) ?? '{}');
-    return value && typeof value === 'object' ? value as ExchangeRateCache : {};
+    const currentValue = window.localStorage.getItem(`${CACHE_KEY_PREFIX}${currencyCode}`);
+    if (currentValue) return JSON.parse(currentValue) as ExchangeRateSnapshot;
+    const legacyValue = JSON.parse(window.localStorage.getItem(LEGACY_CACHE_KEY) ?? '{}');
+    return legacyValue && typeof legacyValue === 'object'
+      ? (legacyValue as LegacyExchangeRateCache)[currencyCode] ?? null
+      : null;
   } catch {
-    return {};
+    return null;
   }
 }
 
-function writeCache(cache: ExchangeRateCache) {
+function writeCachedSnapshot(snapshot: ExchangeRateSnapshot) {
   try {
-    window.localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+    window.localStorage.setItem(`${CACHE_KEY_PREFIX}${snapshot.currencyCode}`, JSON.stringify(snapshot));
   } catch {
     // Live rates still work for this session when storage is unavailable.
   }
 }
 
 export function getCachedExchangeRate(currencyCode: CurrencyCode): ExchangeRateSnapshot | null {
-  const cached = readCache()[currencyCode];
-  if (!cached || !Number.isFinite(cached.rateToMyr) || cached.rateToMyr <= 0) return null;
+  const cached = readCachedSnapshot(currencyCode);
+  if (!cached
+    || cached.currencyCode !== currencyCode
+    || !Number.isFinite(cached.rateToMyr)
+    || cached.rateToMyr <= 0
+    || typeof cached.fetchedAt !== 'string') return null;
   const ageMs = Date.now() - new Date(cached.fetchedAt).getTime();
   return { ...cached, stale: !Number.isFinite(ageMs) || ageMs > 36 * 60 * 60 * 1000 };
 }
 
-async function requestRate(currencyCode: CurrencyCode, provider?: 'BNM') {
+async function requestRate(currencyCode: CurrencyCode, signal: AbortSignal, provider?: 'BNM') {
   const providerQuery = provider ? '?providers=BNM' : '';
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 8_000);
-  let response: Response;
-  try {
-    response = await fetch(`${API_ROOT}/rate/${currencyCode}/MYR${providerQuery}`, { signal: controller.signal });
-  } finally {
-    window.clearTimeout(timeout);
-  }
+  const response = await fetch(`${API_ROOT}/rate/${currencyCode}/MYR${providerQuery}`, { signal });
   if (!response.ok) throw new Error(`Rate service returned ${response.status}.`);
   const payload = await response.json() as Record<string, unknown>;
   if (typeof payload.rate !== 'number' || !Number.isFinite(payload.rate) || payload.rate <= 0) {
@@ -60,7 +62,10 @@ async function requestRate(currencyCode: CurrencyCode, provider?: 'BNM') {
   };
 }
 
-export async function fetchLatestRateToMyr(currencyCode: CurrencyCode): Promise<ExchangeRateSnapshot> {
+export async function fetchLatestRateToMyr(
+  currencyCode: CurrencyCode,
+  externalSignal?: AbortSignal,
+): Promise<ExchangeRateSnapshot> {
   if (currencyCode === 'MYR') {
     return {
       currencyCode,
@@ -72,12 +77,19 @@ export async function fetchLatestRateToMyr(currencyCode: CurrencyCode): Promise<
     };
   }
 
+  const controller = new AbortController();
+  const handleExternalAbort = () => controller.abort(externalSignal?.reason);
+  if (externalSignal?.aborted) handleExternalAbort();
+  else externalSignal?.addEventListener('abort', handleExternalAbort, { once: true });
+  const timeout = window.setTimeout(() => controller.abort(new DOMException('Rate request timed out.', 'TimeoutError')), 8_000);
+
   try {
     let result;
     try {
-      result = await requestRate(currencyCode, 'BNM');
-    } catch {
-      result = await requestRate(currencyCode);
+      result = await requestRate(currencyCode, controller.signal, 'BNM');
+    } catch (error) {
+      if (controller.signal.aborted) throw error;
+      result = await requestRate(currencyCode, controller.signal);
     }
     const snapshot: ExchangeRateSnapshot = {
       currencyCode,
@@ -85,11 +97,15 @@ export async function fetchLatestRateToMyr(currencyCode: CurrencyCode): Promise<
       fetchedAt: new Date().toISOString(),
       stale: false,
     };
-    writeCache({ ...readCache(), [currencyCode]: snapshot });
+    writeCachedSnapshot(snapshot);
     return snapshot;
   } catch (error) {
+    if (externalSignal?.aborted) throw error;
     const cached = getCachedExchangeRate(currencyCode);
     if (cached) return { ...cached, stale: true };
     throw error;
+  } finally {
+    window.clearTimeout(timeout);
+    externalSignal?.removeEventListener('abort', handleExternalAbort);
   }
 }

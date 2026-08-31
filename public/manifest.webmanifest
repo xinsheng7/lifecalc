@@ -1,7 +1,7 @@
 {
   "name": "LifeCalc",
   "short_name": "LifeCalc",
-  "description": "A private, local-first dashboard for everyday money, commute, travel, and renewal trade-offs.",
+  "description": "A private, local-first dashboard for everyday money, goals, commute, travel, and renewal trade-offs.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -9,7 +9,7 @@
   "theme_color": "#17211d",
   "icons": [
     {
-      "src": "/favicon.svg",
+      "src": "/lifecalc-logo.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

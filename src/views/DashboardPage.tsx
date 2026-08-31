@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { NumberInput } from '@/src/components/common/NumberInput';
 import { PageHeader } from '@/src/components/common/PageHeader';
@@ -8,10 +8,12 @@ import { useLocalStorage } from '@/src/hooks/useLocalStorage';
 import {
   DEFAULT_COMMUTE_STATE,
   DEFAULT_FINANCE_STATE,
+  DEFAULT_GOALS_STATE,
   DEFAULT_TRAVEL_STATE,
   DEFAULT_WORK_LOG_STATE,
   normalizeCommuteState,
   normalizeFinanceState,
+  normalizeGoalsState,
   normalizeTravelState,
   normalizeWorkLogState,
 } from '@/src/state/defaults';
@@ -43,7 +45,7 @@ import {
 } from '@/src/utils/yieldCalculator';
 
 interface DashboardPageProps {
-  onNavigate: (page: 'commute' | 'finance' | 'travel', section?: string) => void;
+  onNavigate: (page: 'commute' | 'finance' | 'travel' | 'goals', section?: string) => void;
 }
 
 type BackupStatus = {
@@ -72,7 +74,7 @@ function setLastExportString(dateIso: string) {
 }
 
 export function DashboardPage({ onNavigate }: DashboardPageProps) {
-  const [commute, setCommute, resetCommute] = useLocalStorage(
+  const [legacyCommute, , resetCommute] = useLocalStorage(
     'lifecalc.commute',
     DEFAULT_COMMUTE_STATE,
     normalizeCommuteState,
@@ -87,21 +89,34 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
     DEFAULT_WORK_LOG_STATE,
     normalizeWorkLogState,
   );
-  const [travel, setTravel, resetTravel] = useLocalStorage(
+  const [goals, setGoals, resetGoals] = useLocalStorage(
+    'lifecalc.goals',
+    DEFAULT_GOALS_STATE,
+    normalizeGoalsState,
+  );
+  const [legacyTravel, , resetTravel] = useLocalStorage(
     'lifecalc.travel',
     DEFAULT_TRAVEL_STATE,
     normalizeTravelState,
   );
+  const initialCommuteScenarios = useMemo(() => createCommuteScenarioCollection(legacyCommute), [legacyCommute]);
   const [commuteScenarios, setCommuteScenarios, resetCommuteScenarios] = useLocalStorage(
     'lifecalc.commuteScenarios',
-    createCommuteScenarioCollection(commute),
+    initialCommuteScenarios,
     normalizeCommuteScenarioCollection,
   );
+  const initialTravelScenarios = useMemo(() => createTravelScenarioCollection(legacyTravel), [legacyTravel]);
   const [travelScenarios, setTravelScenarios, resetTravelScenarios] = useLocalStorage(
     'lifecalc.travelScenarios',
-    createTravelScenarioCollection(travel),
+    initialTravelScenarios,
     normalizeTravelScenarioCollection,
   );
+  const commute = commuteScenarios.items.find((item) => item.id === commuteScenarios.activeId)?.state
+    ?? commuteScenarios.items[0]?.state
+    ?? legacyCommute;
+  const travel = travelScenarios.items.find((item) => item.id === travelScenarios.activeId)?.state
+    ?? travelScenarios.items[0]?.state
+    ?? legacyTravel;
 
   const [purchaseAmount, setPurchaseAmount] = useState(0);
   const [fuelPrice, setFuelPrice] = useState(commute.settings.fuelPricePerLiter);
@@ -196,6 +211,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
         now,
         commuteScenarios,
         travelScenarios,
+        goals,
       );
       const filename = createBackupFilename(now);
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
@@ -235,31 +251,28 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
     try {
       const parsed = parseLifeCalcBackupText(await file.text());
       const confirmed = window.confirm(
-        'Import this backup? Your saved commute, finance, travel, and work log records will be updated.',
+        'Import this backup? Your saved commute, finance, travel, goals, and work log records will be updated.',
       );
       if (!confirmed) return;
 
-      const commutePersisted = setCommute(parsed.commute);
-      const financePersisted = setFinance(parsed.finance);
-      const persistenceResults = [
-        commutePersisted,
-        financePersisted,
+      const persistenceTasks = [
+        setFinance(parsed.finance),
         setCommuteScenarios(parsed.commuteScenarios),
       ];
-      if (parsed.workLog) persistenceResults.push(setWorkLog(parsed.workLog));
-      if (parsed.travel) persistenceResults.push(setTravel(parsed.travel));
-      if (parsed.travelScenarios) persistenceResults.push(setTravelScenarios(parsed.travelScenarios));
+      if (parsed.workLog) persistenceTasks.push(setWorkLog(parsed.workLog));
+      if (parsed.travelScenarios) persistenceTasks.push(setTravelScenarios(parsed.travelScenarios));
+      if (parsed.goals) persistenceTasks.push(setGoals(parsed.goals));
+      const persistenceResults = await Promise.all(persistenceTasks);
 
       const partiallyPersisted = persistenceResults.some(Boolean) && !persistenceResults.every(Boolean);
       if (partiallyPersisted) {
-        const rollbackResults = [
-          setCommute(commute),
+        const rollbackResults = await Promise.all([
           setFinance(finance),
           setCommuteScenarios(commuteScenarios),
           setTravelScenarios(travelScenarios),
-        ];
-        if (parsed.workLog) rollbackResults.push(setWorkLog(workLog));
-        if (parsed.travel) rollbackResults.push(setTravel(travel));
+          setGoals(goals),
+          ...(parsed.workLog ? [setWorkLog(workLog)] : []),
+        ]);
         setBackupStatus({
           tone: 'error',
           message: rollbackResults.every(Boolean)
@@ -283,33 +296,27 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
     }
   };
 
-  const handleReset = () => {
-    const confirmed = window.confirm('Reset all LifeCalc data? This removes your saved commute, finance, travel and work log records from this browser.');
+  const handleReset = async () => {
+    const confirmed = window.confirm('Reset all LifeCalc data? This removes your saved commute, finance, travel, goals and work log records from this browser.');
     if (!confirmed) return;
 
-    const commutePersisted = resetCommute();
-    const financePersisted = resetFinance();
-    const workLogPersisted = resetWorkLog();
-    const travelPersisted = resetTravel();
-    const commuteScenariosPersisted = resetCommuteScenarios();
-    const travelScenariosPersisted = resetTravelScenarios();
-    const persistenceResults = [
-      commutePersisted,
-      financePersisted,
-      workLogPersisted,
-      travelPersisted,
-      commuteScenariosPersisted,
-      travelScenariosPersisted,
-    ];
+    const persistenceResults = await Promise.all([
+      resetCommute(),
+      resetFinance(),
+      resetWorkLog(),
+      resetTravel(),
+      resetCommuteScenarios(),
+      resetTravelScenarios(),
+      resetGoals(),
+    ]);
     if (persistenceResults.some(Boolean) && !persistenceResults.every(Boolean)) {
-      const rollbackResults = [
-        setCommute(commute),
+      const rollbackResults = await Promise.all([
         setFinance(finance),
         setWorkLog(workLog),
-        setTravel(travel),
         setCommuteScenarios(commuteScenarios),
         setTravelScenarios(travelScenarios),
-      ];
+        setGoals(goals),
+      ]);
       setBackupStatus({
         tone: 'error',
         message: rollbackResults.every(Boolean)
@@ -501,7 +508,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
         <div className="dashboard-backup-copy">
           <p className="eyebrow">Your data</p>
           <h2 id="backup-title">Backup & restore</h2>
-          <p>Export your calculators, travel budget, and work log into one JSON file. Importing or resetting always asks before replacing anything.</p>
+          <p>Export your calculators, goal plan, travel budget, and work log into one JSON file. Importing or resetting always asks before replacing anything.</p>
           {lastExported ? (
             <small className="last-backup-badge">Last exported: {new Date(lastExported).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })}</small>
           ) : null}

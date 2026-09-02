@@ -8,11 +8,12 @@ import { CommutePage } from '@/src/views/CommutePage';
 import { DashboardPage } from '@/src/views/DashboardPage';
 import { FinancePage } from '@/src/views/FinancePage';
 import { GoalsPage } from '@/src/views/GoalsPage';
+import { ParkingSamanPage } from '@/src/views/ParkingSamanPage';
 import { TravelPage } from '@/src/views/TravelPage';
 import { WorkLogPage } from '@/src/views/WorkLogPage';
 
 type Theme = 'light' | 'dark';
-type Page = 'home' | 'commute' | 'finance' | 'travel' | 'goals' | 'work' | 'not-found';
+type Page = 'home' | 'commute' | 'finance' | 'travel' | 'goals' | 'parking' | 'work' | 'not-found';
 
 interface RouteState {
   page: Page;
@@ -26,6 +27,7 @@ const PAGE_PATHS: Record<Exclude<Page, 'not-found'>, string> = {
   finance: '/finance/cash',
   travel: '/travel/budget',
   goals: '/goals',
+  parking: '/parking-saman',
   work: '/work',
 };
 
@@ -49,6 +51,7 @@ function getRouteState(pathname = window.location.pathname): RouteState {
   if (path === '/') return { page: 'home' };
   if (path === '/commute') return { page: 'commute' };
   if (path === '/goals') return { page: 'goals' };
+  if (path === '/parking-saman') return { page: 'parking' };
   if (path === '/work') return { page: 'work' };
   if (path === '/finance' || path === '/finance/cash') return { page: 'finance', financeTab: 'cash' };
   if (path === '/finance/runway') return { page: 'finance', financeTab: 'runway' };
@@ -176,6 +179,8 @@ export default function Home() {
         navigate('/goals');
       } else if (key === '6' || key === 'w') {
         navigate('/work');
+      } else if (key === '7' || key === 'p') {
+        navigate('/parking-saman');
       } else if (key === 't') {
         toggleTheme();
       }
@@ -241,6 +246,15 @@ export default function Home() {
               <span><strong>Goals</strong><small>Plan what comes next</small></span>
             </a>
             <a
+              href="/parking-saman"
+              aria-current={activePage === 'parking' ? 'page' : undefined}
+              className={activePage === 'parking' ? 'nav-item nav-item-active' : 'nav-item'}
+              onClick={(event) => handleNavigation(event, '/parking-saman')}
+            >
+              <span className="nav-dot nav-dot-parking" aria-hidden="true" />
+              <span><strong>Parking Saman</strong><small>Keep a simple record</small></span>
+            </a>
+            <a
               href="/work"
               aria-current={activePage === 'work' ? 'page' : undefined}
               className={activePage === 'work' ? 'nav-item nav-item-active' : 'nav-item'}
@@ -289,6 +303,8 @@ export default function Home() {
             <TravelPage routeTab={route.travelTab} onRouteTabChange={(tab) => navigate(`/travel/${tab}`)} />
           ) : activePage === 'goals' ? (
             <GoalsPage />
+          ) : activePage === 'parking' ? (
+            <ParkingSamanPage />
           ) : activePage === 'work' ? (
             <WorkLogPage />
           ) : (
@@ -347,6 +363,15 @@ export default function Home() {
         >
           <span className="bottom-nav-dot nav-dot-goals" aria-hidden="true" />
           <span>Goals</span>
+        </a>
+        <a
+          href="/parking-saman"
+          aria-current={activePage === 'parking' ? 'page' : undefined}
+          className={activePage === 'parking' ? 'mobile-bottom-item mobile-bottom-active' : 'mobile-bottom-item'}
+          onClick={(event) => handleNavigation(event, '/parking-saman')}
+        >
+          <span className="bottom-nav-dot nav-dot-parking" aria-hidden="true" />
+          <span>Saman</span>
         </a>
         <a
           href="/work"

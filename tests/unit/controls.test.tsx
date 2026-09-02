@@ -10,6 +10,7 @@ import { PurchaseOpportunityCard } from '@/src/components/finance/PurchaseOpport
 import { useLocalStorage } from '@/src/hooks/useLocalStorage';
 import { PERSISTENCE_EVENT } from '@/src/hooks/useLocalStorage';
 import type { CashHolding, Purchase } from '@/src/types/finance';
+import { ParkingSamanPage } from '@/src/views/ParkingSamanPage';
 import { WorkLogPage } from '@/src/views/WorkLogPage';
 
 afterEach(() => {
@@ -174,6 +175,38 @@ describe('work log rendering', () => {
   });
 });
 
+describe('parking saman records', () => {
+  it('captures the click time immediately with the quick add button', () => {
+    const beforeClick = Date.now();
+    render(<ParkingSamanPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: /add now/i }));
+
+    const stored = JSON.parse(window.localStorage.getItem('lifecalc.parkingSaman') ?? '{}');
+    const recordedAt = new Date(stored.records[0].occurredAt).getTime();
+    expect(stored.records).toHaveLength(1);
+    expect(recordedAt).toBeGreaterThanOrEqual(beforeClick);
+    expect(recordedAt).toBeLessThanOrEqual(Date.now());
+    expect(stored.records[0]).toMatchObject({ amount: null, note: '' });
+  });
+
+  it('adds a manual record and lets the saved record be edited', () => {
+    render(<ParkingSamanPage />);
+    fireEvent.click(screen.getByRole('button', { name: /add manually/i }));
+    fireEvent.change(screen.getByLabelText(/date and time/i), { target: { value: '2026-08-30T14:20' } });
+    fireEvent.change(screen.getByLabelText(/amount/i), { target: { value: '30' } });
+    fireEvent.change(screen.getByLabelText(/note/i), { target: { value: 'City centre' } });
+    fireEvent.click(screen.getByRole('button', { name: /save record/i }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.change(screen.getByLabelText(/amount/i), { target: { value: '50' } });
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+    const stored = JSON.parse(window.localStorage.getItem('lifecalc.parkingSaman') ?? '{}');
+    expect(stored.records[0]).toMatchObject({ amount: 50, note: 'City centre' });
+  });
+});
+
 describe('goals page rendering', () => {
   it('renders goal outcome metrics with accessible structure', () => {
     window.history.replaceState({}, '', '/goals');
@@ -262,5 +295,4 @@ describe('text input control', () => {
     expect(JSON.parse(window.localStorage.getItem('test.typing') ?? '{}')).toEqual({ name: 'Hello World' });
   });
 });
-
 

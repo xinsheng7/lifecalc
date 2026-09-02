@@ -49,6 +49,11 @@ export function NumberInput({
     setIsEditing(true);
   };
 
+  const handleBlur = () => {
+    setIsEditing(false);
+  };
+
+
   return (
     <div className={`input-group ${className}`.trim()}>
       <div className="input-label-row">
@@ -66,7 +71,7 @@ export function NumberInput({
           value={isEditing ? draft : value}
           onFocus={handleFocus}
           onChange={handleChange}
-          onBlur={() => setIsEditing(false)}
+          onBlur={handleBlur}
           aria-invalid={isEditing && draft !== '' && (!Number.isFinite(Number(draft)) || Number(draft) < min)}
           aria-describedby={hint ? `${id}-hint` : undefined}
         />
@@ -76,3 +81,4 @@ export function NumberInput({
     </div>
   );
 }
+

@@ -1,6 +1,4 @@
-'use client';
-
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { NumberInput } from '@/src/components/common/NumberInput';
 import { PageHeader } from '@/src/components/common/PageHeader';
 import { TextInput } from '@/src/components/common/TextInput';
@@ -56,6 +54,7 @@ function dateAfterMonths(months: number): string {
 }
 
 export function GoalsPage() {
+  const [hoveredMonth, setHoveredMonth] = useState<number | null>(null);
   const [goals, setGoals] = useLocalStorage<GoalsState>(
     'lifecalc.goals',
     DEFAULT_GOALS_STATE,
@@ -98,6 +97,7 @@ export function GoalsPage() {
     installmentMonths: purchaseInstallmentMonths,
   };
   const plan = calculateGoalPlan(goals, costs);
+  const hoveredPoint = hoveredMonth ? plan.timeline.find((item) => item.month === hoveredMonth) : null;
   const alternativeChoice = goals.commuteChoice === 'routeA' ? 'routeB' : 'routeA';
   const alternativePlan = calculateGoalPlan(goals, costs, new Date(), alternativeChoice);
   const withoutSubscriptions = calculateGoalPlan({ ...goals, includeSubscriptions: false }, costs);
@@ -163,21 +163,42 @@ export function GoalsPage() {
         control={(
           <div className={`goal-status-pill ${plan.isOnTrack ? 'goal-status-on-track' : 'goal-status-short'}`}>
             <span>{plan.isOnTrack ? 'On track' : 'Needs attention'}</span>
-            <strong>{plan.isOnTrack ? `+${formatCurrency(plan.surplusOrShortfall)}` : `Short ${formatCurrency(Math.abs(plan.surplusOrShortfall))}`}</strong>
+            <strong>
+              {plan.isOnTrack ? (
+                `+${formatCurrency(plan.surplusOrShortfall)}`
+              ) : (
+                <>
+                  <span className="goal-status-prefix">Short</span>
+                  <span className="goal-status-num">{formatCurrency(Math.abs(plan.surplusOrShortfall))}</span>
+                </>
+              )}
+            </strong>
             <small>by {formatDate(goals.targetDate)}</small>
           </div>
         )}
       />
 
       <section className="goal-outcome-card" aria-labelledby="goal-outcome-title">
-        <div>
+        <div className="goal-outcome-main">
           <p className="eyebrow">{goalName}</p>
           <h2 id="goal-outcome-title">
-            {plan.completionDate ? `Funded by ${formatDate(plan.completionDate)}` : 'This plan needs more monthly room'}
+            {goals.startingAmount >= goals.targetAmount && goals.targetAmount > 0
+              ? 'Fully funded today!'
+              : plan.completionDate
+                ? `Funded by ${formatDate(plan.completionDate)}`
+                : 'This plan needs more monthly room'}
           </h2>
           <p>
-            Save <strong>{formatCurrency(plan.safeContributionThisMonth)}/month</strong> safely right now.
-            To hit the selected date, the average required amount is <strong>{formatCurrency(plan.requiredMonthlyContribution)}/month</strong>.
+            {goals.startingAmount >= goals.targetAmount && goals.targetAmount > 0 ? (
+              <>
+                You already have <strong>{formatCurrency(goals.startingAmount)}</strong> saved, which completely covers the <strong>{formatCurrency(goals.targetAmount)}</strong> target.
+              </>
+            ) : (
+              <>
+                Save <strong>{formatCurrency(plan.safeContributionThisMonth)}/month</strong> safely right now.
+                To hit the selected date, the average required amount is <strong>{formatCurrency(plan.requiredMonthlyContribution)}/month</strong>.
+              </>
+            )}
           </p>
         </div>
         <dl className="goal-outcome-metrics">
@@ -241,14 +262,68 @@ export function GoalsPage() {
             <span>{Math.min(100, goals.targetAmount > 0 ? (plan.projectedAtTarget / goals.targetAmount) * 100 : 0).toFixed(0)}% by target</span>
           </div>
 
-          <div className="goal-timeline" role="img" aria-label={`Twelve month savings forecast for ${goalName}`}>
-            {plan.timeline.map((point) => (
-              <div className="goal-timeline-column" key={point.month} title={`${point.label}: ${formatCurrency(point.balance)}`}>
-                <span className="goal-timeline-value">{point.month === 1 || point.month === 6 || point.month === 12 ? formatCurrency(point.balance) : ''}</span>
-                <span className="goal-timeline-track"><span style={{ height: `${Math.max(3, (point.balance / maximumTimelineBalance) * 100)}%` }} /></span>
-                <small>{point.label.split(' ')[0]}</small>
+          <div className="goal-timeline-milestones" aria-live="polite">
+            {hoveredPoint ? (
+              <div className="goal-milestones-row goal-milestones-hovered">
+                <div className="goal-milestone-item">
+                  <span>Selected ({hoveredPoint.label})</span>
+                  <strong>Month {hoveredPoint.month} of 12</strong>
+                </div>
+                <div className="goal-milestone-divider" aria-hidden="true">→</div>
+                <div className="goal-milestone-item">
+                  <span>Monthly savings</span>
+                  <strong className="goal-milestone-growth">+{formatCurrency(hoveredPoint.contribution)}</strong>
+                </div>
+                <div className="goal-milestone-divider" aria-hidden="true">→</div>
+                <div className="goal-milestone-item goal-milestone-highlight">
+                  <span>Balance ({hoveredPoint.progressPercent.toFixed(0)}% of target)</span>
+                  <strong>{formatCurrency(hoveredPoint.balance)}</strong>
+                </div>
               </div>
-            ))}
+            ) : (
+              <div className="goal-milestones-row">
+                <div className="goal-milestone-item">
+                  <span>Start ({plan.timeline[0]?.label ?? 'M1'})</span>
+                  <strong>{formatCurrency(plan.timeline[0]?.balance ?? 0)}</strong>
+                </div>
+                <div className="goal-milestone-divider" aria-hidden="true">→</div>
+                <div className="goal-milestone-item">
+                  <span>6 Months ({plan.timeline[5]?.label ?? 'M6'})</span>
+                  <strong>{formatCurrency(plan.timeline[5]?.balance ?? 0)}</strong>
+                </div>
+                <div className="goal-milestone-divider" aria-hidden="true">→</div>
+                <div className="goal-milestone-item goal-milestone-highlight">
+                  <span>12 Months ({plan.timeline[11]?.label ?? 'M12'})</span>
+                  <strong>{formatCurrency(plan.timeline[11]?.balance ?? 0)}</strong>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="goal-timeline" role="img" aria-label={`Twelve month savings forecast for ${goalName}`}>
+            {plan.timeline.map((point) => {
+              const isHovered = hoveredMonth === point.month;
+              const isMilestone = point.month === 1 || point.month === 6 || point.month === 12;
+              return (
+                <div
+                  className={`goal-timeline-column ${isHovered ? 'goal-timeline-active' : ''} ${isMilestone ? 'goal-timeline-milestone' : ''}`}
+                  key={point.month}
+                  onMouseEnter={() => setHoveredMonth(point.month)}
+                  onMouseLeave={() => setHoveredMonth(null)}
+                  onFocus={() => setHoveredMonth(point.month)}
+                  onBlur={() => setHoveredMonth(null)}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`${point.label}: ${formatCurrency(point.balance)}`}
+                  title={`${point.label}: ${formatCurrency(point.balance)} (+${formatCurrency(point.contribution)}/mo)`}
+                >
+                  <span className="goal-timeline-track">
+                    <span style={{ height: `${Math.max(4, (point.balance / maximumTimelineBalance) * 100)}%` }} />
+                  </span>
+                  <small className="goal-timeline-month">{point.label.split(' ')[0]}</small>
+                </div>
+              );
+            })}
           </div>
 
           <dl className="goal-cashflow-breakdown">

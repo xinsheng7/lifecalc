@@ -22,6 +22,14 @@ const opportunityPeriods = [
   { label: '5 Years', days: 1825 },
 ] as const;
 
+const TENURE_PRESETS = [3, 6, 12, 24, 36] as const;
+
+function calculateMonthlySplit(price: number, downPayment: number, months: number): number {
+  const financed = Math.max(0, price - Math.max(0, downPayment));
+  const safeMonths = Math.max(1, Math.round(months));
+  return Math.round((financed / safeMonths) * 100) / 100;
+}
+
 export function PurchaseOpportunityCard({ holdings, purchase, onChange }: PurchaseOpportunityCardProps) {
   const balance = calculatePortfolioBalance(holdings);
   const scheduledTotal = calculatePurchaseScheduledTotal(purchase);
@@ -43,6 +51,61 @@ export function PurchaseOpportunityCard({ holdings, purchase, onChange }: Purcha
   const discountComparison = calculateInstallmentVsDiscountOpportunity(holdings, purchase, 365);
   const hasCashDiscount = (purchase.cashDiscountPercent ?? 0) > 0;
 
+  const autoMonthlySplit = calculateMonthlySplit(purchase.price, purchase.downPayment, purchase.installmentMonths);
+  const isCustomMonthly = Math.abs(purchase.monthlyPayment - autoMonthlySplit) > 0.01;
+
+  const handlePriceChange = (price: number) => {
+    onChange((current) => {
+      const validPrice = Math.max(0, price);
+      if (current.paymentMode === 'installment') {
+        const monthlyPayment = calculateMonthlySplit(validPrice, current.downPayment, current.installmentMonths);
+        return { ...current, price: validPrice, monthlyPayment };
+      }
+      return { ...current, price: validPrice };
+    });
+  };
+
+  const handleSelectPaymentMode = (paymentMode: 'cash' | 'installment') => {
+    onChange((current) => {
+      if (paymentMode === 'installment') {
+        const months = current.installmentMonths > 0 ? current.installmentMonths : 6;
+        const monthlyPayment = calculateMonthlySplit(current.price, current.downPayment, months);
+        return { ...current, paymentMode, installmentMonths: months, monthlyPayment };
+      }
+      return { ...current, paymentMode };
+    });
+  };
+
+  const handleDownPaymentChange = (downPayment: number) => {
+    onChange((current) => {
+      const validDown = Math.max(0, downPayment);
+      const monthlyPayment = calculateMonthlySplit(current.price, validDown, current.installmentMonths);
+      return { ...current, downPayment: validDown, monthlyPayment };
+    });
+  };
+
+  const handleMonthsChange = (installmentMonths: number) => {
+    onChange((current) => {
+      const validMonths = Math.max(1, Math.round(installmentMonths));
+      const monthlyPayment = calculateMonthlySplit(current.price, current.downPayment, validMonths);
+      return { ...current, installmentMonths: validMonths, monthlyPayment };
+    });
+  };
+
+  const handleMonthlyPaymentChange = (monthlyPayment: number) => {
+    onChange((current) => ({
+      ...current,
+      monthlyPayment: Math.max(0, monthlyPayment),
+    }));
+  };
+
+  const handleResetMonthlySplit = () => {
+    onChange((current) => ({
+      ...current,
+      monthlyPayment: calculateMonthlySplit(current.price, current.downPayment, current.installmentMonths),
+    }));
+  };
+
   return (
     <section className="purchase-card" aria-labelledby="purchase-title">
       <div className="purchase-heading">
@@ -52,7 +115,7 @@ export function PurchaseOpportunityCard({ holdings, purchase, onChange }: Purcha
 
       <div className="purchase-inputs">
         <TextInput id="purchase-name" label="Item" value={purchase.name} onChange={(name) => onChange((current) => ({ ...current, name }))} placeholder="e.g. Phone" />
-        <NumberInput id="purchase-price" label="Cash price" value={purchase.price} onChange={(price) => onChange((current) => ({ ...current, price }))} prefix="RM" step={1} />
+        <NumberInput id="purchase-price" label="Cash price" value={purchase.price} onChange={handlePriceChange} prefix="RM" step={1} />
       </div>
 
       <fieldset className="payment-mode-fieldset">
@@ -62,7 +125,7 @@ export function PurchaseOpportunityCard({ holdings, purchase, onChange }: Purcha
             type="button"
             className={purchase.paymentMode === 'cash' ? 'payment-mode-button payment-mode-button-active' : 'payment-mode-button'}
             aria-pressed={purchase.paymentMode === 'cash'}
-            onClick={() => onChange((current) => ({ ...current, paymentMode: 'cash' }))}
+            onClick={() => handleSelectPaymentMode('cash')}
           >
             <strong>Pay in full</strong>
             <small>Entire cash price today</small>
@@ -71,7 +134,7 @@ export function PurchaseOpportunityCard({ holdings, purchase, onChange }: Purcha
             type="button"
             className={purchase.paymentMode === 'installment' ? 'payment-mode-button payment-mode-button-active' : 'payment-mode-button'}
             aria-pressed={purchase.paymentMode === 'installment'}
-            onClick={() => onChange((current) => ({ ...current, paymentMode: 'installment' }))}
+            onClick={() => handleSelectPaymentMode('installment')}
           >
             <strong>Installments</strong>
             <small>Upfront amount plus monthly payments</small>
@@ -81,9 +144,51 @@ export function PurchaseOpportunityCard({ holdings, purchase, onChange }: Purcha
 
       {purchase.paymentMode === 'installment' ? (
         <div className="installment-fields">
-          <NumberInput id="purchase-down-payment" label="Down payment" value={purchase.downPayment} onChange={(downPayment) => onChange((current) => ({ ...current, downPayment }))} prefix="RM" step={1} />
-          <NumberInput id="purchase-monthly-payment" label="Monthly installment" value={purchase.monthlyPayment} onChange={(monthlyPayment) => onChange((current) => ({ ...current, monthlyPayment }))} prefix="RM" step={1} />
-          <NumberInput id="purchase-installment-months" label="Number of months" value={purchase.installmentMonths} onChange={(installmentMonths) => onChange((current) => ({ ...current, installmentMonths }))} suffix="months" step={1} min={1} integer />
+          <NumberInput
+            id="purchase-down-payment"
+            label="Down payment"
+            value={purchase.downPayment}
+            onChange={handleDownPaymentChange}
+            prefix="RM"
+            step={1}
+          />
+          <NumberInput
+            id="purchase-installment-months"
+            label="Number of months"
+            value={purchase.installmentMonths}
+            onChange={handleMonthsChange}
+            suffix="months"
+            step={1}
+            min={1}
+            integer
+            action={(
+              <div className="installment-tenure-presets" role="group" aria-label="Tenure presets">
+                {TENURE_PRESETS.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={purchase.installmentMonths === m ? 'preset-chip preset-chip-active' : 'preset-chip'}
+                    onClick={() => handleMonthsChange(m)}
+                  >
+                    {m}m
+                  </button>
+                ))}
+              </div>
+            )}
+          />
+          <NumberInput
+            id="purchase-monthly-payment"
+            label="Monthly installment"
+            value={purchase.monthlyPayment}
+            onChange={handleMonthlyPaymentChange}
+            prefix="RM"
+            step={0.01}
+            action={isCustomMonthly ? (
+              <button className="goal-inline-action" type="button" onClick={handleResetMonthlySplit}>
+                Reset 0% split
+              </button>
+            ) : undefined}
+          />
           <div className="input-span-3">
             <NumberInput
               id="purchase-cash-discount"

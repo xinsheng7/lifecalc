@@ -62,7 +62,7 @@ export function calculateGoalPlan(
 ): GoalPlanResult {
   const normalizedToday = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
   const targetAmount = safeNumber(state.targetAmount);
-  const startingAmount = Math.min(safeNumber(state.startingAmount), targetAmount || safeNumber(state.startingAmount));
+  const startingAmount = safeNumber(state.startingAmount);
   const subscriptions = state.includeSubscriptions ? safeNumber(costs.monthlySubscriptions) : 0;
   const monthlyCommute = routeChoice === 'routeA'
     ? safeNumber(costs.routeAMonthlyCost)

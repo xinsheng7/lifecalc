@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 interface TextInputProps {
   id: string;
   label: string;
@@ -5,12 +7,24 @@ interface TextInputProps {
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
+  action?: ReactNode;
 }
 
-export function TextInput({ id, label, value, onChange, placeholder, className = '' }: TextInputProps) {
+export function TextInput({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  className = '',
+  action,
+}: TextInputProps) {
   return (
-    <label className={`input-group ${className}`.trim()} htmlFor={id}>
-      <span className="input-label">{label}</span>
+    <div className={`input-group ${className}`.trim()}>
+      <div className="input-label-row">
+        <label className="input-label" htmlFor={id}>{label}</label>
+        {action}
+      </div>
       <span className="input-control">
         <input
           id={id}
@@ -20,6 +34,8 @@ export function TextInput({ id, label, value, onChange, placeholder, className =
           onChange={(event) => onChange(event.currentTarget.value)}
         />
       </span>
-    </label>
+    </div>
   );
 }
+
+

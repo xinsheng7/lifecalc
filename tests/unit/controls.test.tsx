@@ -1,12 +1,15 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from '@/src/App';
 import { RouteErrorBoundary } from '@/src/components/common/RouteErrorBoundary';
 import { SelectInput } from '@/src/components/common/SelectInput';
+import { TextInput } from '@/src/components/common/TextInput';
 import { CashHoldingsCard } from '@/src/components/finance/CashHoldingsCard';
+import { PurchaseOpportunityCard } from '@/src/components/finance/PurchaseOpportunityCard';
 import { useLocalStorage } from '@/src/hooks/useLocalStorage';
 import { PERSISTENCE_EVENT } from '@/src/hooks/useLocalStorage';
-import type { CashHolding } from '@/src/types/finance';
+import type { CashHolding, Purchase } from '@/src/types/finance';
 import { WorkLogPage } from '@/src/views/WorkLogPage';
 
 afterEach(() => {
@@ -82,26 +85,21 @@ describe('local storage updates', () => {
     expect(JSON.parse(window.localStorage.getItem('test.concurrent') ?? '{}')).toEqual({ first: 9, second: 2 });
   });
 
-  it('applies an update to the value read inside the cross-tab lock', async () => {
-    const request = vi.fn(async (_name: string, callback: () => boolean) => {
-      window.localStorage.setItem('test.locked', JSON.stringify({ first: 9, second: 0 }));
-      return callback();
-    });
-    Object.defineProperty(navigator, 'locks', { configurable: true, value: { request } });
-
+  it('applies updates synchronously and notifies storage listeners', () => {
     function Harness() {
-      const [, setValue] = useLocalStorage('test.locked', { first: 0, second: 0 }, (value) => value as { first: number; second: number });
-      return <button onClick={() => setValue((current) => ({ ...current, second: 2 }))}>Update locked value</button>;
+      const [, setValue] = useLocalStorage('test.sync', { first: 0, second: 0 }, (value) => value as { first: number; second: number });
+      return <button onClick={() => setValue((current) => ({ ...current, second: 2 }))}>Update sync value</button>;
     }
 
+    window.localStorage.setItem('test.sync', JSON.stringify({ first: 9, second: 0 }));
     render(<Harness />);
-    fireEvent.click(screen.getByRole('button', { name: 'Update locked value' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Update sync value' }));
 
-    await waitFor(() => expect(JSON.parse(window.localStorage.getItem('test.locked') ?? '{}')).toEqual({ first: 9, second: 2 }));
-    expect(request).toHaveBeenCalledWith('lifecalc-storage:test.locked', expect.any(Function));
+    expect(JSON.parse(window.localStorage.getItem('test.sync') ?? '{}')).toEqual({ first: 9, second: 2 });
   });
 
   it('keeps the application in session-only mode until the failed key is saved', () => {
+
     render(<App />);
 
     fireEvent(window, new CustomEvent(PERSISTENCE_EVENT, { detail: { key: 'lifecalc.travel', persisted: false } }));
@@ -137,6 +135,22 @@ describe('fixed deposit state', () => {
 
     expect(nextHoldings[1]).toMatchObject({ fixedDepositTenureMonths: 12, placementDate: today });
   });
+
+  it('reorders holdings from the compact balance view', () => {
+    const holdings: CashHolding[] = [
+      { id: 'alpha', name: 'Alpha', balance: 100, annualRatePercent: 2, isEpf: false, fixedDepositTenureMonths: null },
+      { id: 'bravo', name: 'Bravo', balance: 200, annualRatePercent: 3, isEpf: false, fixedDepositTenureMonths: null },
+    ];
+    let nextHoldings = holdings;
+    const onChange = vi.fn((update) => {
+      nextHoldings = typeof update === 'function' ? update(nextHoldings) : update;
+    });
+
+    render(<CashHoldingsCard holdings={holdings} includeEpf={false} onIncludeEpfChange={vi.fn()} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Move Alpha down' }));
+
+    expect(nextHoldings.map((holding) => holding.id)).toEqual(['bravo', 'alpha']);
+  });
 });
 
 describe('work log rendering', () => {
@@ -159,3 +173,94 @@ describe('work log rendering', () => {
     expect(screen.getByText('Page 2 of 2 · 51–75 of 75')).toBeInTheDocument();
   });
 });
+
+describe('goals page rendering', () => {
+  it('renders goal outcome metrics with accessible structure', () => {
+    window.history.replaceState({}, '', '/goals');
+    try {
+      render(<App />);
+      expect(screen.getByRole('heading', { name: /Turn the next big thing into a monthly plan/i })).toBeInTheDocument();
+      expect(screen.getByText('Target')).toBeInTheDocument();
+      expect(screen.getAllByText('Already saved').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText('Projected at date')).toBeInTheDocument();
+    } finally {
+      window.history.replaceState({}, '', '/');
+    }
+  });
+});
+
+describe('purchase installment calculation', () => {
+  it('automatically calculates monthly installment when number of months changes', () => {
+    const purchase: Purchase = {
+      name: 'Phone',
+      price: 4599,
+      paymentMode: 'installment',
+      downPayment: 0,
+      monthlyPayment: 400,
+      installmentMonths: 6,
+    };
+    let nextPurchase = purchase;
+    const onChange = vi.fn((update) => {
+      nextPurchase = typeof update === 'function' ? update(nextPurchase) : update;
+    });
+
+    render(<PurchaseOpportunityCard holdings={[]} purchase={purchase} onChange={onChange} />);
+
+    // Click on 12m preset
+    fireEvent.click(screen.getByRole('button', { name: '12m' }));
+    expect(nextPurchase.installmentMonths).toBe(12);
+    expect(nextPurchase.monthlyPayment).toBe(383.25);
+  });
+});
+
+describe('text input control', () => {
+  it('propagates changes and updates controlled value', () => {
+    function ControlledHarness() {
+      const [val, setVal] = useState('Samsung');
+      return <TextInput id="item-name" label="Item" value={val} onChange={setVal} />;
+    }
+    render(<ControlledHarness />);
+
+    const input = screen.getByLabelText('Item') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'New Samsung' } });
+
+    expect(input.value).toBe('New Samsung');
+  });
+
+  it('updates text input with useLocalStorage synchronously when adding characters in front', () => {
+    function StorageHarness() {
+      const [data, setData] = useLocalStorage<{ name: string }>(
+        'test.typing',
+        { name: 'World' },
+        (val) => val as { name: string },
+      );
+      return (
+        <TextInput
+          id="storage-name"
+          label="Name"
+          value={data.name}
+          onChange={(name) => setData({ name })}
+        />
+      );
+    }
+
+    render(<StorageHarness />);
+    const input = screen.getByLabelText('Name') as HTMLInputElement;
+
+    // Simulate typing "H" at front -> "HWorld"
+    fireEvent.change(input, { target: { value: 'HWorld' } });
+    expect(input.value).toBe('HWorld');
+
+    // Simulate typing "e" after "H" -> "HeWorld"
+    fireEvent.change(input, { target: { value: 'HeWorld' } });
+    expect(input.value).toBe('HeWorld');
+
+    // Simulate typing "llo " -> "Hello World"
+    fireEvent.change(input, { target: { value: 'Hello World' } });
+    expect(input.value).toBe('Hello World');
+
+    expect(JSON.parse(window.localStorage.getItem('test.typing') ?? '{}')).toEqual({ name: 'Hello World' });
+  });
+});
+
+

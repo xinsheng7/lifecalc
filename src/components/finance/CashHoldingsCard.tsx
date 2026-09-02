@@ -266,11 +266,15 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
 
       {viewMode === 'compact' ? (
         <div className="compact-amounts-ledger">
+          <div className="compact-ledger-toolbar">
+            <span>Balance overview</span>
+            <small>Drag rows or use the arrows to arrange accounts</small>
+          </div>
           <div className="table-scroll">
             <table className="compact-ledger-table">
               <thead>
                 <tr>
-                  <th className="col-rank">#</th>
+                  <th className="col-order">Order</th>
                   <th className="col-name">Account / Place</th>
                   <th className="col-type">Type</th>
                   <th className="col-balance">Balance (RM)</th>
@@ -288,11 +292,66 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
                   return (
                     <tr
                       key={holding.id}
-                      className={`compact-row ${holding.isEpf ? 'compact-row-epf' : isFd ? 'compact-row-fd' : 'compact-row-flex'}`}
+                      className={[
+                        'compact-row',
+                        holding.isEpf ? 'compact-row-epf' : isFd ? 'compact-row-fd' : 'compact-row-flex',
+                        draggingId === holding.id ? 'holding-row-dragging' : '',
+                        dragOverId === holding.id ? 'holding-row-drop-target' : '',
+                      ].filter(Boolean).join(' ')}
+                      onDragOver={(event) => {
+                        event.preventDefault();
+                        event.dataTransfer.dropEffect = 'move';
+                        if (draggingId && draggingId !== holding.id && dragOverId !== holding.id) {
+                          setDragOverId(holding.id);
+                        }
+                      }}
+                      onDrop={(event) => {
+                        event.preventDefault();
+                        const draggedId = event.dataTransfer.getData('text/plain') || draggingId;
+                        if (draggedId) reorderHolding(draggedId, holding.id);
+                        setDraggingId(null);
+                        setDragOverId(null);
+                      }}
                     >
-                      <td className="col-rank">{index + 1}</td>
+                      <td className="col-order">
+                        <div className="compact-order-controls">
+                          <span
+                            className="compact-drag-handle"
+                            draggable
+                            title={`Drag ${holding.name || `account ${index + 1}`} to rearrange`}
+                            aria-hidden="true"
+                            onDragStart={(event) => {
+                              event.dataTransfer.effectAllowed = 'move';
+                              event.dataTransfer.setData('text/plain', holding.id);
+                              setDraggingId(holding.id);
+                            }}
+                            onDragEnd={() => {
+                              setDraggingId(null);
+                              setDragOverId(null);
+                            }}
+                          />
+                          <span className="compact-rank-number">{index + 1}</span>
+                          <span className="compact-nudge-buttons">
+                            <button
+                              type="button"
+                              disabled={index === 0}
+                              onClick={() => moveHolding(index, 'up')}
+                              aria-label={`Move ${holding.name || `account ${index + 1}`} up`}
+                              title="Move up"
+                            >▲</button>
+                            <button
+                              type="button"
+                              disabled={index === holdings.length - 1}
+                              onClick={() => moveHolding(index, 'down')}
+                              aria-label={`Move ${holding.name || `account ${index + 1}`} down`}
+                              title="Move down"
+                            >▼</button>
+                          </span>
+                        </div>
+                      </td>
                       <td className="col-name">
                         <input
+                          aria-label={`Account ${index + 1} name`}
                           type="text"
                           className="compact-name-input"
                           value={holding.name}
@@ -309,6 +368,7 @@ export function CashHoldingsCard({ holdings, includeEpf, onIncludeEpfChange, onC
                         <div className="compact-balance-input-wrap">
                           <span className="compact-currency-prefix">RM</span>
                           <input
+                            aria-label={`${holding.name || `Account ${index + 1}`} balance`}
                             type="number"
                             className="compact-balance-input"
                             value={holding.balance === 0 ? '' : holding.balance}

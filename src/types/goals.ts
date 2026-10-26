@@ -18,7 +18,9 @@ export interface GoalsState {
 
 export interface GoalTimelinePoint {
   month: number;
+  date: string;
   label: string;
+  startingBalance: number;
   balance: number;
   contribution: number;
   progressPercent: number;
@@ -29,6 +31,7 @@ export interface GoalPlanResult {
   monthlyCommute: number;
   monthlyInstallment: number;
   availableThisMonth: number;
+  affordableContributionThisMonth: number;
   safeContributionThisMonth: number;
   requiredMonthlyContribution: number;
   monthsUntilTarget: number;

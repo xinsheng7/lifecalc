@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lifecalc-v10';
+const CACHE_NAME = 'lifecalc-v53';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/lifecalc-logo.svg'];
 
 self.addEventListener('install', (event) => {
@@ -28,6 +28,11 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
+
+  if (url.origin === self.location.origin && url.pathname.startsWith('/api/')) {
+    // API reads must reach the server; each feature owns its offline fallback.
+    return;
+  }
 
   if (url.hostname === 'api.frankfurter.dev') {
     // Let the request fail normally when offline. The application owns a dated

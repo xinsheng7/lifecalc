@@ -2,6 +2,14 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import './index.css';
+import './components/goals/goals.css';
+import './components/parking/parking.css';
+import './components/f1/championship.css';
+import './components/f1/summary.css';
+import './components/common/scrolling.css';
+import { installNetworkActivityTracker } from './state/networkActivity';
+
+installNetworkActivityTracker();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

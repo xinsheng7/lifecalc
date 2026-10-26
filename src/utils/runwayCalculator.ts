@@ -7,6 +7,8 @@ import type {
   RunwayStatus,
 } from '@/src/types/finance';
 
+import { getFixedDepositDates, isFixedDeposit } from '@/src/utils/yieldCalculator';
+
 export const GOAL_TAGS = [
   { id: 'emergency', label: 'Emergency Cushion', icon: '🛡️', color: '#347052' },
   { id: 'sinking_fund', label: 'Sinking Fund / Goals', icon: '🎯', color: '#e86f51' },
@@ -18,11 +20,13 @@ export function calculateEmergencyRunway(
   liquidCash: number,
   settings: RunwaySettings,
   monthlySubscriptions = 0,
+  monthlyCommitment = 0,
 ): RunwayCalculation {
   const safeLiquidCash = Math.max(0, liquidCash);
   const baseExpenses = Math.max(0, settings.monthlyBaseExpenses);
   const subscriptionExpenses = settings.includeSubscriptions ? Math.max(0, monthlySubscriptions) : 0;
-  const totalMonthlyBurnRate = baseExpenses + subscriptionExpenses;
+  const commitmentExpenses = Math.max(0, monthlyCommitment);
+  const totalMonthlyBurnRate = baseExpenses + subscriptionExpenses + commitmentExpenses;
 
   let runwayMonths = 0;
   if (totalMonthlyBurnRate > 0) {
@@ -63,6 +67,7 @@ export function calculateEmergencyRunway(
     totalMonthlyBurnRate,
     baseExpenses,
     subscriptionExpenses,
+    commitmentExpenses,
     liquidCash: safeLiquidCash,
     runwayMonths,
     runwayYears,
@@ -98,27 +103,14 @@ function formatDateIso(date: Date): string {
 }
 
 export function calculateFdLadder(holdings: CashHolding[]): FdLadderItem[] {
-  const fdHoldings = holdings.filter(
-    (h) => !h.isEpf && typeof h.fixedDepositTenureMonths === 'number' && h.fixedDepositTenureMonths > 0,
-  );
-
-  const now = new Date();
-  const todayUtc = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  const fdHoldings = holdings.filter(isFixedDeposit);
 
   const ladderItems: FdLadderItem[] = fdHoldings.map((h) => {
     const tenureMonths = h.fixedDepositTenureMonths as number;
-    let placementDate = h.placementDate;
-    if (!placementDate || !/^\d{4}-\d{2}-\d{2}$/.test(placementDate)) {
-      placementDate = formatDateIso(todayUtc);
-    }
-
-    const [year, month, day] = placementDate.split('-').map(Number);
-    const startDate = new Date(Date.UTC(year, month - 1, day));
-    const maturityDateObj = addCalendarMonthsClamped(startDate, tenureMonths);
-    const maturityDate = formatDateIso(maturityDateObj);
-
-    const diffMs = maturityDateObj.getTime() - todayUtc.getTime();
-    const daysUntilMaturity = Math.round(diffMs / (1000 * 60 * 60 * 24));
+    const dates = getFixedDepositDates(h);
+    const placementDate = formatDateIso(dates.placement);
+    const maturityDate = formatDateIso(dates.maturity);
+    const daysUntilMaturity = dates.daysUntilMaturity;
     const isMatured = daysUntilMaturity <= 0;
 
     const estimatedInterestPayout = (h.balance * (h.annualRatePercent / 100)) * (tenureMonths / 12);

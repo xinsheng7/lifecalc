@@ -1,0 +1,40 @@
+.pokemon-go-page { container: pokemon-bag / inline-size; }
+.pokemon-go-page .page-header h1 { font-size: clamp(32px, 4vw, 44px); }
+.pokemon-bag-setup { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); align-items: start; gap: var(--space-5); margin-bottom: var(--space-3); }
+.pokemon-bag-size { width: min(240px, 100%); }
+.pokemon-bag-size-hint { color: var(--muted); font-size: 13px; }
+.pokemon-bag-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin: 0; min-width: 0; }
+.pokemon-bag-metrics > div { min-width: 0; padding: var(--space-4); border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); }
+.pokemon-bag-metrics dt { color: var(--muted); font-size: 13px; }
+.pokemon-bag-metrics dd { margin: var(--space-1) 0; color: var(--forest); font-size: clamp(18px, 3cqw, 32px); font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.pokemon-bag-metrics p { margin: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.pokemon-bag-metrics .pokemon-bag-over-capacity { color: var(--coral-deep); }
+.pokemon-bag-counting-rules { margin-bottom: var(--space-5); color: var(--muted); font-size: 13px; }
+.pokemon-bag-counting-rules summary { width: fit-content; min-height: 44px; padding-block: var(--space-3); cursor: pointer; }
+.pokemon-bag-counting-rules p { margin: 0 0 var(--space-2); }
+.pokemon-bag-counting-rules a { color: var(--forest); text-underline-offset: 3px; }
+.pokemon-bag-toolbar { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: var(--space-4); }
+.pokemon-bag-toolbar > p { margin: 0; font-weight: 700; }
+.pokemon-bag-toolbar > p > span { margin-left: var(--space-4); color: var(--muted); font-size: 13px; font-weight: 400; }
+.pokemon-copy-button { min-height: 44px; padding: var(--space-3) var(--space-4); font-size: 14px; }
+.pokemon-copy-status { min-height: 24px; margin: var(--space-2) 0 var(--space-4); color: var(--muted); font-size: 13px; }
+.pokemon-bag-list { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.pokemon-bag-group { padding: var(--panel-padding); }
+.pokemon-bag-group + .pokemon-bag-group { border-top: 1px solid var(--line); }
+.pokemon-bag-group h2 { margin: 0 0 var(--space-3); color: var(--forest); font-size: 15px; font-weight: 700; }
+.pokemon-bag-group-note { margin: 0 0 var(--space-3); color: var(--muted); font-size: 13px; }
+.pokemon-bag-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-8); }
+.pokemon-bag-row { display: grid; grid-template-columns: minmax(0, 1fr) 100px; align-items: center; gap: var(--space-3); min-width: 0; min-height: 48px; font-size: 14px; cursor: text; }
+.pokemon-bag-item { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.pokemon-bag-item > span { min-width: 0; overflow-wrap: anywhere; }
+.pokemon-item-icon { display: block; flex: 0 0 32px; width: 32px; height: 32px; object-fit: contain; }
+.pokemon-bag-row .input-control input { text-align: right; font-variant-numeric: tabular-nums; }
+.pokemon-bag-row input::placeholder { color: var(--muted); opacity: 1; }
+.pokemon-bag-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-5); }
+.pokemon-bag-footer a { color: var(--muted); font-size: 13px; text-underline-offset: 3px; }
+.pokemon-manual-copy { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); font-size: 14px; }
+.pokemon-manual-copy textarea { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: var(--space-3); background: var(--surface-input); color: var(--ink); resize: vertical; }
+@container pokemon-bag (max-width: 620px) {
+  .pokemon-bag-setup { grid-template-columns: minmax(0, 1fr); }
+  .pokemon-bag-rows { grid-template-columns: minmax(0, 1fr); }
+}

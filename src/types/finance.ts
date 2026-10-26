@@ -1,3 +1,5 @@
+import type { FinancialSnapshot } from '@/src/types/snapshots';
+
 export type GoalTag = 'emergency' | 'sinking_fund' | 'general' | 'investment';
 
 export interface CashHolding {
@@ -6,10 +8,13 @@ export interface CashHolding {
   balance: number;
   annualRatePercent: number;
   isEpf: boolean;
+  isStock?: boolean; // stock/share market value, separate from cash and fixed deposits
   fixedDepositTenureMonths: number | null;
   goalTag?: GoalTag;
   placementDate?: string | null; // ISO YYYY-MM-DD for Fixed Deposit start date
 }
+
+export type CommitmentPlanType = 'zero_interest' | 'bnpl' | 'loan' | 'custom';
 
 export interface Purchase {
   name: string;
@@ -19,6 +24,11 @@ export interface Purchase {
   monthlyPayment: number;
   installmentMonths: number;
   cashDiscountPercent?: number;
+  planType?: CommitmentPlanType;
+  annualInterestRatePercent?: number;
+  startDate?: string | null; // ISO YYYY-MM-DD for commitment start date
+  notes?: string;
+  isActiveCommitment?: boolean;
 }
 
 export type ProjectionPeriod =
@@ -59,9 +69,10 @@ export interface RunwaySettings {
   targetRunwayMonths: number; // target cushion (e.g. 6 months)
 }
 
-export type FinanceTab = 'cash' | 'runway' | 'subscriptions';
+export type FinanceTab = 'cash' | 'runway' | 'subscriptions' | 'lists' | 'snapshots';
 
 export interface FinanceState {
+  snapshots?: FinancialSnapshot[];
   activeTab?: FinanceTab;
   holdings: CashHolding[];
   includeEpf: boolean;
@@ -76,12 +87,15 @@ export interface PortfolioAllocation {
   flexiblePercent: number;
   fixedDepositBalance: number;
   fixedDepositPercent: number;
+  stockBalance: number;
+  stockPercent: number;
   epfBalance: number;
   epfPercent: number;
   totalBalance: number;
 }
 
 export interface InstallmentVsDiscountComparison {
+  comparisonDays: number;
   discountPercent: number;
   discountAmount: number;
   discountedCashPrice: number;
@@ -113,6 +127,7 @@ export interface RunwayCalculation {
   totalMonthlyBurnRate: number;
   baseExpenses: number;
   subscriptionExpenses: number;
+  commitmentExpenses: number;
   liquidCash: number;
   runwayMonths: number;
   runwayYears: number;
@@ -149,4 +164,34 @@ export interface GoalBucketSummary {
   investmentPercent: number;
   epfBalance: number;
   totalBalance: number;
+}
+
+export type CommitmentBurdenLevel = 'safe' | 'moderate' | 'heavy';
+
+export interface CommitmentPayoffPoint {
+  monthIndex: number;
+  dueDate: string;
+  dueLabel: string;
+  payment: number;
+  remainingBalance: number;
+  isPayoff: boolean;
+}
+
+export interface PurchaseCommitmentCalculation {
+  principalFinanced: number;
+  totalMonthlyPayments: number;
+  totalScheduledCommitment: number;
+  financingFeeOrInterest: number;
+  effectiveMonthlyPayment: number;
+  startDate: string;
+  payoffDate: string;
+  payoffLabel: string;
+  incomeBurdenPercent: number;
+  burdenLevel: CommitmentBurdenLevel;
+  workHoursPerMonth: number;
+  runwayBeforeMonths: number;
+  runwayDuringMonths: number;
+  runwayMonthsLost: number;
+  monthlyCashBufferRemaining: number;
+  payoffSchedule: CommitmentPayoffPoint[];
 }

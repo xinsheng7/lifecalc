@@ -1,3 +1,5 @@
+import { EMPTY_LISTS, isLists, LISTS_KEY } from '@/src/state/lists';
+import type { ListItem } from '@/src/state/lists';
 import {
   DEFAULT_TRAVEL_STATE,
   DEFAULT_GOALS_STATE,
@@ -18,6 +20,7 @@ import {
 import type { CommuteState, Route } from '@/src/types/commute';
 import type {
   CashHolding,
+  CommitmentPlanType,
   FinanceState,
   GoalTag,
   ProjectionPeriod,
@@ -28,11 +31,21 @@ import type {
 } from '@/src/types/finance';
 import type { ScenarioCollection } from '@/src/types/scenarios';
 import type { CurrencyCode, TravelState } from '@/src/types/travel';
+import { CITY_BY_ID } from '@/src/data/japanTravel';
 import type { WorkLogState, WorkVersion } from '@/src/types/work';
 import type { GoalsState, GoalType, GoalCommuteChoice } from '@/src/types/goals';
+import type { ParkingSamanState } from '@/src/types/parking';
+import { DEFAULT_PARKING_STATE, normalizeParkingState } from '@/src/state/parking';
+import { isFinancialSnapshot } from '@/src/utils/snapshotCalculator';
+import type { FootballClub } from '@/src/types/football';
+import { DEFAULT_FAVORITE_TEAMS, DEFAULT_FAVORITE_COMPETITIONS, FOOTBALL_TEAMS_KEY, FOOTBALL_COMPETITIONS_KEY, isFootballClub, normalizeFavoriteCompetitions } from '@/src/state/footballFavorites';
+import { DEFAULT_FOOTBALL_PLAYERS, FOOTBALL_PLAYERS_KEY, isFootballPlayerIdentity, normalizeFootballPlayers } from '@/src/state/footballPlayers';
+import type { FootballPlayerIdentity } from '@/src/types/footballPlayers';
+import { DEFAULT_POKEMON_GO_BAG, isPokemonGoBag, POKEMON_GO_BAG_KEY } from '@/src/state/pokemonGoBag';
+import type { PokemonGoBag } from '@/src/state/pokemonGoBag';
 
 export const LIFECALC_BACKUP_FORMAT = 'lifecalc-backup';
-export const LIFECALC_BACKUP_VERSION = 7;
+export const LIFECALC_BACKUP_VERSION = 12;
 
 export interface LifeCalcBackup {
   format: typeof LIFECALC_BACKUP_FORMAT;
@@ -45,9 +58,16 @@ export interface LifeCalcBackup {
   'lifecalc.commuteScenarios': ScenarioCollection<CommuteState>;
   'lifecalc.travelScenarios': ScenarioCollection<TravelState>;
   'lifecalc.goals': GoalsState;
+  'lifecalc.parkingSaman': ParkingSamanState;
+  'lifecalc.football.favoriteTeams': FootballClub[];
+  'lifecalc.football.favoriteCompetitions': string[];
+  'lifecalc.football.favoritePlayers': FootballPlayerIdentity[];
+  'lifecalc.pokemonGoBag': PokemonGoBag;
+  'lifecalc.lists'?: ListItem[];
 }
 
 export interface ParsedLifeCalcBackup {
+  hasFinancialSnapshots: boolean;
   commute: CommuteState;
   finance: FinanceState;
   workLog: WorkLogState | null;
@@ -55,6 +75,12 @@ export interface ParsedLifeCalcBackup {
   commuteScenarios: ScenarioCollection<CommuteState>;
   travelScenarios: ScenarioCollection<TravelState> | null;
   goals: GoalsState | null;
+  parkingSaman: ParkingSamanState | null;
+  footballTeams: FootballClub[] | null;
+  footballCompetitions: string[] | null;
+  footballPlayers: FootballPlayerIdentity[] | null;
+  pokemonGoBag: PokemonGoBag | null;
+  lists: ListItem[] | null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -70,6 +96,25 @@ function isNonNegativeNumber(value: unknown, integer = false): value is number {
     && Number.isFinite(value)
     && value >= 0
     && (!integer || Number.isInteger(value));
+}
+
+function isParkingState(value: unknown): value is ParkingSamanState {
+  if (!isRecord(value) || !Array.isArray(value.records)) return false;
+  const ids = new Set<string>();
+  for (const record of value.records) {
+    if (!isRecord(record) || typeof record.id !== 'string' || !record.id || ids.has(record.id)
+      || typeof record.occurredAt !== 'string' || !Number.isFinite(Date.parse(record.occurredAt))
+      || typeof record.createdAt !== 'string' || !Number.isFinite(Date.parse(record.createdAt))
+      || !isNonNegativeNumber(record.amount) || typeof record.note !== 'string'
+      || (record.incidentTimeStatus !== undefined
+        && !['known', 'captured', 'unknown', 'unverified'].includes(String(record.incidentTimeStatus)))) return false;
+    ids.add(record.id);
+  }
+  return (value.workDays === undefined || (Array.isArray(value.workDays)
+    && value.workDays.every((day) => isNonNegativeNumber(day, true) && day <= 6)
+    && new Set(value.workDays).size === value.workDays.length))
+    && (value.benchmarkDailyRate === undefined || isNonNegativeNumber(value.benchmarkDailyRate))
+    && (value.pictureDateImportVersion === undefined || isNonNegativeNumber(value.pictureDateImportVersion, true));
 }
 
 function isRoute(value: unknown): value is Route {
@@ -117,6 +162,8 @@ function isCashHolding(value: unknown, requireFixedDepositTenure: boolean, requi
   if (!hasTenure) return !requireFixedDepositTenure;
   if (!isFixedDepositTenure(value.fixedDepositTenureMonths)) return false;
   if (value.isEpf === true && value.fixedDepositTenureMonths !== null) return false;
+  if (value.isStock !== undefined && typeof value.isStock !== 'boolean') return false;
+  if (value.isStock === true && (value.isEpf || value.fixedDepositTenureMonths !== null)) return false;
   if (!requireCurrentFields) return true;
   if (value.goalTag !== undefined && (typeof value.goalTag !== 'string' || !VALID_GOAL_TAGS.has(value.goalTag as GoalTag))) {
     return false;
@@ -125,6 +172,8 @@ function isCashHolding(value: unknown, requireFixedDepositTenure: boolean, requi
     || value.placementDate === null
     || isIsoDate(value.placementDate);
 }
+
+const VALID_COMMITMENT_PLAN_TYPES = new Set<CommitmentPlanType>(['zero_interest', 'bnpl', 'loan', 'custom']);
 
 function isPurchase(value: unknown): value is Purchase {
   if (!isRecord(value)) return false;
@@ -135,7 +184,12 @@ function isPurchase(value: unknown): value is Purchase {
     && isNonNegativeNumber(value.monthlyPayment)
     && isNonNegativeNumber(value.installmentMonths, true)
     && value.installmentMonths >= 1
-    && (value.cashDiscountPercent === undefined || isNonNegativeNumber(value.cashDiscountPercent));
+    && (value.cashDiscountPercent === undefined || isNonNegativeNumber(value.cashDiscountPercent))
+    && (value.planType === undefined || (typeof value.planType === 'string' && VALID_COMMITMENT_PLAN_TYPES.has(value.planType as CommitmentPlanType)))
+    && (value.annualInterestRatePercent === undefined || isNonNegativeNumber(value.annualInterestRatePercent))
+    && (value.startDate === undefined || value.startDate === null || isIsoDate(value.startDate))
+    && (value.notes === undefined || isString(value.notes))
+    && (value.isActiveCommitment === undefined || typeof value.isActiveCommitment === 'boolean');
 }
 
 const VALID_PROJECTION_PERIODS = new Set<ProjectionPeriod>([
@@ -190,11 +244,16 @@ function isFinanceState(
     && isPurchase(value.purchase)
     && typeof value.projectionPeriod === 'string'
     && VALID_PROJECTION_PERIODS.has(value.projectionPeriod as ProjectionPeriod);
+  if (value.snapshots !== undefined && (!Array.isArray(value.snapshots)
+    || !value.snapshots.every(isFinancialSnapshot)
+    || new Set(value.snapshots.map((snapshot) => snapshot.month)).size !== value.snapshots.length)) return false;
   if (!hasValidBaseState || !requireCurrentFields) return hasValidBaseState;
   if (value.activeTab !== undefined
     && value.activeTab !== 'cash'
     && value.activeTab !== 'runway'
-    && value.activeTab !== 'subscriptions') return false;
+    && value.activeTab !== 'subscriptions'
+    && value.activeTab !== 'lists'
+    && value.activeTab !== 'snapshots') return false;
   if (!Array.isArray(value.subscriptions) || !value.subscriptions.every(isSubscription)) return false;
   const subscriptionIds = (value.subscriptions as SubscriptionItem[]).map((subscription) => subscription.id);
   return new Set(subscriptionIds).size === subscriptionIds.length && isRunwaySettings(value.runway);
@@ -245,7 +304,33 @@ const VALID_CURRENCIES = new Set<CurrencyCode>([
 
 function isTravelState(value: unknown): value is TravelState {
   if (!isRecord(value)) return false;
-  if (value.activeTab !== 'budget' && value.activeTab !== 'transport') return false;
+  if (value.activeTab !== 'budget' && value.activeTab !== 'transport' && value.activeTab !== 'itinerary') return false;
+  if (value.itinerary !== undefined) {
+    const itinerary = value.itinerary;
+    if (!isRecord(itinerary)
+      || !isString(itinerary.departureAirport) || !isString(itinerary.returnAirport)
+      || !isString(itinerary.arrivalAirport) || !isString(itinerary.exitAirport)
+      || !Array.isArray(itinerary.stops)) return false;
+    const ids = new Set<string>();
+    for (const stop of itinerary.stops) {
+      if (!isRecord(stop) || !isString(stop.id) || !stop.id || ids.has(stop.id)
+        || !isString(stop.cityId) || !Object.hasOwn(CITY_BY_ID, stop.cityId)
+        || !isNonNegativeNumber(stop.nights, true) || !isString(stop.notes)) return false;
+      ids.add(stop.id);
+      if (stop.highlights !== undefined && !isString(stop.highlights)) return false;
+      if (stop.arrivalMode !== undefined && !isString(stop.arrivalMode)) return false;
+      if (stop.estimatedNightlyStayMyr !== undefined && !isNonNegativeNumber(stop.estimatedNightlyStayMyr)) return false;
+    }
+    if (itinerary.journeyEstimates !== undefined) {
+      if (!isRecord(itinerary.journeyEstimates)) return false;
+      for (const estimate of Object.values(itinerary.journeyEstimates)) {
+        if (!isRecord(estimate)) return false;
+        if (estimate.durationMinutes !== undefined && !isNonNegativeNumber(estimate.durationMinutes, true)) return false;
+        if (estimate.fareMyr !== undefined && !isNonNegativeNumber(estimate.fareMyr)) return false;
+        if (estimate.transfers !== undefined && !isNonNegativeNumber(estimate.transfers, true)) return false;
+      }
+    }
+  }
   if (!isRecord(value.budget)) return false;
 
   const budget = value.budget;
@@ -269,6 +354,7 @@ function isTravelState(value: unknown): value is TravelState {
     && isNonNegativeNumber(budget.monthsUntilTrip, true);
 
   if (!hasValidBudget) return false;
+  if (budget.targetBudgetMyr !== undefined && !isNonNegativeNumber(budget.targetBudgetMyr)) return false;
   if (budget.exchangeRateMode !== undefined
     && budget.exchangeRateMode !== 'preset'
     && budget.exchangeRateMode !== 'live'
@@ -276,6 +362,7 @@ function isTravelState(value: unknown): value is TravelState {
   if (budget.exchangeRateUpdatedAt !== undefined
     && (typeof budget.exchangeRateUpdatedAt !== 'string' || !Number.isFinite(Date.parse(budget.exchangeRateUpdatedAt)))) return false;
   if (budget.exchangeRateSource !== undefined && !isString(budget.exchangeRateSource)) return false;
+  if (budget.displayCurrencyCode !== undefined && (typeof budget.displayCurrencyCode !== 'string' || !VALID_CURRENCIES.has(budget.displayCurrencyCode as CurrencyCode))) return false;
 
   if (!isRecord(value.transport)) return false;
   const transport = value.transport;
@@ -333,6 +420,12 @@ export function createLifeCalcBackup(
   requestedCommuteScenarios?: ScenarioCollection<CommuteState>,
   requestedTravelScenarios?: ScenarioCollection<TravelState>,
   requestedGoals?: GoalsState,
+  requestedParking?: ParkingSamanState,
+  footballTeams = DEFAULT_FAVORITE_TEAMS,
+  footballCompetitions = DEFAULT_FAVORITE_COMPETITIONS,
+  footballPlayers = DEFAULT_FOOTBALL_PLAYERS,
+  pokemonGoBag = DEFAULT_POKEMON_GO_BAG,
+  lists = EMPTY_LISTS,
 ): LifeCalcBackup {
   let workLog = DEFAULT_WORK_LOG_STATE;
   let travel = DEFAULT_TRAVEL_STATE;
@@ -357,12 +450,18 @@ export function createLifeCalcBackup(
     schemaVersion: LIFECALC_BACKUP_VERSION,
     exportedAt: exportedAt.toISOString(),
     'lifecalc.commute': commute,
-    'lifecalc.finance': finance,
+    'lifecalc.finance': { ...finance, snapshots: finance.snapshots ?? [] },
     'lifecalc.workLog': workLog,
     'lifecalc.travel': travel,
     'lifecalc.commuteScenarios': requestedCommuteScenarios ?? createCommuteScenarioCollection(commute),
     'lifecalc.travelScenarios': requestedTravelScenarios ?? createTravelScenarioCollection(travel),
     'lifecalc.goals': requestedGoals ?? DEFAULT_GOALS_STATE,
+    'lifecalc.parkingSaman': requestedParking ?? DEFAULT_PARKING_STATE,
+    [FOOTBALL_TEAMS_KEY]: footballTeams,
+    [FOOTBALL_COMPETITIONS_KEY]: footballCompetitions,
+    [FOOTBALL_PLAYERS_KEY]: footballPlayers,
+    [POKEMON_GO_BAG_KEY]: pokemonGoBag,
+    [LISTS_KEY]: lists,
   };
 }
 
@@ -377,6 +476,11 @@ export function parseLifeCalcBackup(value: unknown): ParsedLifeCalcBackup {
     && value.schemaVersion !== 4
     && value.schemaVersion !== 5
     && value.schemaVersion !== 6
+    && value.schemaVersion !== 7
+    && value.schemaVersion !== 8
+    && value.schemaVersion !== 9
+    && value.schemaVersion !== 10
+    && value.schemaVersion !== 11
     && value.schemaVersion !== LIFECALC_BACKUP_VERSION
   ) {
     if (typeof value.schemaVersion === 'number' && value.schemaVersion > LIFECALC_BACKUP_VERSION) {
@@ -398,6 +502,9 @@ export function parseLifeCalcBackup(value: unknown): ParsedLifeCalcBackup {
   }
   if (!isFinanceState(finance, value.schemaVersion >= 3, value.schemaVersion >= 6)) {
     throw new Error('The finance data in this backup is invalid.');
+  }
+  if (value.schemaVersion >= 9 && !Array.isArray(finance.snapshots)) {
+    throw new Error('The backup must contain monthly financial snapshots.');
   }
 
   let workLog: WorkLogState | null = null;
@@ -450,7 +557,39 @@ export function parseLifeCalcBackup(value: unknown): ParsedLifeCalcBackup {
     goals = normalizeGoalsState(storedGoals);
   }
 
+  const storedLists = value[LISTS_KEY];
+  if (storedLists !== undefined && !isLists(storedLists)) throw new Error('The lists data in this backup is invalid.');
+  const lists = storedLists === undefined ? null : storedLists;
   const normalizedCommute = normalizeCommuteState(commute);
+  let pokemonGoBag: PokemonGoBag | null = null;
+  if (value.schemaVersion >= 12 || value[POKEMON_GO_BAG_KEY] !== undefined) {
+    const bag = value[POKEMON_GO_BAG_KEY];
+    if (!isPokemonGoBag(bag)) throw new Error('The Pokémon GO item bag in this backup is invalid.');
+    pokemonGoBag = bag;
+  }
+  let footballTeams: FootballClub[] | null = null;
+  let footballPlayers: FootballPlayerIdentity[] | null = null;
+  if (value.schemaVersion >= 11 || value[FOOTBALL_PLAYERS_KEY] !== undefined) {
+    const players = value[FOOTBALL_PLAYERS_KEY];
+    if (!Array.isArray(players) || !players.every(isFootballPlayerIdentity) || normalizeFootballPlayers(players).length !== players.length) throw new Error('The favorite players in this backup are invalid.');
+    footballPlayers = players;
+  }
+  let footballCompetitions: string[] | null = null;
+  if (value.schemaVersion >= 10 || value[FOOTBALL_TEAMS_KEY] !== undefined || value[FOOTBALL_COMPETITIONS_KEY] !== undefined) {
+    const teams = value[FOOTBALL_TEAMS_KEY], competitions = value[FOOTBALL_COMPETITIONS_KEY];
+    if (!Array.isArray(teams) || !teams.every(isFootballClub) || new Set(teams.map(team => team.id)).size !== teams.length
+      || !Array.isArray(competitions) || normalizeFavoriteCompetitions(competitions).length !== competitions.length) {
+      throw new Error('The football favorites in this backup are invalid.');
+    }
+    footballTeams = teams;
+    footballCompetitions = competitions;
+  }
+  let parkingSaman: ParkingSamanState | null = null;
+  if (value.schemaVersion >= 8) {
+    const parking = value['lifecalc.parkingSaman'];
+    if (!isParkingState(parking)) throw new Error('The parking saman data in this backup is invalid.');
+    parkingSaman = normalizeParkingState(parking);
+  }
   const normalizedTravel = travel ? normalizeTravelState(travel) : null;
   commuteScenarios = {
     ...commuteScenarios,
@@ -470,12 +609,19 @@ export function parseLifeCalcBackup(value: unknown): ParsedLifeCalcBackup {
 
   return {
     commute: normalizedCommute,
+    hasFinancialSnapshots: Array.isArray(finance.snapshots),
     finance: normalizeFinanceState(finance),
     workLog,
     travel: normalizedTravel,
     commuteScenarios,
     travelScenarios,
     goals,
+    parkingSaman,
+    footballTeams,
+    footballCompetitions,
+    footballPlayers,
+    pokemonGoBag,
+    lists,
   };
 }
 

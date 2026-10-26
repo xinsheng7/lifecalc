@@ -1,0 +1,86 @@
+/* Native document scrolling; custom chrome only in quiet, normal-contrast mode.
+   Native mode must have NO matching WebKit pseudo-element rules: reverting
+   their values still creates a custom scrollbar with transparent default parts. */
+:root {
+  --scrollbar-size: 6px;
+  --scrollbar-thumb: color-mix(in srgb, var(--muted) 55%, transparent);
+  --scrollbar-thumb-active: color-mix(in srgb, var(--ink) 65%, transparent);
+  scrollbar-gutter: stable;
+}
+.scrollbar-native, textarea, select { scrollbar-width: auto; scrollbar-color: auto; }
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  :root:not([data-scrollbars='visible']) { scrollbar-width: none; scrollbar-color: auto; scrollbar-gutter: auto; }
+  :root:not([data-scrollbars='visible']) .scrollbar-hidden { scrollbar-width: none; }
+  :root:not([data-scrollbars='visible']) .scrollbar-subtle { scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) transparent; }
+  :root:not([data-scrollbars='visible']) .scrollbar-subtle:hover,
+  :root:not([data-scrollbars='visible']) .scrollbar-subtle:focus-within { scrollbar-color: var(--scrollbar-thumb-active) transparent; }
+  :root:not([data-scrollbars='visible'])::-webkit-scrollbar,
+  :root:not([data-scrollbars='visible']) .scrollbar-hidden::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  /* Non-auto standard properties override WebKit styling in Chromium. Choose
+     one rendering path so 6px cannot become the OS thin bar with arrow buttons. */
+  @supports selector(::-webkit-scrollbar) {
+    :root:not([data-scrollbars='visible']) .scrollbar-subtle,
+    :root:not([data-scrollbars='visible']) .scrollbar-subtle:hover,
+    :root:not([data-scrollbars='visible']) .scrollbar-subtle:focus-within { scrollbar-width: auto; scrollbar-color: auto; }
+    :root:not([data-scrollbars='visible']) .scrollbar-subtle::-webkit-scrollbar { width: var(--scrollbar-size); height: var(--scrollbar-size); }
+    :root:not([data-scrollbars='visible']) .scrollbar-subtle::-webkit-scrollbar-track,
+    :root:not([data-scrollbars='visible']) .scrollbar-subtle::-webkit-scrollbar-corner { background: transparent; }
+    :root:not([data-scrollbars='visible']) .scrollbar-subtle::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 999px; }
+    :root:not([data-scrollbars='visible']) .scrollbar-subtle:hover::-webkit-scrollbar-thumb,
+    :root:not([data-scrollbars='visible']) .scrollbar-subtle:focus-within::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb-active); }
+    :root:not([data-scrollbars='visible']) .scrollbar-subtle::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  }
+}
+
+.app-content, .page-shell, .scroll-region-shell, .scroll-region { min-width: 0; max-width: 100%; }
+.scroll-region-shell { position: relative; }
+.scroll-region-horizontal > .scroll-region { overflow-x: auto; }
+.scroll-region-vertical { display: flex; flex-direction: column; min-height: 0; }
+.scroll-region-vertical > .scroll-region { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
+.scroll-region:focus-visible, .mobile-more-grid:focus-visible, .f1-wdc-workspace:focus-visible, .f1-wdc-config:focus-visible, .f1-wdc-results:focus-visible,
+.f1-wdc-data-details > div:focus-visible { outline: 2px solid var(--coral); outline-offset: -3px; }
+.scroll-region-cues { display: flex; justify-content: space-between; gap: 8px; padding-top: 4px; }
+.scroll-region-cue { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; gap: 6px; min-height: 32px; padding: 4px 8px; border: 0; border-radius: 6px; background: var(--surface-soft); color: var(--muted); font: inherit; font-size: 11px; cursor: pointer; }
+.scroll-region-cue:hover, .scroll-region-cue:focus-visible { color: var(--ink); background: var(--line); }
+.scroll-region-vertical > .scroll-region-cue { min-height: 28px; }
+
+/* Only the navigation moves on short screens; the brand and theme stay reachable. */
+.app-sidebar { gap: 20px; }
+.sidebar-main { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.sidebar-main > .brand, .sidebar-label, .sidebar-footer { flex-shrink: 0; }
+.sidebar-navigation { flex: 1; }
+.sidebar-navigation > .sidebar-nav { align-content: start; padding: 4px; margin: -4px; scroll-padding-block: 8px; }
+.sidebar-footer { min-width: 0; }
+
+/* Expanded content belongs to the page. Wide data keeps a bounded horizontal
+   region, without a second vertical scrollbar inside an ordinary card. */
+.commitment-schedule-table-wrap { max-height: none; overflow-y: visible; }
+.comparison-table { table-layout: fixed; }
+.comparison-table th, .comparison-table td { white-space: normal; overflow-wrap: anywhere; }
+.comparison-table td { font-variant-numeric: tabular-nums; }
+
+/* Menus and modal bodies are intentional scroll regions. */
+.quick-actions-menu, .holding-row-menu { overscroll-behavior: contain; scroll-padding-block: 8px; }
+.mobile-more-sheet { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.mobile-more-heading { flex-shrink: 0; padding: 20px; margin: 0; border-bottom: 1px solid var(--line); }
+.mobile-more-grid { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px max(24px, env(safe-area-inset-bottom)); scroll-padding-block: 16px; }
+.f1-wdc-data-details > div { overscroll-behavior: contain; }
+/* The outer tooltip owns the protruding arrow. Only its content can scroll. */
+.f1-track-tooltip-body { max-height: calc(100dvh - 26px); overflow-y: auto; overscroll-behavior: contain; padding: 16px; overflow-wrap: anywhere; border-radius: inherit; }
+.f1-track-tooltip-body:focus-visible { outline: 2px solid var(--coral); outline-offset: -3px; }
+
+@media (min-width: 720px) and (max-width: 1199px) {
+  .sidebar-navigation { margin-top: 32px; }
+  .sidebar-navigation > .sidebar-nav { margin-top: 0; }
+  .app-sidebar .sidebar-navigation .nav-item { width: 100%; }
+  .sidebar-navigation .scroll-region-cue-text { display: none; }
+}
+@media (max-height: 600px) {
+  .sidebar-label { margin-top: 20px; }
+  .app-sidebar { gap: 12px; padding-block: 16px; }
+}
+/* The local Show scrollbars preference opts out of all custom chrome above.
+   There is no web media query for Windows' Always show scrollbars setting. */
+@media (forced-colors: active), (prefers-contrast: more) {
+  .scroll-region-cue { border: 1px solid ButtonText; color: ButtonText; background: ButtonFace; }
+}

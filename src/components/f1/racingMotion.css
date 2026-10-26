@@ -1,0 +1,26 @@
+.f1-racing-car { display: block; width: 32px; height: 16px; color: var(--f1-team-accent, var(--coral)); }
+.f1-header-controls { padding-bottom: 24px; }
+.f1-refresh-control { position: relative; display: flex; flex: 0 0 auto; }
+.f1-refresh-label { display: grid; }
+.f1-refresh-label > span { grid-area: 1 / 1; white-space: nowrap; }
+.f1-refresh-label > [aria-hidden='true'] { visibility: hidden; }
+.f1-pit-refresh { position: absolute; inset: calc(100% + 4px) 0 auto; height: 16px; overflow: hidden; pointer-events: none; border-bottom: 1px solid var(--line); }
+.f1-pit-refresh[hidden] { display: none; }
+.f1-pit-car { position: absolute; top: 2px; left: 0; }
+.f1-pit-car .f1-racing-car { width: 24px; height: 12px; }
+.f1-pit-box { position: absolute; left: calc(50% - 16px); bottom: 0; width: 32px; height: 12px; border-inline: 1px solid var(--coral); }
+.f1-pit-refresh[data-phase='servicing'] .f1-pit-box::after { content: ''; position: absolute; inset: 0; background: var(--coral); opacity: .15; }
+.f1-motion-range { position: relative; }
+.f1-motion-range > .f1-range-earned, .f1-motion-range .f1-range-available { position: absolute; inset: 0; transform-origin: left center; }
+.f1-motion-range > .f1-range-tail { position: absolute; inset: 0; background: transparent; }
+.f1-wdc-standings tr { position: relative; }
+.f1-motion-range.f1-score-range { position: absolute; inset: auto 0 0; width: 100%; height: 2px; margin: 0; border-radius: 0; }
+.f1-table-drivers .f1-rank { position: relative; }
+.f1-table-drivers .f1-rank::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--f1-team-accent); transform-origin: left center; opacity: 0; pointer-events: none; }
+.f1-count-up-points { display: inline-grid; }
+.f1-count-up-points > span { grid-area: 1 / 1; text-align: right; font-variant-numeric: tabular-nums; }
+.f1-count-up-points > [hidden] { display: none; }
+.f1-table-drivers .f1-points-track > span { transform-origin: left center; }
+@media (prefers-reduced-motion: reduce) {
+  .f1-table-drivers .f1-rank::after, .f1-points-counter { display: none; }
+}

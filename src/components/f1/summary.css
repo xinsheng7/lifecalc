@@ -1,0 +1,52 @@
+/* Equal-height cards share the outer grid row, without adding each other's tallest content tracks. */
+.f1-summary.f1-summary-refined { grid-template-rows: none; gap: 16px; }
+.f1-summary-refined > :is(div, a) { position: relative; grid-row: auto; grid-template-rows: auto auto auto minmax(auto, 1fr) auto; gap: 12px; }
+.f1-summary-refined > .f1-team-themed { grid-row: auto; grid-template-rows: auto auto auto minmax(auto, 1fr) auto; border-color: color-mix(in srgb, var(--f1-team-accent) 65%, var(--line)); }
+.f1-summary-refined > .f1-next-race { grid-row: auto; grid-template-rows: auto auto auto minmax(auto, 1fr) auto; border-color: color-mix(in srgb, var(--coral) 70%, var(--line)); }
+.f1-summary-refined .f1-summary-label { padding-right: 20px; font-size: 13px; }
+.f1-summary-refined .f1-race-link-icon { position: absolute; top: var(--f1-card-padding); right: var(--f1-card-padding); margin-left: 0; }
+.f1-summary-refined .f1-summary-person { min-height: 64px; gap: 12px; }
+.f1-summary-refined .f1-summary-race-title { gap: 12px; }
+.f1-summary-refined .f1-summary-person { flex-direction: row; align-items: center; }
+.f1-summary-refined .f1-summary-person > .f1-media,
+.f1-summary-refined .f1-summary-person > .f1-team-link > .f1-media { width: 52px; height: 52px; }
+.f1-summary-refined .f1-summary-person > .f1-team-link { flex-direction: row; align-items: center; gap: 12px; }
+.f1-summary-refined .f1-summary-person strong,
+.f1-summary-refined .f1-summary-person > .f1-team-link,
+.f1-summary-refined .f1-summary-race-title strong { font-size: clamp(18px, 1.4vw, 22px); }
+.f1-summary-driver-identity { display: grid; gap: 6px; min-width: 0; }
+.f1-summary-refined .f1-summary-driver-identity > .f1-team-link { flex-direction: row; align-items: center; font-size: 13px; font-weight: 500; gap: 8px; }
+.f1-summary-refined .f1-summary-driver-identity > .f1-team-link > .f1-media { width: 24px; height: 24px; border: 0; border-radius: 0; }
+.f1-summary-refined .f1-summary-driver-identity > .f1-team-link > span:last-child { color: var(--muted); font-size: inherit; }
+.f1-summary-refined .f1-summary-person strong > .f1-driver-link::after,
+.f1-summary-refined .f1-summary-person > .f1-team-link::after { content: '↗'; position: absolute; top: var(--f1-card-padding); right: var(--f1-card-padding); color: var(--muted); font-size: 16px; font-weight: 500; }
+.f1-summary-refined .f1-summary-score { align-self: center; gap: 12px; }
+.f1-summary-refined .f1-summary-score > small { border-left: 1px solid var(--line); padding-left: 12px; font-size: 13px; }
+.f1-summary-refined .f1-standings-status { align-self: start; }
+.f1-summary-refined .f1-summary-secondary { grid-row: 5; grid-template-columns: minmax(74px, .8fr) minmax(0, 1.2fr); gap: 16px; }
+.f1-summary-refined .f1-summary-secondary > div + div { border-left: 1px solid var(--line); padding-left: 16px; }
+.f1-summary-refined .f1-summary-secondary dt { font-size: 12px; }
+.f1-summary-refined .f1-summary-secondary .f1-summary-gap { font-size: 22px; }
+.f1-summary-race-title { display: flex; align-items: center; min-width: 0; }
+.f1-summary-refined .f1-summary-race-title > .f1-country-flag { width: 36px; height: 24px; flex: 0 0 auto; align-self: center; margin: 0; }
+.f1-summary-race-details { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.f1-summary-race-details > small { min-width: 0; }
+.f1-summary-track { width: 128px; height: 80px; max-width: 45%; flex: 0 0 auto; object-fit: contain; }
+.f1-summary-refined .f1-session-badge { align-self: start; }
+.f1-summary-refined .f1-countdown-wrap { grid-row: 5; align-self: end; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 0; gap: 6px; }
+.f1-summary-refined .f1-countdown-caption { font-size: 12px; }
+.f1-summary-refined .f1-countdown-unit { padding: 8px 4px; border: 1px solid var(--line); }
+.f1-summary-refined .f1-countdown-unit > span { font-size: 11px; }
+
+@container f1-page (min-width: 601px) and (max-width: 960px) {
+  .f1-summary.f1-summary-refined { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .f1-summary-refined > .f1-next-race { grid-column: 1 / -1; grid-row: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto; column-gap: 24px; align-items: center; }
+  .f1-summary-refined .f1-next-race > :is(.f1-summary-label, .f1-summary-race-title, .f1-summary-race-details, .f1-session-badge) { grid-column: 1; }
+  .f1-summary-refined .f1-next-race > .f1-countdown-wrap { grid-column: 2; grid-row: 1 / span 4; align-self: center; border-top: 0; border-left: 1px solid var(--line); padding: 0 0 0 24px; }
+}
+@container f1-page (max-width: 600px) {
+  .f1-summary.f1-summary-refined { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .f1-summary-refined .f1-summary-person > .f1-media,
+  .f1-summary-refined .f1-summary-person > .f1-team-link > .f1-media { width: 52px; height: 52px; }
+  .f1-summary-refined .f1-summary-person, .f1-summary-refined .f1-summary-race-title { min-height: 52px; }
+}

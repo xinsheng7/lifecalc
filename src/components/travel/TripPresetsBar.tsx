@@ -8,8 +8,8 @@ interface TripPresetsBarProps {
 
 export function TripPresetsBar({ onSelectPreset, activeDestination }: TripPresetsBarProps) {
   return (
-    <div className="trip-presets-container" role="region" aria-label="Trip presets">
-      <span className="trip-presets-label">Popular trip ideas:</span>
+    <details className="trip-presets-container" aria-label="Trip presets">
+      <summary className="trip-presets-label">Start from a preset <span>5 trip ideas</span></summary>
       <div className="trip-presets-row" role="group">
         {TRIP_PRESETS.map((preset) => {
           const isActive = activeDestination === preset.state.destinationName;
@@ -26,6 +26,6 @@ export function TripPresetsBar({ onSelectPreset, activeDestination }: TripPreset
           );
         })}
       </div>
-    </div>
+    </details>
   );
 }

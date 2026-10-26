@@ -1,4 +1,29 @@
-export type TravelTab = 'budget' | 'transport';
+export type TravelTab = 'budget' | 'transport' | 'itinerary';
+
+export interface ItineraryStop {
+  id: string;
+  cityId: string;
+  nights: number; // 0 means a day visit
+  notes: string;
+  highlights?: string;
+  arrivalMode?: string;
+  estimatedNightlyStayMyr?: number;
+}
+
+export interface JourneyEstimate {
+  durationMinutes?: number;
+  fareMyr?: number;
+  transfers?: number;
+}
+
+export interface JapanItinerary {
+  departureAirport: string;
+  arrivalAirport: string;
+  exitAirport: string;
+  returnAirport: string;
+  stops: ItineraryStop[];
+  journeyEstimates?: Record<string, JourneyEstimate>;
+}
 
 export type CurrencyCode =
   | 'MYR'
@@ -37,6 +62,9 @@ export interface TripExpenses {
 export interface TravelBudgetState {
   destinationName: string;
   currencyCode: CurrencyCode;
+  /** Optional display-only currency; MYR means no secondary equivalent. */
+  displayCurrencyCode?: CurrencyCode;
+  targetBudgetMyr?: number;
   exchangeRateToMyr: number;
   exchangeRateMode?: 'preset' | 'live' | 'manual';
   exchangeRateUpdatedAt?: string;
@@ -86,6 +114,7 @@ export interface TravelState {
   activeTab: TravelTab;
   budget: TravelBudgetState;
   transport: RegionalTransportState;
+  itinerary?: JapanItinerary; // Optional for pre-itinerary saved trips and backups.
 }
 
 export interface CategoryBreakdown {

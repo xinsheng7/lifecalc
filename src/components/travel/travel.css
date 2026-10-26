@@ -1,0 +1,822 @@
+/* Travel uses the shared theme, with layout based on available content width. */
+.travel-page { --travel-accent: #2e6cb5; --travel-transport: #e86f51; --travel-stay: #4a90e2; --travel-food: #d2a45f; --travel-activities: #9b59b6; --travel-shopping: #1abc9c; --travel-buffer: #95a5a6; }
+:root[data-theme='dark'] .travel-page { --travel-accent: #8ec5fc; }
+.page-shell.travel-page { container: travel-dashboard / inline-size; padding-top: 32px; }
+.travel-dashboard-header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, .7fr) auto; align-items: center; gap: 24px; margin-bottom: 24px; }
+.travel-heading { min-width: 0; }
+.travel-heading .eyebrow { color: #2e6cb5; margin-bottom: 8px; }
+:root[data-theme='dark'] .travel-heading .eyebrow { color: #8ec5fc; }
+.travel-heading h1 { margin: 0; font-size: clamp(24px, 2.8vw, 34px); line-height: 1.2; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.travel-heading > p:last-child { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+.travel-primary-budget { display: grid; gap: 4px; text-align: right; min-width: 0; }
+.travel-primary-budget > span { font-size: 12px; font-weight: 650; color: var(--muted); }
+.travel-primary-budget > strong { color: #2e6cb5; font-size: clamp(24px, 2.8vw, 34px); line-height: 1.2; font-variant-numeric: tabular-nums; letter-spacing: -.04em; overflow-wrap: anywhere; }
+:root[data-theme='dark'] .travel-primary-budget > strong { color: #8ec5fc; }
+.travel-primary-budget > small { font-size: 11px; color: var(--muted); }
+.travel-header-actions .quick-actions-inline { position: relative; inset: auto; z-index: 46; }
+.travel-header-actions .quick-actions-trigger { min-height: 44px; width: auto; padding: 6px 12px 6px 6px; box-shadow: none; }
+.travel-header-actions .quick-actions-trigger > span { width: 28px; height: 28px; font-size: 20px; }
+.travel-header-actions .quick-actions-trigger strong { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
+.trip-manager { display: grid; grid-template-columns: minmax(0, 1fr) auto auto 44px; gap: 12px; align-items: end; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-translucent); margin-bottom: 16px; }
+.trip-manager > label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 650; min-width: 0; }
+.trip-manager select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-input); color: var(--ink); padding: 8px 30px 8px 10px; font: inherit; }
+.trip-updated { align-self: center; color: var(--muted); font-size: 11px; }
+.trip-manager button, .trip-actions > summary { min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); color: var(--ink); padding: 8px 12px; font-size: 12px; font-weight: 650; cursor: pointer; }
+.trip-actions { position: relative; }
+.trip-actions > summary { list-style: none; text-align: center; font-size: 22px; padding: 3px 8px; }
+.trip-actions > summary::-webkit-details-marker { display: none; }
+.trip-actions-popover { position: absolute; z-index: 48; right: 0; top: calc(100% + 8px); display: grid; width: 210px; gap: 4px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: 0 12px 30px var(--card-shadow); }
+.trip-actions-popover button { text-align: left; border: 0; background: transparent; }
+.trip-manager button:hover:not(:disabled) { background: var(--soft); }
+.trip-actions-popover .trip-delete-button { color: var(--coral-deep); }
+.trip-actions-popover button:disabled { opacity: .45; cursor: not-allowed; }
+.trip-actions-popover small { padding: 4px 12px; font-size: 11px; color: var(--muted); }
+.travel-page .travel-tab-bar { gap: 8px; margin-bottom: 16px; padding-bottom: 12px; }
+.travel-page .travel-tab-btn { flex: 0 1 auto; min-width: 0; padding: 9px 14px; }
+.travel-page .trip-presets-container { gap: 8px 16px; margin-bottom: 16px; }
+.travel-page .trip-presets-container { display: block; }
+.travel-page .trip-presets-label { color: var(--muted); font-size: 12px; cursor: pointer; min-height: 44px; padding: 12px 0; }
+.travel-page .trip-presets-label > span { margin-left: 12px; font-size: 11px; font-weight: 400; }
+.travel-page .trip-presets-row { margin-top: 8px; }
+.travel-page .preset-chip { min-height: 44px; }
+.travel-planner-layout { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr); gap: 20px; align-items: start; }
+.travel-page .travel-budget-card, .travel-page .travel-budget-overview, .travel-page .travel-tradeoff-card { min-width: 0; margin-top: 0; padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 8px 24px var(--card-shadow); }
+.travel-page .card-header { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.travel-page .card-header > div:first-child { flex: 1 1 160px; }
+.travel-page .card-header .eyebrow { margin-bottom: 4px; color: var(--muted); font-size: 10px; }
+.travel-page .card-header h2 { margin: 0; font-size: 18px; letter-spacing: -.025em; }
+.travel-panel-note { color: var(--muted); font-size: 11px; }
+.travel-fieldset { min-width: 0; border: 0; border-top: 1px solid var(--line); padding: 16px 0 0; margin: 20px 0 0; }
+.travel-fieldset > legend { padding: 0 10px 0 0; font-size: 13px; font-weight: 700; color: var(--ink); }
+.travel-field-pair, .travel-currency-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.travel-field-pair > .travel-money-field { grid-template-rows: subgrid; grid-row: span 3; }
+.travel-details-grid { display: grid; gap: 12px; }
+.travel-duration-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.travel-currency-grid { margin-top: 16px; align-items: start; }
+.travel-entry-mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.travel-entry-mode small { flex-basis: 100%; color: var(--muted); font-size: 11px; }
+.travel-entry-mode .mode-button { min-height: 44px; }
+.travel-page .input-hint { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+.travel-page .input-label { letter-spacing: 0; font-size: 12px; }
+.travel-page .input-control { min-height: 44px; border-radius: 10px; }
+.travel-page .input-control input { width: 100%; min-width: 0; font-variant-numeric: tabular-nums; }
+.travel-page input[inputmode='decimal'], .travel-page input[inputmode='numeric'] { text-align: right; }
+.travel-money-field .input-prefix { font-size: 11px; padding-left: 10px; padding-right: 4px; }
+.travel-money-field { container-type: inline-size; }
+.travel-money-field input { font-size: clamp(12px, 1.2vw, 15px); }
+.travel-page .input-label-row { align-items: start; }
+.travel-buffer-fieldset p { margin: 8px 0 0; }
+.travel-budget-overview .travel-progress-bar { margin: 0 0 16px; gap: 0; }
+.travel-cost-legend { display: grid; gap: 0; margin: 0; }
+.travel-cost-legend > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 8px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.travel-cost-legend dt { display: flex; align-items: baseline; gap: 8px; color: var(--muted); font-size: 12px; }
+.travel-cost-legend .legend-dot { flex: 0 0 8px; width: 8px; height: 8px; border-radius: 50%; }
+.travel-cost-legend dd { margin: 0; text-align: right; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.travel-cost-legend dd small { display: block; margin-top: 2px; font-weight: 400; color: var(--muted); font-size: 11px; }
+.travel-secondary-metrics { margin: 20px 0 0; display: grid; gap: 16px; }
+.travel-secondary-metrics > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.travel-secondary-metrics dt { color: var(--muted); font-size: 12px; }
+.travel-secondary-metrics dt small { display: block; font-size: 10px; }
+.travel-secondary-metrics dd { margin: 0; text-align: right; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.travel-estimate-note { color: var(--muted); font-size: 11px; margin: 20px 0 0; border-top: 1px solid var(--line); padding-top: 16px; }
+.travel-page .travel-tradeoff-card { margin-top: 20px; }
+.travel-insights-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.travel-insight { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); }
+.travel-page .travel-insight h3 { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+.travel-insight-value { display: block; font-size: 23px; font-weight: 720; line-height: 1.3; font-variant-numeric: tabular-nums; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.travel-insight-value small { font-size: 11px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+.travel-insight p { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+.travel-insight details { margin-top: 12px; border-top: 1px solid var(--line); }
+.travel-insight summary { cursor: pointer; padding: 12px 0 0; min-height: 44px; font-size: 11px; color: var(--ink); }
+.travel-sinking-control { margin-top: 12px; }
+.travel-page :where(button, summary, input, select):focus-visible { outline: 2px solid #4a90e2; outline-offset: 3px; }
+@container travel-dashboard (max-width: 930px) {
+  .travel-insights-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .trip-updated { grid-row: 2; grid-column: 1 / -1; }
+  .trip-manager { grid-template-columns: minmax(0, 1fr) auto 44px; gap: 8px 12px; }
+}
+
+/* Trip additions share the existing card, field, spacing and category tokens. */
+.travel-page :is(.travel-airport-card, .japan-stops-card, .japan-map-card, .japan-transport-card) { min-width: 0; padding: var(--space-5); border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 8px 24px var(--card-shadow); }
+.travel-page .travel-airport-card { margin: 0 0 var(--space-5); }
+.travel-airport-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
+.travel-cost-pie { display: block; width: min(224px, 100%); height: auto; margin: 0 auto var(--space-3); }
+.travel-pie-transport { stroke: var(--travel-transport); }
+.travel-pie-stay { stroke: var(--travel-stay); }
+.travel-pie-food { stroke: var(--travel-food); }
+.travel-pie-activities { stroke: var(--travel-activities); }
+.travel-pie-shopping { stroke: var(--travel-shopping); }
+.travel-pie-contingency { stroke: var(--travel-buffer); }
+.travel-pie-heading { fill: var(--ink); font-size: 17px; font-weight: 700; }
+.travel-pie-caption { fill: var(--muted); font-size: 11px; }
+.travel-page .seg-transport { background: var(--travel-transport); }
+.travel-page .seg-stay { background: var(--travel-stay); }
+.travel-page .seg-food { background: var(--travel-food); }
+.travel-page .seg-activities { background: var(--travel-activities); }
+.travel-page .seg-shopping { background: var(--travel-shopping); }
+.travel-page .seg-contingency { background: var(--travel-buffer); }
+.japan-planner-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+.japan-route-column { display: grid; min-width: 0; gap: var(--space-5); }
+.travel-itinerary-note, .japan-planner-intro, .japan-nights-note, .japan-status { color: var(--muted); font-size: 12px; line-height: 1.6; margin: var(--space-3) 0 0; overflow-wrap: anywhere; }
+.japan-planner-intro { margin: 0 0 var(--space-4); }
+.japan-city-search { display: grid; gap: var(--space-2); }
+.japan-city-search .travel-itinerary-note { margin: 0; }
+.japan-city-results { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.japan-city-results .preset-chip { display: inline-flex; align-items: center; gap: var(--space-1); font-family: inherit; }
+.japan-city-results small { color: var(--muted); font-size: 11px; }
+.japan-all-places > summary, .japan-transport-details > summary { cursor: pointer; min-height: 44px; align-content: center; color: var(--muted); font-size: 12px; padding: var(--space-3) 0; }
+.japan-all-places > .japan-city-results { margin-bottom: var(--space-4); }
+.japan-empty-route { padding: var(--space-5); background: var(--surface-soft); border: 1px dashed var(--line); border-radius: 12px; margin-top: var(--space-4); }
+.japan-empty-route > strong { font-size: 15px; }
+.japan-empty-route > p { color: var(--muted); font-size: 13px; line-height: 1.6; margin: var(--space-2) 0 var(--space-4); }
+.japan-button, .japan-stop-actions button, .japan-inline-undo button, .japan-map-toolbar button, .japan-map-stops button { min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); padding: var(--space-2) var(--space-3); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
+.japan-button-primary { background: var(--travel-accent); border-color: var(--travel-accent); color: var(--paper); font-weight: 700; }
+.japan-stop-list { display: grid; gap: var(--space-3); padding: 0; margin: var(--space-4) 0 0; list-style: none; }
+.japan-stop { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-4) var(--space-2); padding: var(--space-4); border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); }
+.japan-stop-heading { display: flex; align-items: start; gap: var(--space-2); min-width: 0; }
+.japan-stop-heading > div { min-width: 0; }
+.japan-stop-number { display: grid; place-items: center; border-radius: 50%; width: 28px; height: 28px; flex: 0 0 auto; background: var(--travel-accent); color: var(--paper); font-size: 12px; font-weight: 700; }
+.japan-stop h3 { margin: 0; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.japan-stop h3 small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+.japan-stop-heading p { margin: var(--space-1) 0 0; color: var(--muted); font-size: 11px; }
+.japan-stop-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); align-self: start; }
+.japan-stop-actions button { width: 44px; padding: var(--space-2); font-size: 18px; }
+.japan-stop-actions button:disabled, .japan-map-toolbar button:disabled { cursor: not-allowed; opacity: .4; }
+.japan-stop-fields { grid-column: 1 / -1; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-3); }
+.japan-stop-fields textarea { width: 100%; min-width: 0; min-height: 72px; resize: vertical; padding: var(--space-3); border: 1px solid var(--line); border-radius: 10px; background: var(--surface-input); color: var(--ink); font: inherit; font-size: 13px; line-height: 1.5; }
+.japan-stop-fields textarea:focus-visible { outline: 2px solid var(--travel-accent); outline-offset: 3px; }
+.japan-inline-undo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); padding-top: var(--space-3); font-size: 12px; color: var(--muted); }
+.japan-status { color: var(--travel-accent); }
+.japan-status:empty { display: none; }
+.japan-nights-note { padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.japan-map-toolbar { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
+.japan-map-toolbar button { flex: 0 1 auto; }
+.japan-map-toolbar button[aria-label] { min-width: 44px; font-size: 18px; }
+.japan-map-toolbar [aria-pressed='true'], .japan-map-stops [aria-pressed='true'] { border-color: var(--travel-accent); color: var(--travel-accent); }
+.japan-route-map { display: block; width: 100%; aspect-ratio: 1.4; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); }
+.japan-map-water { fill: var(--surface-soft); }
+.japan-map-land { fill: color-mix(in srgb, var(--travel-accent) 16%, var(--surface)); stroke: color-mix(in srgb, var(--travel-accent) 40%, var(--line)); }
+.japan-map-line { stroke: var(--travel-accent); stroke-linejoin: round; stroke-linecap: round; }
+.japan-map-flight { stroke: var(--coral); }
+.japan-map-city { fill: var(--travel-accent); stroke: var(--paper); }
+.japan-map-number { fill: var(--paper); font-weight: 750; font-family: inherit; }
+.japan-map-airport { fill: var(--coral); stroke: var(--paper); }
+.japan-map-airport-label { fill: var(--ink); stroke: var(--surface-soft); font-weight: 700; }
+.japan-map-key { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); color: var(--muted); font-size: 11px; }
+.japan-map-key > span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.japan-map-key i { width: 20px; height: 0; border-top: 2px solid var(--travel-accent); }
+.japan-map-key .flight { border-top: 2px dashed var(--coral); }
+.japan-map-stops { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+.japan-map-stops button { display: inline-flex; align-items: center; gap: var(--space-2); text-align: left; }
+.japan-map-stops button > span { color: var(--travel-accent); font-weight: 700; }
+.japan-map-attribution { display: inline-block; color: var(--muted); font-size: 10px; margin-top: var(--space-2); text-underline-offset: 3px; }
+
+/* Map previews share the itinerary's controls and never edit saved plans implicitly. */
+.japan-map-workspace, .japan-map-main, .japan-map-side { min-width: 0; }
+.japan-map-main > .card-header { margin-bottom: var(--space-4); }
+.japan-route-map [data-map-action] { cursor: pointer; }
+.japan-route-map [data-map-action]:focus-visible { outline: none; }
+.japan-route-map [data-map-action]:focus-visible .japan-map-city,
+.japan-route-map [data-map-action]:focus-visible .japan-map-explore-dot { stroke: var(--ink); }
+.japan-route-map [data-map-action]:focus-visible .japan-map-line { stroke: var(--ink); }
+.japan-map-hit-line { pointer-events: stroke; }
+.japan-route-map [data-dimmed='true'] { opacity: .32; }
+.japan-map-selection-ring { stroke: var(--travel-accent); }
+.japan-map-explore-dot { fill: var(--paper); stroke: var(--travel-accent); }
+.japan-map-explore-plus { fill: var(--travel-accent); pointer-events: none; }
+.japan-route-map [data-map-label], .japan-map-number { pointer-events: none; }
+.japan-map-days, .japan-map-explore { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+.japan-map-explore { margin-bottom: var(--space-3); }
+.japan-map-days label, .japan-map-explore label { font-size: 13px; font-weight: 500; }
+.japan-map-days input { width: 100%; min-width: 0; min-height: 44px; margin: 0; accent-color: var(--travel-accent); }
+.japan-map-explore select { width: 100%; min-width: 0; min-height: 44px; padding: var(--space-2); border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--surface-input); font: inherit; font-size: 14px; }
+.japan-map-preview { margin-top: var(--space-4); padding: var(--space-4); border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); overflow-wrap: anywhere; }
+.japan-map-preview > strong { font-size: 15px; font-weight: 600; }
+.japan-map-preview p { margin: var(--space-2) 0; font-size: 13px; line-height: 1.6; }
+.japan-map-preview dl { display: grid; gap: var(--space-2); margin: var(--space-3) 0; }
+.japan-map-preview dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); font-size: 13px; }
+.japan-map-preview dt { color: var(--muted); }
+.japan-map-preview dd { margin: 0; font-variant-numeric: tabular-nums; }
+.japan-map-preview button { width: 100%; margin-top: var(--space-2); }
+.japan-map-side > h3 { font-size: 15px; margin: var(--space-4) 0 var(--space-2); }
+.japan-map-journey-picker { margin-top: var(--space-3); font-size: 13px; }
+.japan-map-journey-picker > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--travel-accent); }
+.japan-map-journey-picker > summary::before { content: '+ '; margin-right: var(--space-2); }
+.japan-map-journey-picker[open] > summary::before { content: '− '; }
+.japan-map-journey-picker > div { display: grid; gap: var(--space-2); }
+.japan-map-journey-picker button { text-align: left; overflow-wrap: anywhere; }
+.japan-map-journey-picker button[aria-pressed='true'] { border-color: var(--travel-accent); }
+.japan-itinerary-workspace .japan-journey-connection[data-selected='true'] > details > summary { border-radius: 10px; background: var(--surface-soft); box-shadow: inset 2px 0 var(--travel-accent); padding-inline: var(--space-2); }
+.japan-expanded-map { box-sizing: border-box; position: fixed; inset: 0; width: min(1320px, calc(100vw - 48px)); max-width: 100vw; max-height: calc(100dvh - 48px); margin: auto; padding: var(--space-5); border: 1px solid var(--line); border-radius: 18px; color: var(--ink); background: var(--paper); overflow-y: auto; scrollbar-width: thin; }
+.japan-expanded-map:not([open]) { display: none; }
+.japan-expanded-map::backdrop { background: rgb(0 0 0 / .6); }
+.japan-expanded-map-header { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; margin-bottom: var(--space-3); background: var(--paper); }
+.japan-expanded-map-header strong { font-size: 14px; font-weight: 600; }
+.japan-expanded-map-header button { flex: 0 0 auto; }
+.japan-map-workspace.is-expanded { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 280px); align-items: start; gap: var(--space-5); }
+.is-expanded .japan-map-stops { display: grid; grid-template-columns: minmax(0, 1fr); }
+.is-expanded .japan-map-preview { margin-top: 0; }
+@media (max-width: 767px) {
+  .japan-expanded-map { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: var(--space-4); padding-bottom: max(var(--space-4), env(safe-area-inset-bottom)); border: 0; border-radius: 0; }
+  .japan-map-workspace.is-expanded { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .is-expanded .japan-map-side { border-top: 1px solid var(--line); padding-top: var(--space-4); }
+  .is-expanded .japan-map-stops { display: flex; }
+}
+.japan-transport-list { list-style: none; padding: 0; margin: 0; }
+.japan-transport-list > li { padding: var(--space-4) 0; border-top: 1px solid var(--line); }
+.japan-transport-list > li:first-child { border-top: 0; padding-top: 0; }
+.japan-transport-list .japan-leg-route { color: var(--ink); font-size: 14px; font-weight: 700; margin: 0 0 var(--space-2); }
+.japan-leg-route > span { color: var(--travel-accent); }
+.japan-transport-list > li > strong { color: var(--travel-accent); font-size: 12px; }
+.japan-transport-list p, .japan-transport-list ul, .japan-transport-details p { color: var(--muted); font-size: 12px; line-height: 1.6; margin: var(--space-2) 0; overflow-wrap: anywhere; }
+.japan-transport-list ul { padding-left: var(--space-4); list-style: disc; }
+.japan-transport-list > li > a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; color: var(--travel-accent); font-size: 12px; text-underline-offset: 3px; }
+.japan-transport-details { margin-top: var(--space-2); border-top: 1px solid var(--line); }
+.japan-transport-details a { color: var(--travel-accent); text-underline-offset: 3px; }
+.travel-page :is(.japan-button, .japan-stop-actions button, .japan-map-toolbar button, .japan-map-stops button):hover:not(:disabled) { border-color: var(--travel-accent); }
+@container travel-dashboard (max-width: 930px) {
+  .travel-airport-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container travel-dashboard (max-width: 820px) {
+  .japan-planner-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@container travel-dashboard (max-width: 500px) {
+  .travel-page :is(.travel-airport-card, .japan-stops-card, .japan-map-card, .japan-transport-card) { padding: var(--space-4); }
+  .travel-airport-grid { grid-template-columns: minmax(0, 1fr); }
+  .travel-page .travel-tab-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .travel-page .travel-tab-btn { min-height: 52px; line-height: 1.4; }
+  .travel-page .travel-tab-icon { display: none; }
+  .japan-stop { padding: var(--space-3); }
+  .japan-stop-fields { grid-template-columns: 80px minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .travel-page .progress-seg { transition: none; }
+}
+@container travel-dashboard (max-width: 820px) {
+  .travel-planner-layout { grid-template-columns: minmax(0, 1fr); }
+  .travel-cost-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+  .travel-secondary-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
+  .travel-dashboard-header { grid-template-columns: minmax(0, 1fr) auto; gap: 16px; }
+  .travel-header-actions { grid-column: 2; grid-row: 1; }
+  .travel-primary-budget { grid-column: 1 / -1; text-align: left; padding-top: 16px; border-top: 1px solid var(--line); }
+  .travel-primary-budget > strong { font-size: 32px; }
+}
+@container travel-dashboard (max-width: 500px) {
+  .travel-page .travel-budget-card, .travel-page .travel-budget-overview, .travel-page .travel-tradeoff-card { padding: 16px; }
+  .travel-heading h1 { font-size: 26px; }
+  .travel-heading .eyebrow { font-size: 10px; }
+  .travel-page .travel-tab-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .travel-page .travel-tab-btn { padding: 8px; justify-content: center; font-size: 12px; gap: 6px; }
+  .trip-manager { padding: 12px; grid-template-columns: minmax(0, 1fr) 44px; }
+  .trip-manager > label { grid-column: 1 / -1; }
+  .trip-manager .trip-new-button { grid-column: 1; grid-row: 2; }
+  .trip-actions { grid-column: 2; grid-row: 2; }
+  .trip-updated { grid-row: 3; }
+  .travel-cost-legend { gap: 0 12px; }
+  .travel-cost-legend > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .travel-cost-legend dd { text-align: left; }
+  .travel-cost-legend dd small { display: block; }
+  .travel-secondary-metrics { grid-template-columns: minmax(0, 1fr); }
+  .travel-secondary-metrics > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .travel-secondary-metrics dd { text-align: left; }
+  .travel-currency-grid, .travel-field-pair { grid-template-columns: minmax(0, 1fr); }
+  .travel-insights-grid { grid-template-columns: minmax(0, 1fr); }
+  .travel-header-actions .quick-actions-trigger { width: 44px; padding: 8px; }
+  .travel-header-actions .quick-actions-trigger strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .travel-duration-row { gap: 8px; }
+  .travel-duration-row .input-control input { padding-left: 6px; padding-right: 6px; }
+}
+
+/* Budget-only refinements: do not alter the itinerary or transport workspaces. */
+.travel-page .travel-primary-budget { container-type: inline-size; }
+.travel-page .travel-primary-budget > strong { white-space: nowrap; overflow-wrap: normal; }
+.travel-budget-page .budget-flight-route { padding: var(--space-4) var(--space-5); }
+.travel-budget-page .budget-flight-summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.travel-budget-page .budget-flight-summary > p { margin: 0; min-width: 0; font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
+.travel-budget-page .budget-flight-summary > button { min-height: 44px; flex: 0 0 auto; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
+.travel-budget-page .budget-flight-route .travel-itinerary-note { margin-top: var(--space-1); }
+.travel-budget-page .budget-flight-route .travel-airport-grid { margin-top: var(--space-4); }
+.travel-budget-page .budget-airport-picker { min-width: 0; }
+.travel-page .budget-currency-equivalent { display: block; color: var(--muted); font-size: 11px; font-weight: 400; line-height: 1.5; white-space: normal; }
+.travel-budget-page .travel-budget-overview > .budget-currency-equivalent { text-align: center; margin: calc(-1 * var(--space-1)) 0 var(--space-4); }
+.travel-budget-page .budget-section-unit { color: var(--muted); font-size: 11px; margin: 0 0 var(--space-3); }
+.travel-budget-page .travel-fieldset > .travel-money-field { margin-bottom: var(--space-4); }
+.travel-budget-page .travel-field-pair { align-items: start; }
+.travel-budget-page .travel-field-pair > .travel-money-field { grid-template-rows: none; grid-row: auto; }
+.travel-budget-page .travel-money-field .input-hint:empty { display: none; }
+.travel-budget-page .budget-computed-subtotal { display: grid; min-width: 0; gap: var(--space-2); }
+.travel-budget-page .budget-computed-subtotal > output { display: flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.travel-budget-page .travel-duration-row .input-suffix { font-size: 11px; padding: 0 var(--space-2) 0 0; }
+.travel-budget-page .travel-duration-row input { padding-inline: var(--space-2); }
+.travel-budget-page .travel-cost-legend { display: block; }
+.travel-budget-page .travel-cost-legend > div { gap: var(--space-2); padding: var(--space-2) 0; }
+.travel-budget-page .travel-cost-legend > .budget-category-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; }
+.travel-budget-page .budget-category-row dt { flex: 1 1 110px; }
+.travel-budget-page .budget-category-row dd { display: flex; align-items: baseline; gap: var(--space-2); white-space: nowrap; }
+.travel-budget-page .budget-category-row dd > small { display: inline; margin: 0; min-width: 38px; font-size: 12px; color: var(--ink); }
+.travel-budget-page .travel-cost-legend > :is(.budget-subtotal-row, .budget-total-row) { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline; }
+.travel-budget-page .budget-total-row :is(dt, dd) { color: var(--ink); font-size: 15px; font-weight: 750; }
+.travel-budget-page .travel-cost-legend > .budget-total-row { border-bottom: 0; padding-top: var(--space-3); }
+.travel-budget-page .travel-cost-legend :is(.budget-subtotal-row, .budget-total-row) dd { white-space: nowrap; }
+.travel-budget-page .travel-secondary-metrics { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.travel-budget-page .travel-secondary-metrics > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3); }
+.travel-budget-page .travel-secondary-metrics dd { font-size: 14px; white-space: nowrap; }
+.travel-budget-page .travel-cost-pie { width: min(224px, 100%); }
+.travel-budget-page .budget-shared-months { width: min(260px, 100%); margin-bottom: var(--space-5); }
+.travel-budget-page .travel-insights-grid { align-items: stretch; grid-auto-rows: 1fr; }
+.travel-budget-page .travel-insight { display: grid; grid-template-rows: minmax(56px, auto) minmax(32px, auto) minmax(40px, auto) minmax(40px, 1fr); gap: var(--space-3); }
+.travel-budget-page .travel-insight > :is(h3, p) { margin: 0; }
+.travel-budget-page .travel-insight h3 { align-items: flex-start; line-height: 1.5; }
+.travel-budget-page .travel-insight h3 svg { width: 18px; height: 18px; flex: 0 0 auto; color: var(--travel-accent); }
+.travel-budget-page .travel-insight-value { font-size: 22px; overflow-wrap: normal; }
+.travel-budget-page .budget-insight-basis { border-top: 1px solid var(--line); padding-top: var(--space-2); }
+.travel-budget-page .budget-shared-assumptions { border-top: 1px solid var(--line); margin-top: var(--space-5); }
+.travel-budget-page .budget-shared-assumptions summary { cursor: pointer; min-height: 44px; padding: var(--space-3) 0; font-size: 12px; }
+.travel-budget-page .budget-shared-assumptions :is(p, dd) { color: var(--muted); font-size: 12px; line-height: 1.6; }
+.travel-budget-page .budget-shared-assumptions dl { display: grid; gap: var(--space-4); margin: var(--space-3) 0 0; }
+.travel-budget-page .budget-shared-assumptions dt { font-size: 13px; font-weight: 650; margin-bottom: var(--space-1); }
+.travel-budget-page .budget-shared-assumptions dd { margin: 0; }
+.travel-budget-page .budget-shared-assumptions code { overflow-wrap: anywhere; }
+.budget-mini-total { display: none; }
+@container travel-dashboard (max-width: 500px) {
+  .travel-budget-page .budget-computed-subtotal { padding-bottom: var(--space-3); }
+  .travel-budget-page .travel-duration-row { gap: var(--space-2); }
+  .travel-budget-page .travel-duration-row .input-control { flex-wrap: wrap; justify-content: flex-end; }
+  .travel-budget-page .travel-duration-row input { flex: 1 1 38px; width: 38px; }
+  .travel-budget-page .budget-flight-summary { align-items: flex-start; }
+}
+@media (max-width: 640px) {
+  .travel-budget-page .budget-mini-total { position: sticky; top: var(--budget-sticky-top, 62px); z-index: 19; display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-3); padding: var(--space-3); border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: 0 4px 12px var(--card-shadow); }
+  .travel-budget-page .budget-mini-total > span { font-size: 12px; color: var(--muted); }
+  .travel-budget-page .budget-mini-total > strong { color: var(--travel-accent); font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .travel-budget-page .budget-mini-total > small { flex-basis: 100%; text-align: right; }
+  .travel-budget-page :is(input, select, button, summary) { scroll-margin-top: calc(var(--budget-sticky-top, 62px) + var(--budget-mini-height, 64px) + 16px); scroll-margin-bottom: 90px; }
+}
+.travel-budget-page .travel-insight { container-type: inline-size; }
+.travel-budget-page .travel-insight-value { white-space: nowrap; }
+.travel-budget-page .travel-field-pair > :is(.travel-money-field, .budget-computed-subtotal) { grid-template-rows: subgrid; grid-row: span 3; }
+.travel-budget-page .budget-computed-subtotal { container-type: inline-size; }
+
+/* Japan itinerary only: saved trip budget controls and layout stay untouched. */
+.japan-itinerary-workspace .japan-nights-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: 1px solid var(--line); }
+.japan-itinerary-workspace .japan-nights-status > p { margin: 0; font-size: 13px; color: var(--muted); }
+.japan-itinerary-workspace .japan-button:disabled { opacity: .5; cursor: not-allowed; }
+.japan-itinerary-workspace .japan-add-toolbar { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-4); min-width: 0; }
+.japan-itinerary-workspace .japan-add-toolbar > button { flex: 0 0 auto; }
+.japan-itinerary-workspace .japan-quick-add { min-width: 0; display: flex; flex: 1 1 auto; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; padding: var(--space-1) 0; }
+.japan-itinerary-workspace .japan-quick-add > button { flex: 0 0 auto; white-space: nowrap; }
+.japan-itinerary-workspace .japan-city-search { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.japan-itinerary-workspace .japan-stop-menu { position: relative; }
+.japan-itinerary-workspace .japan-stop-menu > summary { display: grid; place-items: center; list-style: none; width: 44px; min-height: 44px; padding: var(--space-2); border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); color: var(--ink); cursor: pointer; font-size: 18px; }
+.japan-itinerary-workspace .japan-stop-menu > summary::-webkit-details-marker { display: none; }
+.japan-itinerary-workspace .japan-stop-popover { position: absolute; right: 0; top: calc(100% + 8px); z-index: 25; min-width: 160px; padding: var(--space-2); border: 1px solid var(--line); border-radius: 10px; background: var(--paper); box-shadow: 0 8px 24px var(--card-shadow); }
+.japan-itinerary-workspace .japan-stop-popover > button { width: 100%; font-size: 13px; text-align: left; color: var(--coral-deep); }
+.japan-itinerary-workspace .japan-destination-notice { grid-column: 1 / -1; border: 1px solid var(--line); border-left: 3px solid var(--travel-accent); border-radius: 12px; padding: var(--space-4); background: var(--surface-soft); }
+.japan-itinerary-workspace .japan-destination-notice > strong { font-size: 14px; }
+.japan-itinerary-workspace .japan-destination-notice > p { color: var(--muted); font-size: 13px; margin: var(--space-2) 0 0; overflow-wrap: anywhere; }
+.japan-itinerary-workspace .japan-map-key:empty { display: none; }
+.japan-itinerary-workspace .japan-map-leader { stroke: var(--muted); opacity: .65; }
+.japan-itinerary-workspace .japan-map-label-box { fill: var(--paper); fill-opacity: .94; }
+.japan-itinerary-workspace .japan-map-place-label { fill: var(--ink); font-weight: 650; }
+.japan-itinerary-workspace .japan-map-place-label tspan { fill: var(--muted); font-weight: 400; }
+.japan-itinerary-workspace .japan-map-stops button { overflow-wrap: anywhere; }
+.japan-itinerary-workspace .japan-transport-list .japan-journey-steps { display: grid; gap: var(--space-3); margin: var(--space-3) 0 0; padding-left: var(--space-5); list-style: decimal; }
+.japan-itinerary-workspace .japan-journey-steps p { color: var(--ink); margin: 0 0 var(--space-1); font-size: 12px; }
+.japan-itinerary-workspace .japan-journey-steps small { display: block; color: var(--muted); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.japan-itinerary-toast .undo-notice { position: fixed; z-index: 47; max-width: calc(100vw - 32px); bottom: calc(84px + env(safe-area-inset-bottom)); }
+@container travel-dashboard (max-width: 500px) {
+  .japan-itinerary-workspace .japan-stop { grid-template-columns: minmax(0, 1fr); }
+  .japan-itinerary-workspace .japan-stop-actions { grid-column: 1; }
+  .japan-itinerary-workspace .japan-map-stops button { max-width: 100%; }
+}
+
+/* Secondary currency is presentation only; both tabs use this same header. */
+.travel-page .budget-rate-provenance { display: grid; gap: var(--space-1); margin-top: var(--space-1); }
+.travel-page .budget-rate-provenance > small { font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+.travel-page .budget-rate-provenance .budget-rate-warning { color: var(--travel-food); }
+.travel-budget-page .budget-main-currency { min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 650; }
+.travel-budget-page .budget-display-rate-control { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 var(--space-4); }
+.travel-budget-page .budget-display-rate-control small { color: var(--muted); font-size: 12px; }
+.travel-budget-page .travel-budget-overview { position: sticky; top: 16px; }
+.japan-itinerary-workspace .japan-plan-column { display: grid; gap: var(--space-5); min-width: 0; }
+.japan-itinerary-workspace .japan-route-column { position: sticky; top: 16px; }
+.japan-itinerary-workspace .japan-quick-add-wrap { position: relative; min-width: 0; flex: 1 1 auto; }
+.japan-itinerary-workspace .japan-quick-add::-webkit-scrollbar { display: none; }
+.japan-itinerary-workspace .japan-quick-add-wrap::before, .japan-itinerary-workspace .japan-quick-add-wrap::after { position: absolute; top: 0; bottom: 0; width: 20px; pointer-events: none; z-index: 1; }
+.japan-itinerary-workspace .japan-quick-add-wrap.fade-start::before { content: ''; left: 0; background: linear-gradient(to right, var(--paper), transparent); }
+.japan-itinerary-workspace .japan-quick-add-wrap.fade-end::after { content: ''; right: 0; background: linear-gradient(to left, var(--paper), transparent); }
+.japan-itinerary-workspace .japan-route-map { cursor: grab; touch-action: none; user-select: none; }
+.japan-itinerary-workspace .japan-route-map.is-dragging { cursor: grabbing; }
+.japan-itinerary-workspace .japan-route-map:focus-visible { outline: 2px solid var(--travel-accent); outline-offset: 3px; }
+@container travel-dashboard (max-width: 820px) {
+  .travel-budget-page .travel-budget-overview, .japan-itinerary-workspace .japan-route-column { position: static; }
+}
+
+/* Trip budget: compact task groups and an optional spending target. */
+.travel-budget-page .budget-section { border-top: 1px solid var(--line); }
+.travel-budget-page .budget-section > summary { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto 16px; align-items: center; gap: var(--space-3); min-height: 64px; padding: var(--space-3) 0; list-style: none; cursor: pointer; color: var(--ink); }
+.travel-budget-page .budget-section > summary::-webkit-details-marker { display: none; }
+.travel-budget-page .budget-section > summary > svg { width: 18px; height: 18px; color: var(--travel-accent); }
+.travel-budget-page .budget-section > summary > span { font-size: 13px; font-weight: 650; }
+.travel-budget-page .budget-section > summary > small { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.travel-budget-page .budget-section > summary > .budget-section-chevron { grid-column: 4; width: 16px; height: 16px; color: var(--muted); }
+.travel-budget-page .budget-section[open] > summary > .budget-section-chevron { transform: rotate(90deg); }
+.travel-budget-page .budget-section > summary:focus-visible { outline: 2px solid var(--travel-accent); outline-offset: 2px; border-radius: 8px; }
+.travel-budget-page .budget-section-content { padding: var(--space-1) 0 var(--space-5); }
+.travel-budget-page .budget-section .travel-fieldset { border: 0; margin: 0; padding: 0; }
+.travel-budget-page .budget-section .travel-fieldset > legend { position: absolute; width: 1px; height: 1px; padding: 0; clip-path: inset(50%); white-space: nowrap; }
+.travel-budget-page .budget-target-panel { border-bottom: 1px solid var(--line); padding-bottom: var(--space-4); margin-bottom: var(--space-4); }
+.travel-budget-page .budget-target-toggle { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; font-size: 13px; cursor: pointer; margin-bottom: var(--space-2); }
+.travel-budget-page .budget-target-toggle input { width: 18px; height: 18px; flex: 0 0 auto; accent-color: var(--travel-accent); }
+.travel-budget-page .budget-target-result { margin: var(--space-3) 0 0; }
+.travel-budget-page .budget-target-result > div { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: baseline; justify-content: space-between; }
+.travel-budget-page .budget-target-result dt { font-size: 13px; color: var(--muted); }
+.travel-budget-page .budget-target-result dd { margin: 0; font-size: 18px; font-weight: 750; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--travel-accent); }
+.travel-budget-page .budget-target-result.is-over-target dd { color: var(--travel-food); }
+.travel-budget-page .budget-largest-heading { margin: 0; font-size: 12px; font-weight: 650; color: var(--muted); text-align: center; }
+.travel-budget-page .travel-secondary-metrics .budget-per-person { padding-bottom: var(--space-3); border-bottom: 1px solid var(--line); }
+.travel-budget-page .budget-per-person dt { color: var(--ink); }
+.travel-budget-page .travel-secondary-metrics .budget-per-person dd { font-size: 18px; color: var(--travel-accent); }
+@container travel-dashboard (max-width: 500px) {
+  .travel-budget-page .budget-section > summary { grid-template-columns: 18px minmax(0, 1fr) 16px; gap: var(--space-2); }
+  .travel-budget-page .budget-section > summary > small { grid-column: 2; grid-row: 2; white-space: normal; overflow-wrap: anywhere; }
+  .travel-budget-page .budget-section > summary > .budget-section-chevron { grid-column: 3; grid-row: 1; }
+}
+
+/* Travel readability and shared at-a-glance trip overview. */
+.travel-page { --travel-secondary-ink: color-mix(in srgb, var(--ink) 78%, var(--muted)); }
+.travel-page :is(.input-hint, .travel-itinerary-note, .japan-planner-intro, .japan-status, .budget-section-unit) { font-size: 12px; color: var(--travel-secondary-ink); line-height: 1.6; }
+.travel-page .input-prefix, .travel-page .travel-duration-row .input-suffix { font-size: 12px; color: var(--travel-secondary-ink); }
+.travel-page :is(input, select) { font-size: 15px; }
+.travel-page .travel-duration-row input { font-size: 16px; }
+.travel-page .budget-currency-equivalent, .travel-page .budget-rate-provenance > small { font-size: 12px; color: var(--travel-secondary-ink); }
+.travel-page .budget-rate-provenance .budget-rate-warning { color: var(--travel-food); }
+.travel-page .travel-dashboard-header { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-4); }
+.travel-page .travel-trip-metrics { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
+.travel-page .travel-header-metric { container-type: inline-size; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: var(--space-4); background: var(--surface-soft); display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); text-align: left; }
+.travel-page .travel-header-metric > span { color: var(--travel-secondary-ink); font-size: 12px; font-weight: 500; }
+.travel-page .travel-header-metric > strong { font-size: 20px; color: var(--ink); overflow-wrap: anywhere; line-height: 1.4; }
+.travel-page .travel-primary-budget > strong { color: var(--travel-accent); }
+.travel-page .travel-header-metric > small { color: var(--travel-secondary-ink); font-size: 12px; }
+.travel-page .travel-header-actions { grid-column: 2; grid-row: 1; }
+.travel-page .travel-header-actions:empty { display: none; }
+.travel-page .travel-journey-preview { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); border: 1px solid var(--line); border-radius: 12px; padding: var(--space-4); margin-bottom: var(--space-4); background: var(--surface-soft); }
+.travel-page .travel-journey-preview > div { min-width: 0; flex: 1 1 200px; }
+.travel-page .travel-journey-preview span, .travel-page .travel-journey-preview small { color: var(--travel-secondary-ink); font-size: 12px; }
+.travel-page .travel-journey-preview p { margin: var(--space-1) 0 0; font-size: 14px; overflow-wrap: anywhere; }
+.travel-page .travel-journey-preview small { display: block; margin-top: var(--space-1); }
+.travel-page .travel-journey-preview button { min-height: 44px; padding: var(--space-2) var(--space-3); background: var(--surface); color: var(--travel-accent); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.travel-budget-page .budget-summary-current { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); container-type: inline-size; }
+.travel-budget-page .budget-summary-current > span { font-size: 12px; color: var(--travel-secondary-ink); }
+.travel-budget-page .budget-summary-current > strong { color: var(--travel-accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.japan-itinerary-workspace .japan-stop-content { grid-column: 1 / -1; min-width: 0; }
+.japan-itinerary-workspace .japan-stop-facts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: var(--space-3); margin: 0 0 var(--space-3); }
+.japan-itinerary-workspace .japan-stop-facts dt { color: var(--travel-secondary-ink); font-size: 12px; line-height: 1.5; }
+.japan-itinerary-workspace .japan-stop-facts dd { margin: var(--space-1) 0 0; color: var(--ink); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.japan-itinerary-workspace :is(.japan-stop-arrival, .japan-stop-days, .japan-stop-highlights, .japan-stop-plans) { color: var(--travel-secondary-ink); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.japan-itinerary-workspace .japan-stop-plans { white-space: pre-wrap; }
+.japan-itinerary-workspace .japan-stop-arrival > strong, .japan-itinerary-workspace .japan-stop-highlights > strong { color: var(--ink); font-weight: 500; }
+.japan-itinerary-workspace .japan-stop-editor { margin-top: var(--space-4); }
+.japan-itinerary-workspace .japan-stop-editor > summary { display: flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); font-size: 13px; cursor: pointer; list-style: none; }
+.japan-itinerary-workspace .japan-stop-editor > summary::-webkit-details-marker { display: none; }
+.japan-itinerary-workspace .japan-stop-editor[open] > summary { margin-bottom: var(--space-3); color: var(--travel-accent); }
+.japan-itinerary-workspace .japan-stop-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.japan-itinerary-workspace .japan-stop-fields > :nth-child(2) { grid-column: 1 / -1; }
+.japan-itinerary-workspace .japan-stay-override { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; grid-column: 1 / -1; color: var(--ink); font-size: 13px; }
+.japan-itinerary-workspace .japan-stay-override input { flex: 0 0 auto; width: 18px; height: 18px; accent-color: var(--travel-accent); }
+.japan-itinerary-workspace .japan-transport-list .japan-city-timeline { list-style: none; padding-left: var(--space-3); gap: 0; }
+.japan-itinerary-workspace .japan-city-timeline > li { position: relative; border-left: 1px solid var(--line); padding: 0 0 var(--space-4) var(--space-4); }
+.japan-itinerary-workspace .japan-city-timeline > li:last-child { border-left-color: transparent; padding-bottom: 0; }
+.japan-itinerary-workspace .japan-city-timeline > li::before { content: ''; position: absolute; top: 4px; left: -5px; width: 9px; height: 9px; border-radius: 50%; background: var(--travel-accent); }
+.japan-itinerary-workspace .japan-city-timeline p { color: var(--ink); font-size: 14px; font-weight: 650; }
+.japan-itinerary-workspace .japan-city-timeline small, .japan-itinerary-workspace .japan-timeline-service { display: block; margin-top: var(--space-1); font-size: 12px; color: var(--travel-secondary-ink); line-height: 1.6; overflow-wrap: anywhere; }
+.japan-itinerary-workspace .japan-timeline-service { color: var(--travel-accent); }
+.japan-itinerary-workspace .japan-journey-estimate dl { display: grid; gap: var(--space-2); margin: var(--space-4) 0 0; }
+.japan-itinerary-workspace .japan-journey-estimate dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); font-size: 12px; }
+.japan-itinerary-workspace .japan-journey-estimate dt { color: var(--travel-secondary-ink); }
+.japan-itinerary-workspace .japan-journey-estimate dd { margin: 0; text-align: right; color: var(--ink); overflow-wrap: anywhere; }
+.japan-itinerary-workspace .japan-journey-estimate summary { color: var(--travel-accent); min-height: 44px; align-content: center; font-size: 13px; cursor: pointer; }
+.japan-itinerary-workspace .japan-journey-estimate-inputs { display: grid; gap: var(--space-3); }
+.travel-page :is(button, summary, input, select, textarea):focus-visible { outline: 2px solid var(--travel-accent); outline-offset: 3px; }
+@container travel-dashboard (max-width: 930px) {
+  .travel-page .travel-trip-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container travel-dashboard (max-width: 500px) {
+  .travel-page .travel-trip-metrics { grid-template-columns: minmax(0, 1fr); }
+  .travel-page .travel-header-metric { padding: var(--space-3); }
+  .travel-page .travel-header-metric > strong { font-size: 20px; }
+  .japan-itinerary-workspace .japan-stop-fields, .japan-itinerary-workspace .japan-stop-facts { grid-template-columns: minmax(0, 1fr); }
+}
+
+.travel-page .travel-rate-control { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.travel-page .travel-rate-control button { min-height: 44px; padding: var(--space-2); border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--travel-accent); font-size: 12px; cursor: pointer; }
+.travel-page .travel-rate-control button:disabled { opacity: .6; cursor: wait; }
+.travel-page .travel-rate-control small { font-size: 12px; color: var(--travel-secondary-ink); overflow-wrap: anywhere; }
+.japan-itinerary-workspace .japan-stop-facts > div { container-type: inline-size; min-width: 0; }
+
+.travel-page .travel-header-metric { grid-column: auto; }
+.travel-page :is(.japan-map-key, .japan-map-attribution, .japan-stop-heading p, .japan-city-results small) { font-size: 12px; color: var(--travel-secondary-ink); }
+.japan-itinerary-workspace .japan-journey-estimate { container-type: inline-size; min-width: 0; }
+
+.travel-page .budget-main-currency { font-size: 15px; }
+.travel-page .travel-entry-mode small { font-size: 12px; color: var(--travel-secondary-ink); }
+.japan-itinerary-workspace .japan-stop-fields textarea { font-size: 15px; }
+
+.travel-page .travel-header-exchange { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.travel-page .travel-header-exchange:empty { display: none; }
+.travel-page .travel-header-exchange .budget-rate-provenance { margin: 0; }
+.travel-page .travel-header-exchange > .budget-currency-equivalent { font-size: 14px; }
+
+/* Travel hierarchy: destination metrics, state badges and compact journey cards. */
+.travel-page { font-size: 14px; font-weight: 400; }
+.travel-page .travel-heading h1 { font-size: clamp(28px, 2.8vw, 32px); font-weight: 600; }
+.travel-page .card-header h2, .travel-page .japan-progress-heading h2 { font-size: 20px; font-weight: 600; }
+.travel-page .input-label, .travel-page .budget-section > summary > span { font-weight: 500; }
+.travel-page :is(.input-hint, .travel-itinerary-note, .japan-stop-heading p) { font-weight: 400; }
+.travel-page .info-tooltip { margin: 0; flex: 0 0 auto; }
+.travel-page .info-tooltip > button { min-width: 44px; min-height: 44px; padding: 8px; font-size: 16px; color: var(--muted); border-radius: 50%; cursor: help; }
+.travel-page .info-tooltip > button:hover { color: var(--travel-accent); background: var(--surface-soft); }
+.travel-page .input-label-row { align-items: center; }
+.travel-page .travel-status { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 6px 9px; font-size: 12px; font-weight: 400; line-height: 1.4; color: var(--travel-accent); background: color-mix(in srgb, var(--travel-accent) 9%, var(--surface)); min-width: 0; overflow-wrap: anywhere; }
+.travel-page .travel-status > svg { width: 15px; height: 15px; flex: 0 0 auto; }
+.travel-page .travel-status.is-pending { color: var(--travel-food); background: color-mix(in srgb, var(--travel-food) 9%, var(--surface)); }
+.travel-page .japan-planner-meta { display: flex; align-items: center; gap: var(--space-2); }
+.japan-itinerary-workspace .japan-stop { border-left: 2px solid var(--travel-accent); }
+.japan-itinerary-workspace .japan-stop h3 { font-size: 16px; font-weight: 600; }
+.japan-itinerary-workspace .japan-stop h3 small { display: inline; font-size: 14px; font-weight: 400; color: var(--muted); }
+.japan-itinerary-workspace .japan-stop-heading p { font-size: 12px; color: var(--muted); }
+.japan-itinerary-workspace .japan-stop-facts { grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); gap: var(--space-3); }
+.japan-itinerary-workspace .japan-stop-facts > div { background: var(--surface); padding: var(--space-3); border-radius: 10px; }
+.japan-itinerary-workspace .japan-stop-facts dt { display: flex; align-items: center; justify-content: space-between; min-height: 44px; color: var(--muted); font-size: 12px; font-weight: 500; }
+.japan-itinerary-workspace .japan-stop-facts dd { font-size: 26px; font-weight: 700; color: var(--ink); margin-top: 0; }
+.japan-itinerary-workspace .japan-stop-statuses { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0; }
+.japan-itinerary-workspace .japan-stop-statuses :is(.japan-stop-days, .japan-stop-arrival) { color: inherit; font-size: inherit; line-height: inherit; }
+.japan-itinerary-workspace :is(.japan-stop-highlights, .japan-stop-plans) { font-size: 14px; font-weight: 400; line-height: 1.6; color: var(--muted); margin: var(--space-2) 0; }
+.japan-itinerary-workspace .japan-stop-highlights { color: var(--ink); }
+.japan-itinerary-workspace .japan-stop-editor { margin-top: var(--space-3); }
+.japan-itinerary-workspace .japan-stop-editor > summary { font-weight: 500; }
+.japan-itinerary-workspace .japan-transport-list > li { border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); padding: var(--space-4); margin-bottom: var(--space-3); }
+.japan-itinerary-workspace .japan-transport-list > li:first-child { border: 1px solid var(--line); padding-top: var(--space-4); }
+.japan-itinerary-workspace .japan-journey-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); font-size: 13px; color: var(--muted); }
+.japan-itinerary-workspace .japan-transport-list .japan-leg-route { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); align-items: start; gap: var(--space-2); margin: 0; }
+.japan-itinerary-workspace .japan-leg-route .japan-journey-endpoint { display: grid; gap: var(--space-1); color: var(--ink); min-width: 0; }
+.japan-itinerary-workspace .japan-journey-endpoint > strong { font-size: 17px; font-weight: 600; overflow-wrap: anywhere; line-height: 1.5; }
+.japan-itinerary-workspace .japan-journey-endpoint > small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.japan-itinerary-workspace .japan-journey-arrow { color: var(--travel-accent); font-size: 22px; }
+.japan-itinerary-workspace .japan-transport-list .japan-journey-mode { color: var(--travel-accent); margin: var(--space-3) 0 0; font-size: 13px; font-weight: 400; }
+.japan-itinerary-workspace .japan-connection-details { margin-top: var(--space-2); }
+.japan-itinerary-workspace .japan-connection-details > summary { min-height: 44px; align-content: center; font-size: 12px; font-weight: 400; color: var(--muted); cursor: pointer; }
+.japan-itinerary-workspace .japan-journey-estimate .japan-journey-comparison { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
+.japan-itinerary-workspace .japan-journey-comparison > div { display: grid; grid-template-rows: minmax(36px, auto) auto; container-type: inline-size; gap: var(--space-2); min-width: 0; padding: var(--space-2); border-radius: 8px; background: var(--surface); }
+.japan-itinerary-workspace .japan-journey-comparison dt { font-size: 12px; font-weight: 500; }
+.japan-itinerary-workspace .japan-journey-comparison dd { font-size: 14px; font-weight: 400; text-align: left; line-height: 1.5; }
+.japan-itinerary-workspace .japan-estimate-source { display: inline-block; font-size: 12px; color: var(--muted); margin: var(--space-2) 0; }
+.japan-itinerary-workspace .japan-journey-estimate summary { font-weight: 500; }
+.japan-itinerary-workspace .japan-transport-list .japan-verify-note { font-size: 12px; color: var(--muted); margin: 0; }
+.japan-itinerary-workspace .japan-transport-list > li > a { font-weight: 500; }
+.japan-itinerary-workspace .japan-trip-progress { min-width: 0; padding: var(--space-4); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.japan-itinerary-workspace .japan-progress-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.japan-itinerary-workspace .japan-progress-heading h2 { margin: 0; }
+.japan-itinerary-workspace .japan-progress-nights { color: var(--muted); font-size: 13px; margin: var(--space-2) 0; }
+.japan-itinerary-workspace .japan-progress-nights strong { color: var(--ink); font-size: 22px; font-weight: 700; }
+.travel-page :is(.japan-trip-progress, .budget-target-usage) progress { display: block; width: 100%; height: 7px; border: 0; border-radius: 999px; accent-color: var(--travel-accent); background: var(--line); }
+.travel-page progress::-webkit-progress-bar { background: var(--line); border-radius: 999px; }
+.travel-page progress::-webkit-progress-value { background: var(--travel-accent); border-radius: 999px; }
+.travel-page progress::-moz-progress-bar { background: var(--travel-accent); border-radius: 999px; }
+.japan-itinerary-workspace .japan-progress-warning { color: var(--travel-food); font-size: 12px; margin: var(--space-2) 0; }
+.japan-itinerary-workspace .japan-trip-progress h3 { font-size: 14px; font-weight: 500; margin: var(--space-4) 0 var(--space-2); }
+.japan-itinerary-workspace .japan-route-budget { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0; }
+.japan-itinerary-workspace .japan-route-budget > div { min-width: 0; container-type: inline-size; }
+.japan-itinerary-workspace .japan-route-budget dt { color: var(--muted); font-size: 12px; font-weight: 500; }
+.japan-itinerary-workspace .japan-route-budget dd { margin: var(--space-2) 0 0; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.japan-itinerary-workspace .japan-route-budget .japan-progress-unset { font-size: 14px; font-weight: 400; color: var(--muted); }
+.japan-itinerary-workspace .japan-progress-coverage { font-size: 12px; color: var(--muted); margin: var(--space-3) 0 0; }
+.travel-budget-page .budget-target-usage { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+.travel-budget-page .budget-target-usage > span { font-size: 12px; color: var(--muted); }
+.travel-budget-page .budget-target-result dd { font-size: 24px; font-weight: 700; }
+.travel-budget-page .travel-secondary-metrics .budget-per-person dd { font-size: 14px; color: var(--ink); font-weight: 500; }
+.travel-budget-page .travel-cost-legend dd, .travel-budget-page .travel-secondary-metrics dd { font-weight: 500; }
+.travel-budget-page .travel-pie-heading { font-size: 24px; font-weight: 700; }
+@container travel-dashboard (max-width: 500px) {
+  .japan-itinerary-workspace .japan-stop-facts { grid-template-columns: minmax(0, .65fr) minmax(0, 1.35fr); gap: var(--space-2); }
+  .japan-itinerary-workspace .japan-stop-facts > div { padding: var(--space-2); }
+  .japan-itinerary-workspace .japan-route-budget { grid-template-columns: minmax(0, 1fr); }
+  .japan-itinerary-workspace .japan-transport-list > li { padding: var(--space-3); }
+  .japan-itinerary-workspace .japan-transport-list > li:first-child { padding-top: var(--space-3); }
+}
+
+.japan-itinerary-workspace .japan-journey-estimate .japan-journey-comparison > div { display: grid; grid-template-rows: minmax(36px, auto) auto; align-content: start; }
+.japan-itinerary-workspace .japan-journey-comparison > div:last-child dd { font-size: 12px; }
+
+.travel-budget-page .travel-pie-caption { font-size: 12px; font-weight: 400; }
+
+.japan-itinerary-workspace .japan-journey-estimate .japan-journey-comparison.has-long-value { grid-template-columns: minmax(0, 1fr); }
+.japan-itinerary-workspace .japan-journey-estimate .japan-journey-comparison.has-long-value > div { grid-template-rows: auto auto; }
+
+/* Compact travel summaries: details remain available on demand. */
+.travel-page .travel-title-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); min-width: 0; }
+.travel-page .travel-title-row .travel-heading { flex: 1 1 220px; }
+.travel-page .travel-title-row .trip-manager { flex: 1 1 350px; max-width: 520px; grid-template-columns: minmax(0, 1fr) auto 44px; gap: var(--space-2); margin: 0; padding: 0; border: 0; background: none; }
+.travel-page .travel-title-row .trip-manager > label { grid-column: 1; grid-row: 1; font-weight: 500; }
+.travel-page .travel-title-row .trip-new-button { grid-column: 2; grid-row: 1; font-weight: 500; white-space: nowrap; }
+.travel-page .travel-title-row .trip-actions { grid-column: 3; grid-row: 1; }
+.travel-page .trip-actions-popover .trip-updated { display: block; padding: var(--space-2); font-size: 12px; }
+.travel-page .travel-header-exchange { display: block; margin: 0; }
+.travel-page .travel-header-exchange > summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-height: 44px; width: fit-content; max-width: 100%; color: var(--muted); font-size: 12px; cursor: pointer; list-style: none; }
+.travel-page .travel-header-exchange > summary::-webkit-details-marker { display: none; }
+.travel-page .travel-header-exchange > summary::after { content: '⌄'; }
+.travel-page .travel-header-exchange[open] > summary::after { transform: rotate(180deg); }
+.travel-page .travel-exchange-details-body { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding-bottom: var(--space-2); }
+.travel-page .travel-itinerary-journey { margin: 0 0 var(--space-3); font-size: 13px; color: var(--ink); overflow-wrap: anywhere; line-height: 1.6; }
+.travel-page .travel-itinerary-journey > span { color: var(--muted); margin-right: var(--space-2); }
+.japan-itinerary-workspace .japan-stop { grid-template-columns: minmax(0, 1fr) 44px; gap: var(--space-2); border-left: 2px solid var(--line); }
+.japan-itinerary-workspace .japan-stop[data-selected='true'] { border-left-color: var(--travel-accent); }
+.japan-itinerary-workspace .japan-stop-actions { grid-column: 2; grid-row: 1; }
+.japan-itinerary-workspace .japan-stop-popover > button { width: 100%; min-height: 44px; padding: var(--space-2); font-size: 13px; color: var(--ink); }
+.japan-itinerary-workspace .japan-stop-popover > button:last-child { color: var(--coral-deep); }
+.japan-itinerary-workspace .japan-stop-statuses { gap: var(--space-2); margin-bottom: var(--space-2); }
+.japan-itinerary-workspace .japan-stop-stay-row { display: block; margin: 0; }
+.japan-itinerary-workspace .japan-stop-stay-row > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3); padding: 0; background: none; }
+.japan-itinerary-workspace .japan-stop-stay-row dt { display: flex; align-items: center; gap: var(--space-1); min-height: 44px; }
+.japan-itinerary-workspace .japan-stop-stay-row dd { margin: 0; max-width: 100%; font-weight: 500; }
+.japan-itinerary-workspace .japan-stop-editor { margin-top: var(--space-2); }
+.japan-itinerary-workspace .japan-stop-editor > summary { justify-content: space-between; border: 0; border-top: 1px solid var(--line); border-radius: 0; color: var(--travel-accent); }
+.japan-itinerary-workspace .japan-stop-editor > summary::after { content: '⌄'; color: var(--muted); }
+.japan-itinerary-workspace .japan-stop-editor[open] > summary::after { transform: rotate(180deg); }
+.japan-itinerary-workspace .japan-stop-detail-status { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.japan-itinerary-workspace .japan-journey-empty { border-top: 1px solid var(--line); padding-top: var(--space-3); margin-top: var(--space-2); }
+.japan-itinerary-workspace .japan-journey-empty > strong { display: block; font-size: 14px; font-weight: 500; }
+.japan-itinerary-workspace .japan-journey-empty > p { font-size: 12px; color: var(--muted); line-height: 1.6; margin: var(--space-2) 0; }
+.japan-itinerary-workspace .japan-task-count { margin-left: auto; font-size: 12px; white-space: nowrap; padding: var(--space-1) var(--space-2); background: var(--surface-soft); border-radius: 999px; }
+.japan-itinerary-workspace .japan-trip-progress > progress { margin: var(--space-3) 0; }
+.japan-itinerary-workspace .japan-planning-tasks { list-style: none; padding: 0; margin: 0; }
+.japan-itinerary-workspace .japan-planning-tasks button { width: 100%; display: grid; grid-template-columns: 18px minmax(0, 1fr) 12px; gap: var(--space-2); align-items: center; text-align: left; min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); padding: var(--space-2) 0; font-size: 13px; cursor: pointer; }
+.japan-itinerary-workspace .japan-planning-tasks button:hover { background: var(--surface-soft); }
+.japan-itinerary-workspace .japan-planning-tasks button > span:last-child { color: var(--muted); }
+.japan-itinerary-workspace .japan-task-indicator { display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--muted); border-radius: 50%; color: var(--paper); font-size: 11px; }
+.japan-itinerary-workspace .japan-task-indicator.is-complete { background: var(--travel-accent); border-color: var(--travel-accent); }
+.japan-itinerary-workspace .japan-progress-details { border-top: 1px solid var(--line); margin-top: var(--space-2); }
+.japan-itinerary-workspace .japan-progress-details > summary { min-height: 44px; align-content: center; font-size: 12px; color: var(--muted); cursor: pointer; }
+@container travel-dashboard (max-width: 500px) {
+  .travel-page .travel-title-row .trip-manager { max-width: none; flex-basis: 100%; }
+}
+@container travel-dashboard (max-width: 500px) {
+  .travel-page .travel-trip-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .travel-page .travel-header-metric.has-long-value { grid-column: 1 / -1; }
+}
+
+/* Let each budget card fit its content, with the summary following a long form. */
+.travel-budget-page .travel-planner-layout { align-items: start; }
+.travel-budget-page .travel-budget-card { align-self: start; }
+.travel-budget-page .travel-budget-overview { position: sticky; top: 16px; align-self: start; }
+.travel-budget-page .budget-summary-content { display: flow-root; min-width: 0; }
+.travel-budget-page .budget-display-currencies { align-items: end; }
+.travel-budget-page .budget-main-currency { box-sizing: border-box; min-height: 46px; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: 10px; background: var(--surface-input); font-weight: 500; }
+.travel-budget-page .budget-category-row dd > span { font-size: 14px; font-weight: 500; }
+.travel-budget-page .budget-category-row dd > small { box-sizing: border-box; display: inline-block; min-width: 52px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-soft); font-size: 12px; font-weight: 400; color: var(--travel-secondary-ink); text-align: center; line-height: 1.4; }
+@container travel-dashboard (max-width: 820px) {
+  .travel-budget-page .travel-budget-overview, .travel-budget-page .budget-summary-content { position: static; }
+}
+
+/* Journey browsing is a continuous timeline; forms live in a native side dialog. */
+.japan-itinerary-workspace .japan-journey-timeline { position: relative; display: block; }
+.japan-itinerary-workspace .japan-journey-timeline::before { content: ''; position: absolute; left: 14px; top: 22px; bottom: 28px; border-left: 1px solid var(--line); }
+.japan-itinerary-workspace .japan-journey-timeline > .japan-stop { position: relative; border: 0; border-radius: 0; background: transparent; padding: var(--space-2) 0 var(--space-3); gap: 0 var(--space-2); }
+.japan-itinerary-workspace .japan-journey-timeline .japan-stop-number { position: relative; z-index: 1; box-sizing: border-box; border: 1px solid var(--line); background: var(--paper); color: var(--travel-accent); font-weight: 500; }
+.japan-itinerary-workspace .japan-journey-timeline .japan-stop[data-selected='true'] .japan-stop-number { background: var(--travel-accent); color: var(--paper); border-color: var(--travel-accent); }
+.japan-itinerary-workspace .japan-journey-timeline .japan-stop-content { padding-left: 36px; }
+.japan-itinerary-workspace .japan-stop-summary-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin-top: var(--space-2); }
+.japan-itinerary-workspace .japan-night-count { padding: 2px var(--space-2); border-radius: 999px; background: var(--surface-soft); font-size: 12px; color: var(--ink); font-weight: 500; }
+.japan-itinerary-workspace .japan-stop-summary-line > .travel-status { padding: 0; border: 0; background: none; font-size: 12px; }
+.japan-itinerary-workspace .japan-stop-summary-line .japan-stop-days { font-size: 12px; color: var(--muted); }
+.japan-itinerary-workspace .japan-stop-editor-trigger { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%; min-height: 44px; padding: var(--space-2) 0; border: 0; background: transparent; color: var(--travel-accent); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
+.japan-itinerary-workspace .japan-stop-editor-trigger > span { font-size: 18px; }
+.japan-itinerary-workspace .japan-stop-menu > summary { border-color: transparent; background: transparent; }
+.japan-itinerary-workspace .japan-journey-connection { position: relative; list-style: none; margin: 0 0 var(--space-2) 36px; min-width: 0; }
+.japan-itinerary-workspace .japan-journey-connection::before { content: ''; position: absolute; left: -22px; top: 30px; width: 12px; border-top: 1px solid var(--line); }
+.japan-itinerary-workspace .japan-connection-disclosure > summary { display: grid; grid-template-columns: 20px minmax(0, 1fr) 16px; align-items: center; gap: var(--space-2); min-height: 64px; padding: var(--space-2) 0; list-style: none; cursor: pointer; }
+.japan-itinerary-workspace .japan-connection-disclosure > summary::-webkit-details-marker { display: none; }
+.japan-itinerary-workspace .japan-connection-disclosure > summary strong { display: block; color: var(--travel-accent); font-size: 13px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+.japan-itinerary-workspace .japan-connection-disclosure > summary small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.6; margin-top: var(--space-1); overflow-wrap: anywhere; }
+.japan-itinerary-workspace .japan-connection-icon { color: var(--travel-accent); }
+.japan-itinerary-workspace .japan-connection-icon svg { display: block; width: 18px; height: 18px; }
+.japan-itinerary-workspace .japan-connection-chevron { color: var(--muted); font-size: 18px; }
+.japan-itinerary-workspace .japan-connection-disclosure[open] > summary .japan-connection-chevron { transform: rotate(90deg); }
+.japan-itinerary-workspace .japan-connection-body { padding: var(--space-3); margin-bottom: var(--space-3); border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); min-width: 0; }
+.japan-itinerary-workspace .japan-connection-body .japan-leg-route { display: grid; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); gap: var(--space-2); }
+.japan-itinerary-workspace .japan-connection-body .japan-city-timeline { list-style: none; padding-left: var(--space-2); margin-top: var(--space-3); }
+.japan-itinerary-workspace .japan-connection-body .japan-journey-mode { color: var(--travel-accent); font-size: 13px; }
+.japan-itinerary-workspace .japan-connection-body > a { color: var(--travel-accent); font-size: 13px; min-height: 44px; display: inline-flex; align-items: center; gap: var(--space-1); }
+.japan-itinerary-workspace .japan-connection-body .japan-verify-note { color: var(--muted); font-size: 12px; }
+.japan-itinerary-workspace .japan-transport-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0 0 var(--space-3); }
+.japan-itinerary-workspace .japan-transport-overview > div { min-width: 0; container-type: inline-size; }
+.japan-itinerary-workspace .japan-transport-overview dt { color: var(--muted); font-size: 12px; line-height: 1.6; }
+.japan-itinerary-workspace .japan-transport-overview dd { margin: var(--space-2) 0; font-size: clamp(12px, 5cqi, 20px); font-weight: 600; overflow-wrap: anywhere; }
+.japan-itinerary-workspace .japan-transport-overview small { color: var(--muted); font-size: 12px; }
+.japan-itinerary-workspace .japan-manage-transport { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+.japan-itinerary-workspace .japan-planner-meta { flex-wrap: wrap; }
+.japan-itinerary-workspace .japan-stop-drawer { box-sizing: border-box; position: fixed; inset: 0 0 0 auto; width: min(520px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: 0; border: 0; border-left: 1px solid var(--line); border-radius: 0; background: var(--surface); color: var(--ink); box-shadow: -12px 0 32px var(--card-shadow); }
+.japan-itinerary-workspace .japan-stop-drawer:not([open]) { display: none; }
+.japan-itinerary-workspace .japan-stop-drawer::backdrop { background: rgb(0 0 0 / .58); }
+.japan-itinerary-workspace .japan-stop-drawer > form { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.japan-itinerary-workspace .japan-drawer-header { display: flex; align-items: center; justify-content: space-between; flex: 0 0 auto; gap: var(--space-3); padding: var(--space-5); border-bottom: 1px solid var(--line); }
+.japan-itinerary-workspace .japan-drawer-header h2 { margin: 0; font-size: 20px; font-weight: 600; }
+.japan-itinerary-workspace .japan-drawer-header .eyebrow { margin: 0 0 var(--space-2); color: var(--muted); font-size: 12px; }
+.japan-itinerary-workspace .japan-drawer-header button { flex: 0 0 44px; font-size: 20px; }
+.japan-itinerary-workspace .japan-drawer-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: var(--space-5); }
+.japan-itinerary-workspace .japan-stop-drawer .japan-stop-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.japan-itinerary-workspace .japan-stop-drawer .japan-stop-fields > * { grid-column: 1; }
+.japan-itinerary-workspace .japan-stop-drawer .travel-itinerary-note { margin: 0; font-size: 12px; }
+.japan-itinerary-workspace .japan-drawer-accommodation { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.japan-itinerary-workspace .japan-drawer-accommodation h3 { margin: 0 0 var(--space-2); font-size: 16px; font-weight: 600; }
+.japan-itinerary-workspace .japan-drawer-footer { display: flex; flex: 0 0 auto; gap: var(--space-3); padding: var(--space-4) var(--space-5) max(var(--space-4), env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.japan-itinerary-workspace .japan-drawer-footer button:last-child { flex: 1; }
+@media (max-width: 600px) {
+  .japan-itinerary-workspace .japan-stop-drawer { width: 100vw; border-left: 0; }
+}
+@container travel-dashboard (max-width: 500px) {
+  .japan-itinerary-workspace .japan-transport-overview { grid-template-columns: minmax(0, 1fr); }
+  .japan-itinerary-workspace .japan-journey-connection { margin-left: 28px; }
+  .japan-itinerary-workspace .japan-journey-connection::before { left: -14px; width: 8px; }
+  .japan-itinerary-workspace .japan-connection-body { padding: var(--space-2); }
+}
+.japan-itinerary-workspace .japan-connection-disclosure > summary > span { min-width: 0; }
+.japan-itinerary-workspace .japan-connection-summary-text { container-type: inline-size; }
+.japan-itinerary-workspace .japan-connection-disclosure > summary .japan-connection-fare { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.japan-itinerary-workspace .japan-transport-overview dd { font-size: 18px; white-space: nowrap; }
+.japan-itinerary-workspace .japan-connection-chevron { display: grid; place-items: center; width: 16px; height: 16px; line-height: 1; }
+.japan-itinerary-workspace .japan-stop-drawer { background: var(--paper); }
+
+/* Cost-chart interaction is shared by the ring and accessible category controls. */
+.travel-budget-page .travel-cost-pie circle[data-category] { pointer-events: none; transition: opacity 120ms ease, filter 120ms ease, stroke-width 120ms ease; }
+.travel-budget-page .travel-cost-pie[data-highlighted] { cursor: pointer; }
+.travel-budget-page .travel-cost-pie circle[data-emphasis='dimmed'] { opacity: .22; }
+.travel-budget-page .travel-cost-pie circle[data-emphasis='active'] { filter: brightness(1.15); stroke-width: 34px; }
+.travel-budget-page .travel-cost-legend > .budget-category-row { align-items: center; padding-block: 0; transition: opacity 120ms ease, background-color 120ms ease; }
+.travel-budget-page .budget-category-row[data-emphasis='dimmed'] { opacity: .48; }
+.travel-budget-page .budget-category-row[data-emphasis='active'] { background: var(--surface-input); border-radius: 8px; }
+.travel-budget-page .budget-category-highlight { display: flex; align-items: center; gap: var(--space-2); min-width: 0; width: 100%; min-height: 44px; padding: var(--space-2) 0; border: 0; border-radius: 8px; color: inherit; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.travel-budget-page .budget-category-highlight:disabled { cursor: default; }
+.travel-budget-page .budget-category-row[data-emphasis='active'] dt { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) {
+  .travel-budget-page .travel-cost-pie circle[data-category], .travel-budget-page .budget-category-row { transition: none; }
+}
+
+/* Summary separates planned spending, reserve and final trip estimate. */
+.travel-budget-page .budget-target-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
+.travel-budget-page .budget-target-heading h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.travel-budget-page .budget-target-action { min-height: 44px; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
+.travel-budget-page .budget-target-panel > .input-hint { margin: 0; }
+.travel-budget-page .budget-breakdown-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.travel-budget-page .budget-breakdown-heading h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); text-align: left; }
+.travel-budget-page .budget-breakdown-heading > span { font-size: 12px; color: var(--muted); }
+.travel-budget-page .budget-category-row dd > small { min-width: 38px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 400; text-align: right; }
+.travel-budget-page .budget-estimate-totals { display: grid; gap: var(--space-3); margin: var(--space-4) 0 0; padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.travel-budget-page .budget-estimate-totals > div { container-type: inline-size; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.travel-budget-page .budget-estimate-totals dt { font-size: 12px; color: var(--muted); }
+.travel-budget-page .budget-estimate-totals dd { margin: 0; color: var(--ink); font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.travel-budget-page .budget-estimate-totals > .budget-total-row { margin-top: var(--space-1); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.travel-budget-page .budget-total-row dt, .travel-budget-page .budget-total-row dd { color: var(--ink); font-weight: 700; }
+.travel-budget-page .budget-total-row dt { font-size: 14px; }
+.travel-budget-page .travel-secondary-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); border-top: 0; margin-top: var(--space-3); padding-top: 0; }
+.travel-budget-page .travel-secondary-metrics > div { display: block; min-width: 0; container-type: inline-size; }
+.travel-budget-page .travel-secondary-metrics dt { display: flex; align-items: center; justify-content: space-between; gap: var(--space-1); min-height: 44px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.travel-budget-page .travel-secondary-metrics dd { text-align: left; font-weight: 700; color: var(--ink); }
+.travel-budget-page .travel-secondary-metrics .budget-per-person { padding-bottom: 0; border-bottom: 0; }
+.travel-budget-page .travel-secondary-metrics .budget-per-person dd { font-weight: 700; color: var(--ink); }
+.travel-budget-page .travel-secondary-metrics .budget-currency-equivalent { margin-top: var(--space-1); font-weight: 400; }
+.travel-budget-page .travel-secondary-metrics.has-long-values { grid-template-columns: minmax(0, 1fr); }
+
+/* Compact trip setup keeps advanced currency controls behind one disclosure. */
+.travel-budget-page .travel-budget-card .card-header { margin-bottom: var(--space-4); }
+.travel-budget-page .budget-section > summary { box-sizing: border-box; min-height: 64px; padding: var(--space-2) 0; border-radius: 8px; transition: background-color 120ms ease; }
+.travel-budget-page .budget-section > summary:hover, .travel-budget-page .budget-section[open] > summary { background: var(--surface-soft); }
+.travel-budget-page .budget-section[open] > summary > span { color: var(--travel-accent); }
+.travel-budget-page .budget-section > summary > span { font-size: 14px; font-weight: 500; }
+.travel-budget-page .budget-section > summary > small { color: var(--ink); font-size: 14px; font-weight: 500; }
+.travel-budget-page .budget-section-description { display: block; margin-top: var(--space-1); color: var(--muted); font-size: 12px; line-height: 1.5; font-weight: 400; overflow-wrap: anywhere; }
+.travel-budget-page .budget-section[open] .budget-section-description { display: none; }
+.travel-budget-page .budget-currency-help { display: flex; align-items: center; justify-content: space-between; min-height: 44px; gap: var(--space-2); color: var(--muted); font-size: 12px; }
+.travel-budget-page .budget-display-currencies { margin-top: var(--space-2); }
+.travel-budget-page .budget-expense-sections { margin-top: 0; padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.travel-budget-page .budget-expense-sections > h3 { margin: 0 0 var(--space-2); font-size: 15px; font-weight: 600; }
+.travel-budget-page .budget-expense-sections > .budget-section:first-of-type { border-top: 0; }
+.travel-budget-page .budget-planner-total { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); margin-top: 0; padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.travel-budget-page .budget-planner-total > div { min-width: 0; flex: 1 1 150px; container-type: inline-size; }
+.travel-budget-page .budget-planner-total span { color: var(--muted); font-size: 12px; }
+.travel-budget-page .budget-planner-total strong { display: block; margin-top: var(--space-2); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.travel-budget-page .budget-planner-total > small { color: var(--muted); font-size: 12px; }
+
+/* Align disclosure boundaries; only expanded editors add content height. */
+.travel-budget-page .budget-target-heading { margin-bottom: 0; }
+.travel-budget-page .budget-target-panel:has(input) .budget-target-heading { margin-bottom: var(--space-3); }
+.travel-budget-page .budget-target-label > small { display: block; margin-top: var(--space-1); color: var(--muted); font-size: 12px; }
+.travel-budget-page .budget-group-breakdown { display: grid; gap: var(--space-2); margin: 0 0 var(--space-4); padding-bottom: var(--space-3); border-bottom: 1px solid var(--line); }
+.travel-budget-page .budget-group-breakdown > div { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.travel-budget-page .budget-group-breakdown dt { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; color: var(--muted); font-size: 12px; }
+.travel-budget-page .budget-group-breakdown dd { margin: 0; color: var(--ink); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.travel-budget-page .budget-group-breakdown .legend-dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 6px; }
+
+@container travel-dashboard (max-width: 500px) {
+  .travel-budget-page .budget-section > summary { min-height: 72px; }
+}

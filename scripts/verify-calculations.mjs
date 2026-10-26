@@ -95,6 +95,7 @@ try {
   const portfolioPurchase = finance.calculatePortfolioPurchaseOpportunityCost(holdings, 10000, 365);
   closeTo(portfolioPurchase.lostInterest, 387.789567473095, 1e-6);
   closeTo(portfolioPurchase.opportunityAdjustedCost, 10387.789567473095, 1e-6);
+  const scheduledOpportunity = (holdings, purchase, days) => finance.calculateScheduledPurchaseOpportunityCost(holdings, purchase, days, new Date(2026, 0, 1, 12));
   const installmentPurchase = {
     name: 'Laptop',
     price: 10000,
@@ -104,25 +105,25 @@ try {
     installmentMonths: 24,
   };
   assert.equal(finance.calculatePurchaseScheduledTotal(installmentPurchase), 10600);
-  const installmentYear1 = finance.calculateScheduledPurchaseOpportunityCost(holdings, installmentPurchase, 365);
+  const installmentYear1 = scheduledOpportunity(holdings, installmentPurchase, 365);
   assert.equal(installmentYear1.paymentsMade, 5800);
   assert.equal(installmentYear1.paymentsRemaining, 4800);
-  closeTo(installmentYear1.lostInterest, 124.917428768639, 1e-6);
-  const installmentYear3 = finance.calculateScheduledPurchaseOpportunityCost(holdings, installmentPurchase, 1095);
+  closeTo(installmentYear1.lostInterest, 123.94995102272323, 1e-6);
+  const installmentYear3 = scheduledOpportunity(holdings, installmentPurchase, 1095);
   assert.equal(installmentYear3.paymentsMade, 10600);
   assert.equal(installmentYear3.paymentsRemaining, 0);
-  closeTo(installmentYear3.lostInterest, 874.683015375243, 1e-6);
-  const installmentYear5 = finance.calculateScheduledPurchaseOpportunityCost(holdings, installmentPurchase, 1825);
-  closeTo(installmentYear5.lostInterest, 1790.284096982035, 1e-6);
-  const installmentDay29 = finance.calculateScheduledPurchaseOpportunityCost(holdings, installmentPurchase, 29);
+  closeTo(installmentYear3.lostInterest, 869.9775034454057, 1e-6);
+  const installmentYear5 = scheduledOpportunity(holdings, installmentPurchase, 1825);
+  closeTo(installmentYear5.lostInterest, 1785.2031174417466, 1e-6);
+  const installmentDay29 = scheduledOpportunity(holdings, installmentPurchase, 29);
   assert.equal(installmentDay29.paymentsMade, 1000);
   closeTo(installmentDay29.lostInterest, 3.023876173829, 1e-6);
-  const installmentDay30 = finance.calculateScheduledPurchaseOpportunityCost(holdings, installmentPurchase, 30);
-  assert.equal(installmentDay30.paymentsMade, 1400);
+  const installmentDay30 = scheduledOpportunity(holdings, installmentPurchase, 30);
+  assert.equal(installmentDay30.paymentsMade, 1000);
   closeTo(installmentDay30.lostInterest, 3.128321538574, 1e-6);
   const cashPurchase = { ...installmentPurchase, paymentMode: 'cash' };
   closeTo(
-    finance.calculateScheduledPurchaseOpportunityCost(holdings, cashPurchase, 365).lostInterest,
+    scheduledOpportunity(holdings, cashPurchase, 365).lostInterest,
     portfolioPurchase.lostInterest,
     1e-6,
   );
@@ -190,7 +191,7 @@ try {
   closeTo(finance.calculateWeightedAnnualRate(mixedHoldings), 4.333333333333333);
   closeTo(finance.calculatePortfolioPurchaseOpportunityCost([fixedDeposits[1]], 6000, 365).lostInterest, 180);
   closeTo(
-    finance.calculateScheduledPurchaseOpportunityCost(
+    scheduledOpportunity(
       [fixedDeposits[1]],
       { name: 'FD-funded purchase', price: 6000, paymentMode: 'cash', downPayment: 0, monthlyPayment: 0, installmentMonths: 1 },
       365,
@@ -216,13 +217,13 @@ try {
       > finance.calculatePortfolioPurchaseOpportunityCost(withoutEpf, 10000, 365).lostInterest,
   );
   assert.ok(
-    finance.calculateScheduledPurchaseOpportunityCost(withEpf, installmentPurchase, 365).lostInterest
-      > finance.calculateScheduledPurchaseOpportunityCost(withoutEpf, installmentPurchase, 365).lostInterest,
+    scheduledOpportunity(withEpf, installmentPurchase, 365).lostInterest
+      > scheduledOpportunity(withoutEpf, installmentPurchase, 365).lostInterest,
   );
   const excludedEpfOnly = finance.getIncludedHoldings([epfHolding], false);
   assert.equal(finance.calculatePortfolioBalance(excludedEpfOnly), 0);
   assert.equal(finance.calculatePortfolioFutureValue(excludedEpfOnly, 365), 0);
-  assert.equal(finance.calculateScheduledPurchaseOpportunityCost(excludedEpfOnly, cashPurchase, 365).lostInterest, 0);
+  assert.equal(scheduledOpportunity(excludedEpfOnly, cashPurchase, 365).lostInterest, 0);
   assert.deepEqual(
     finance.getLiquidHoldings([holdings[0], fixedDeposits[0], epfHolding]).map((holding) => holding.id),
     ['a'],
@@ -343,7 +344,7 @@ try {
   const lifeCalcBackup = backups.createLifeCalcBackup(commuteState, currentFinance, workLogState, exportedAt);
   assert.equal(backups.createBackupFilename(backupDate), 'lifecalc-backup-2026-08-24.json');
   assert.equal(lifeCalcBackup.format, 'lifecalc-backup');
-  assert.equal(lifeCalcBackup.schemaVersion, 7);
+  assert.equal(lifeCalcBackup.schemaVersion, backups.LIFECALC_BACKUP_VERSION);
   assert.equal(lifeCalcBackup.exportedAt, '2026-08-24T08:15:00.000Z');
   assert.ok(lifeCalcBackup['lifecalc.commute']);
   assert.ok(lifeCalcBackup['lifecalc.finance']);
@@ -363,7 +364,7 @@ try {
   );
   assert.throws(() => backups.parseLifeCalcBackupText('{broken'), /valid JSON/);
   assert.throws(() => backups.parseLifeCalcBackup({ ...lifeCalcBackup, format: 'other' }), /not a LifeCalc backup/);
-  assert.throws(() => backups.parseLifeCalcBackup({ ...lifeCalcBackup, schemaVersion: 8 }), /newer version/);
+  assert.throws(() => backups.parseLifeCalcBackup({ ...lifeCalcBackup, schemaVersion: backups.LIFECALC_BACKUP_VERSION + 1 }), /newer version/);
   assert.throws(() => backups.parseLifeCalcBackup({ ...lifeCalcBackup, schemaVersion: 0 }), /not supported/);
   assert.throws(
     () => backups.parseLifeCalcBackup({ ...lifeCalcBackup, 'lifecalc.finance': undefined }),
@@ -709,10 +710,10 @@ try {
   closeTo(goalSummary.emergencyPercent, 40);
   closeTo(goalSummary.sinkingFundPercent, 60);
 
-  // Backup schema v7 goal/scenario roundtrip and v5 migration tests
+  // Backup schema v8 roundtrip and v5 migration tests
   const travelState = defaults.DEFAULT_TRAVEL_STATE;
   const v6Backup = backups.createLifeCalcBackup(commuteState, currentFinance, workLogState, travelState, exportedAt);
-  assert.equal(v6Backup.schemaVersion, 7);
+  assert.equal(v6Backup.schemaVersion, backups.LIFECALC_BACKUP_VERSION);
   const parsedV6 = backups.parseLifeCalcBackup(v6Backup);
   assert.deepEqual(parsedV6.commute, commuteState);
   assert.deepEqual(parsedV6.finance, currentFinance);

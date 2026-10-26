@@ -5,6 +5,7 @@ import {
   DEFAULT_GOALS_STATE,
   DEFAULT_TRAVEL_STATE,
   DEFAULT_WORK_LOG_STATE,
+  normalizeFinanceState,
 } from '@/src/state/defaults';
 import {
   createCommuteScenarioCollection,
@@ -17,6 +18,40 @@ import { fetchLatestRateToMyr } from '@/src/utils/exchangeRates';
 import { addCalendarMonthsClamped } from '@/src/utils/runwayCalculator';
 import { calculateTripBudget, convertTravelBudgetCurrency } from '@/src/utils/travelCalculator';
 import { calculateGoalPlan } from '@/src/utils/goalCalculator';
+import {
+  calculateHoldingFutureValue,
+  calculatePortfolioAllocation,
+  calculatePortfolioAnnualInterest,
+  calculatePurchaseCommitment,
+  getLiquidHoldings,
+} from '@/src/utils/yieldCalculator';
+
+describe('stock/share holdings', () => {
+  it('keeps market value in allocation but out of cash and projected interest', () => {
+    const stock = {
+      id: 'shares', name: 'Index fund', balance: 12000, annualRatePercent: 8,
+      isEpf: false, isStock: true, fixedDepositTenureMonths: null,
+    };
+    const cash = {
+      id: 'cash', name: 'Savings', balance: 3000, annualRatePercent: 4,
+      isEpf: false, fixedDepositTenureMonths: null,
+    };
+    const holdings = [cash, stock];
+
+    expect(calculatePortfolioAllocation(holdings, false)).toMatchObject({
+      flexibleBalance: 3000, stockBalance: 12000, stockPercent: 80, totalBalance: 15000,
+    });
+    expect(getLiquidHoldings(holdings)).toEqual([cash]);
+    expect(calculatePortfolioAnnualInterest(holdings)).toBe(120);
+    expect(calculateHoldingFutureValue(stock, 365)).toBe(12000);
+
+    const normalized = normalizeFinanceState({ ...DEFAULT_FINANCE_STATE, holdings });
+    expect(normalized.holdings[1]).toMatchObject({ isStock: true, annualRatePercent: 0, fixedDepositTenureMonths: null });
+
+    const backup = createLifeCalcBackup(DEFAULT_COMMUTE_STATE, normalized, new Date('2026-09-28T00:00:00Z'));
+    expect(parseLifeCalcBackup(backup).finance.holdings[1]).toMatchObject({ isStock: true, balance: 12000 });
+  });
+});
 
 describe('goal cash-flow planning', () => {
   it('reduces contributions while an installment is active and releases the cash afterward', () => {
@@ -191,5 +226,101 @@ describe('backup integrity', () => {
     const parsed = parseLifeCalcBackup(backup);
     const active = parsed.commuteScenarios.items.find((item) => item.id === parsed.commuteScenarios.activeId);
     expect(active?.state.routeA.name).toBe('Newest visible route');
+  });
+
+  it('round-trips finance purchase with detailed commitment attributes', () => {
+    const finance = {
+      ...DEFAULT_FINANCE_STATE,
+      purchase: {
+        name: 'iPhone 16 Pro',
+        price: 4999,
+        paymentMode: 'installment' as const,
+        downPayment: 500,
+        monthlyPayment: 187.46,
+        installmentMonths: 24,
+        cashDiscountPercent: 5,
+        planType: 'zero_interest' as const,
+        annualInterestRatePercent: 0,
+        startDate: '2026-09-01',
+        notes: 'Maybank 0% IPP',
+        isActiveCommitment: true,
+      },
+    };
+    const backup = createLifeCalcBackup(
+      DEFAULT_COMMUTE_STATE,
+      finance,
+      DEFAULT_WORK_LOG_STATE,
+      DEFAULT_TRAVEL_STATE,
+      new Date('2026-08-30T00:00:00Z'),
+      createCommuteScenarioCollection(DEFAULT_COMMUTE_STATE),
+      createTravelScenarioCollection(DEFAULT_TRAVEL_STATE),
+      DEFAULT_GOALS_STATE,
+    );
+
+    const parsed = parseLifeCalcBackup(backup);
+    expect(parsed.finance.purchase).toMatchObject({
+      name: 'iPhone 16 Pro',
+      price: 4999,
+      paymentMode: 'installment',
+      downPayment: 500,
+      monthlyPayment: 187.46,
+      installmentMonths: 24,
+      planType: 'zero_interest',
+      startDate: '2026-09-01',
+      isActiveCommitment: true,
+    });
+  });
+});
+
+describe('purchase commitment calculations', () => {
+  it('computes accurate payoff dates, income burden, and work hours', () => {
+    const purchase = {
+      name: 'MacBook Air',
+      price: 4800,
+      paymentMode: 'installment' as const,
+      downPayment: 0,
+      monthlyPayment: 400,
+      installmentMonths: 12,
+      startDate: '2026-09-01',
+    };
+
+    const calc = calculatePurchaseCommitment(
+      purchase,
+      8000, // RM8,000 monthly income
+      50,   // RM50/hr work value
+      4000, // RM4,000 current burn rate
+      24000 // RM24,000 liquid cash (6 months runway)
+    );
+
+    expect(calc.principalFinanced).toBe(4800);
+    expect(calc.totalScheduledCommitment).toBe(4800);
+    expect(calc.financingFeeOrInterest).toBe(0);
+    expect(calc.incomeBurdenPercent).toBe(5); // 400 / 8000 = 5%
+    expect(calc.burdenLevel).toBe('safe');
+    expect(calc.workHoursPerMonth).toBe(8); // 400 / 50 = 8 hrs
+    expect(calc.payoffSchedule).toHaveLength(12);
+    expect(calc.payoffSchedule[0].monthIndex).toBe(1);
+    expect(calc.payoffSchedule[11].monthIndex).toBe(12);
+    expect(calc.payoffSchedule[11].remainingBalance).toBe(0);
+    expect(calc.payoffSchedule[11].isPayoff).toBe(true);
+    // Runway drops from 24000/4000 = 6.0M to 24000/4400 = 5.45M
+    expect(calc.runwayBeforeMonths).toBe(6);
+    expect(calc.runwayDuringMonths).toBeCloseTo(5.45, 1);
+    expect(calc.runwayMonthsLost).toBeGreaterThan(0.5);
+  });
+
+  it('marks burden level as heavy when installment exceeds 20% of income', () => {
+    const purchase = {
+      name: 'Expensive gadget',
+      price: 10000,
+      paymentMode: 'installment' as const,
+      downPayment: 0,
+      monthlyPayment: 1000,
+      installmentMonths: 10,
+    };
+
+    const calc = calculatePurchaseCommitment(purchase, 4000); // 1000 / 4000 = 25%
+    expect(calc.incomeBurdenPercent).toBe(25);
+    expect(calc.burdenLevel).toBe('heavy');
   });
 });

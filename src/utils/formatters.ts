@@ -10,6 +10,10 @@ export function formatNumber(value: number, maximumFractionDigits = 2): string {
   return new Intl.NumberFormat('en-MY', { maximumFractionDigits }).format(Number.isFinite(value) ? value : 0);
 }
 
+export function getLocalDateIso(date = new Date()): string {
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
+
 export function formatHoursAndMinutes(totalMinutes: number): string {
   const safeMinutes = Math.max(0, Math.round(totalMinutes));
   const hours = Math.floor(safeMinutes / 60);

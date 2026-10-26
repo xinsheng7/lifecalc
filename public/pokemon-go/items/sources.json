@@ -1,0 +1,717 @@
+{
+  "source": "https://pokemongo.fandom.com/wiki/Items",
+  "retrievedAt": "2026-10-17",
+  "attribution": "Pokémon GO game artwork via Pokémon GO Wiki. Artwork belongs to its respective copyright holders.",
+  "items": [
+    {
+      "id": "poke-ball",
+      "name": "Poké Ball",
+      "title": "File:Poké Ball.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/8/87/Pok%C3%A9_Ball.png/revision/latest?cb=20170620234713",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/8/87/Pok%C3%A9_Ball.png/revision/latest/scale-to-width-down/96?cb=20170620234713",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Pok%C3%A9_Ball.png",
+      "sha1": "9df5e11af3a7e86066a90b91b3972ba2c3197a5d",
+      "downloadedSha1": "0ae02761cee235727b5da76354955c653a59dfa6"
+    },
+    {
+      "id": "great-ball",
+      "name": "Great Ball",
+      "title": "File:Great Ball.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/4/45/Great_Ball.png/revision/latest?cb=20170620234738",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/4/45/Great_Ball.png/revision/latest/scale-to-width-down/96?cb=20170620234738",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Great_Ball.png",
+      "sha1": "38f0c69f36d0af22df03a3b383e779ea7f0c4a26",
+      "downloadedSha1": "41255bb6e958c7d99e1eb23611e1dab7d66d40f2"
+    },
+    {
+      "id": "ultra-ball",
+      "name": "Ultra Ball",
+      "title": "File:Ultra Ball.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/3/34/Ultra_Ball.png/revision/latest?cb=20170620234747",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/3/34/Ultra_Ball.png/revision/latest/scale-to-width-down/96?cb=20170620234747",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Ultra_Ball.png",
+      "sha1": "d4ed92de04f14f690330a17674e43e667e4ac027",
+      "downloadedSha1": "c9a4fc7abcb7f924f045f1931a0246af8336d439"
+    },
+    {
+      "id": "master-ball",
+      "name": "Master Ball",
+      "title": "File:Master Ball.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/e/ee/Master_Ball.png/revision/latest?cb=20170620234758",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/e/ee/Master_Ball.png/revision/latest/scale-to-width-down/96?cb=20170620234758",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Master_Ball.png",
+      "sha1": "811c56956f3d3074ae3f7628c3acb04f8d15e992",
+      "downloadedSha1": "10f8058cf787a074e5d00c6c92f14a8f7f5dab7e"
+    },
+    {
+      "id": "potion",
+      "name": "Potion",
+      "title": "File:Potion.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/7/7a/Potion.png/revision/latest?cb=20160717150053",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/7/7a/Potion.png/revision/latest/scale-to-width-down/96?cb=20160717150053",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Potion.png",
+      "sha1": "239d989dec2337e95a10e397fcda3851795d1f02",
+      "downloadedSha1": "f52d97acb3ad19dca99600ebc097afdbaf30e807"
+    },
+    {
+      "id": "super-potion",
+      "name": "Super Potion",
+      "title": "File:Super Potion.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/8/8f/Super_Potion.png/revision/latest?cb=20160714191458",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/8/8f/Super_Potion.png/revision/latest/scale-to-width-down/96?cb=20160714191458",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Super_Potion.png",
+      "sha1": "a3e943e1a204f87aed71a56a3646fd4c639393ea",
+      "downloadedSha1": "d759879d2e82d5ddef074e6d4eb4485e4bdc30ae"
+    },
+    {
+      "id": "hyper-potion",
+      "name": "Hyper Potion",
+      "title": "File:Hyper Potion.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/2/23/Hyper_Potion.png/revision/latest?cb=20160714191532",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/2/23/Hyper_Potion.png/revision/latest/scale-to-width-down/96?cb=20160714191532",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Hyper_Potion.png",
+      "sha1": "7408b3c56600930d829399fbe61b6ad98aabc202",
+      "downloadedSha1": "66be4ad0905801010fdf5b192425e2af371f68a1"
+    },
+    {
+      "id": "max-potion",
+      "name": "Max Potion",
+      "title": "File:Max Potion.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/0/03/Max_Potion.png/revision/latest?cb=20160725004021",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/0/03/Max_Potion.png/revision/latest/scale-to-width-down/96?cb=20160725004021",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Max_Potion.png",
+      "sha1": "e8cae5fb654a1dd4c620c4689648fda1c6e23629",
+      "downloadedSha1": "61a5a4c4ec021645cc27d74b2ad094865902832a"
+    },
+    {
+      "id": "revive",
+      "name": "Revive",
+      "title": "File:Revive.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/1/13/Revive.png/revision/latest?cb=20160717150056",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/1/13/Revive.png/revision/latest/scale-to-width-down/96?cb=20160717150056",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Revive.png",
+      "sha1": "3705371a904a3a5e4a00960f7bfe9cad93ac5820",
+      "downloadedSha1": "4ec83c9c7ff3f7c59c0894cf7ab3389169a13e7b"
+    },
+    {
+      "id": "max-revive",
+      "name": "Max Revive",
+      "title": "File:Max Revive.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/d/d0/Max_Revive.png/revision/latest?cb=20160717150056",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/d/d0/Max_Revive.png/revision/latest/scale-to-width-down/96?cb=20160717150056",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Max_Revive.png",
+      "sha1": "990352525eb13722c6d85ee558023dbebed5732c",
+      "downloadedSha1": "cdf6d02d91db63fc1cf1ce5c0d622426a8f94dba"
+    },
+    {
+      "id": "razz-berry",
+      "name": "Razz Berry",
+      "title": "File:Razz Berry.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/d/db/Razz_Berry.png/revision/latest?cb=20160726023117",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/d/db/Razz_Berry.png/revision/latest/scale-to-width-down/96?cb=20160726023117",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Razz_Berry.png",
+      "sha1": "52bfac0da7ecd7274d9d39b1e35fa917fa1f46d2",
+      "downloadedSha1": "4a9a35b7461092d5efd23dca052fa12ceb1da596"
+    },
+    {
+      "id": "nanab-berry",
+      "name": "Nanab Berry",
+      "title": "File:Nanab Berry.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/8/82/Nanab_Berry.png/revision/latest?cb=20170215214223",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/8/82/Nanab_Berry.png/revision/latest/scale-to-width-down/96?cb=20170215214223",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Nanab_Berry.png",
+      "sha1": "4e45740c291e694f310e161695553513404abb00",
+      "downloadedSha1": "a41d902b4728d6bdc240caf522a56763d0bd1eef"
+    },
+    {
+      "id": "pinap-berry",
+      "name": "Pinap Berry",
+      "title": "File:Pinap Berry.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/d/d1/Pinap_Berry.png/revision/latest?cb=20170215214207",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/d/d1/Pinap_Berry.png/revision/latest/scale-to-width-down/96?cb=20170215214207",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Pinap_Berry.png",
+      "sha1": "42d6a381a227d3c71f60c5869e57ad3a5eedf0e4",
+      "downloadedSha1": "389709bcc9479157f2efa9de0389d7d7593c0e36"
+    },
+    {
+      "id": "golden-razz-berry",
+      "name": "Golden Razz Berry",
+      "title": "File:Golden Razz Berry.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/b/b5/Golden_Razz_Berry.png/revision/latest?cb=20170620212419",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/b/b5/Golden_Razz_Berry.png/revision/latest/scale-to-width-down/96?cb=20170620212419",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Golden_Razz_Berry.png",
+      "sha1": "30edaa2be29b32580af5d24883a7f05510441b07",
+      "downloadedSha1": "578e2183d94c173fb082322c9dbe983dffd6744e"
+    },
+    {
+      "id": "silver-pinap-berry",
+      "name": "Silver Pinap Berry",
+      "title": "File:Silver Pinap Berry.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/4/44/Silver_Pinap_Berry.png/revision/latest?cb=20180820215017",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/4/44/Silver_Pinap_Berry.png/revision/latest/scale-to-width-down/96?cb=20180820215017",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Silver_Pinap_Berry.png",
+      "sha1": "34db1c58c8482985662cb006df20022c685a48e6",
+      "downloadedSha1": "2726c793832e33a9bce30bc48fb9d197c5f4601d"
+    },
+    {
+      "id": "poffin",
+      "name": "Poffin",
+      "title": "File:Poffin.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/6/63/Poffin.png/revision/latest?cb=20200316183659",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/6/63/Poffin.png/revision/latest/scale-to-width-down/96?cb=20200316183659",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Poffin.png",
+      "sha1": "3cf4c57162996fa036c259519047f8269e9546f0",
+      "downloadedSha1": "76c0c71cb6e98b0ddda1a569d532304f7a1f0464"
+    },
+    {
+      "id": "incense",
+      "name": "Incense",
+      "title": "File:Incense.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/1/1d/Incense.png/revision/latest?cb=20160717150054",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/1/1d/Incense.png/revision/latest/scale-to-width-down/96?cb=20160717150054",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Incense.png",
+      "sha1": "0f7829824eb62ba4741509c8c398df561824c44e",
+      "downloadedSha1": "94b74195643c87ec3f918ef7ead37aded5da6d9c"
+    },
+    {
+      "id": "daily-adventure-incense",
+      "name": "Daily Adventure Incense",
+      "title": "File:Incense Blue.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/2/2b/Incense_Blue.png/revision/latest?cb=20220713164029",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/2/2b/Incense_Blue.png/revision/latest/scale-to-width-down/96?cb=20220713164029",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Incense_Blue.png",
+      "sha1": "54a12b368d98605f9295af533da77ded431a3d96",
+      "downloadedSha1": "89a53fe0907b47758eb0631720e5df9ebb676904"
+    },
+    {
+      "id": "mystery-box",
+      "name": "Mystery Box",
+      "title": "File:Mystery Box.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/8/87/Mystery_Box.png/revision/latest?cb=20190320122758",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/8/87/Mystery_Box.png/revision/latest/scale-to-width-down/96?cb=20190320122758",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Mystery_Box.png",
+      "sha1": "e1bf9fe69ac963add0aa83026a7ce4a8df1c941c",
+      "downloadedSha1": "16f1186c65e741d89e7bf3b9587f12f446af6826"
+    },
+    {
+      "id": "coin-bag",
+      "name": "Coin Bag",
+      "title": "File:Coin Bag.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/d/d6/Coin_Bag.png/revision/latest?cb=20230224194205",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/d/d6/Coin_Bag.png/revision/latest/scale-to-width-down/96?cb=20230224194205",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Coin_Bag.png",
+      "sha1": "ac57e84f0a6fac115435afd38347ae3ceb473277",
+      "downloadedSha1": "00022072dbf1cbb36bf506f1ba48339b01ed2281"
+    },
+    {
+      "id": "lucky-egg",
+      "name": "Lucky Egg",
+      "title": "File:Lucky Egg.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/7/72/Lucky_Egg.png/revision/latest?cb=20160726023111",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/7/72/Lucky_Egg.png/revision/latest/scale-to-width-down/96?cb=20160726023111",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Lucky_Egg.png",
+      "sha1": "cf5b78bc7fe982dfa785fcecf09251f316311f7e",
+      "downloadedSha1": "28e55c29fea73e4b70754ba12f53c8be8f84b324"
+    },
+    {
+      "id": "star-piece",
+      "name": "Star Piece",
+      "title": "File:Star Piece.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/6/6a/Star_Piece.png/revision/latest?cb=20171207002823",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/6/6a/Star_Piece.png/revision/latest/scale-to-width-down/96?cb=20171207002823",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Star_Piece.png",
+      "sha1": "9d71e16d89572b3596c4a642d62bce27c1d59687",
+      "downloadedSha1": "6a965c5a4b685f1d3476fd8c82dfceee71d0b478"
+    },
+    {
+      "id": "lure-module",
+      "name": "Lure Module",
+      "title": "File:Lure Module.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/e/ea/Lure_Module.png/revision/latest?cb=20160726023113",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/e/ea/Lure_Module.png/revision/latest/scale-to-width-down/96?cb=20160726023113",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Lure_Module.png",
+      "sha1": "b512d46983d199f3144a9d09a5432d06a2c30b4f",
+      "downloadedSha1": "2fc3854b870d3a1549f94fa36e382508e49f59c6"
+    },
+    {
+      "id": "glacial-lure-module",
+      "name": "Glacial Lure Module",
+      "title": "File:Glacial Lure Module.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/1/16/Glacial_Lure_Module.png/revision/latest?cb=20190517224033",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/1/16/Glacial_Lure_Module.png/revision/latest/scale-to-width-down/96?cb=20190517224033",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Glacial_Lure_Module.png",
+      "sha1": "900c6e20e1cab2fae1e1398d5dc3287dc01da61c",
+      "downloadedSha1": "3875aa8c505c718e2abfd61ac91ebfffc31746bc"
+    },
+    {
+      "id": "mossy-lure-module",
+      "name": "Mossy Lure Module",
+      "title": "File:Mossy Lure Module.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/c/cc/Mossy_Lure_Module.png/revision/latest?cb=20190517224034",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/c/cc/Mossy_Lure_Module.png/revision/latest/scale-to-width-down/96?cb=20190517224034",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Mossy_Lure_Module.png",
+      "sha1": "3d9f1074e5a8f29aa90fe65516ca958d7d57e10e",
+      "downloadedSha1": "240ca1cae38eeb52bac65ef7e2506219a8219c01"
+    },
+    {
+      "id": "magnetic-lure-module",
+      "name": "Magnetic Lure Module",
+      "title": "File:Magnetic Lure Module.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/5/56/Magnetic_Lure_Module.png/revision/latest?cb=20190517224033",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/5/56/Magnetic_Lure_Module.png/revision/latest/scale-to-width-down/96?cb=20190517224033",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Magnetic_Lure_Module.png",
+      "sha1": "91ce397b1d12216fc32be9d417465af4f09f7fb9",
+      "downloadedSha1": "b9250fd6624f36e31088e1ec77f9bf40a63589a6"
+    },
+    {
+      "id": "rainy-lure-module",
+      "name": "Rainy Lure Module",
+      "title": "File:Rainy Lure Module.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/5/53/Rainy_Lure_Module.png/revision/latest?cb=20210428101346",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/5/53/Rainy_Lure_Module.png/revision/latest/scale-to-width-down/96?cb=20210428101346",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Rainy_Lure_Module.png",
+      "sha1": "189ce7f6e0692b506b6a31abbdd30db0c2a7ed7e",
+      "downloadedSha1": "35f307c7b90926d37d64ec8f4acbcd297253affe"
+    },
+    {
+      "id": "golden-lure-module",
+      "name": "Golden Lure Module",
+      "title": "File:Golden Lure Module.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/7/7b/Golden_Lure_Module.png/revision/latest?cb=20230224194323",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/7/7b/Golden_Lure_Module.png/revision/latest/scale-to-width-down/96?cb=20230224194323",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Golden_Lure_Module.png",
+      "sha1": "a5fba3dff0e305cd72dc8b4afe3782e9f2881f5b",
+      "downloadedSha1": "9e893e27dd3cc032f4c99db4213ca243251daefb"
+    },
+    {
+      "id": "raid-pass",
+      "name": "Raid Pass",
+      "title": "File:Raid Pass.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/e/ef/Raid_Pass.png/revision/latest?cb=20170620212443",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/e/ef/Raid_Pass.png/revision/latest/scale-to-width-down/96?cb=20170620212443",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Raid_Pass.png",
+      "sha1": "0a3fe7f9dcf8539b761700d5ca42576e0b401dc3",
+      "downloadedSha1": "49f2f59318bf899e5425717ce40ca4c0af9e6124"
+    },
+    {
+      "id": "premium-battle-pass",
+      "name": "Premium Battle Pass",
+      "title": "File:Premium Battle Pass.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/8/87/Premium_Battle_Pass.png/revision/latest?cb=20170620212452",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/8/87/Premium_Battle_Pass.png/revision/latest/scale-to-width-down/96?cb=20170620212452",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Premium_Battle_Pass.png",
+      "sha1": "73e4bc0e6669f97bfb0bbe7c41fa332590f9ab40",
+      "downloadedSha1": "42d6723998cdc6db605506674b68c24961f87ba8"
+    },
+    {
+      "id": "remote-raid-pass",
+      "name": "Remote Raid Pass",
+      "title": "File:Remote Raid Pass.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/1/13/Remote_Raid_Pass.png/revision/latest?cb=20200507194813",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/1/13/Remote_Raid_Pass.png/revision/latest/scale-to-width-down/96?cb=20200507194813",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Remote_Raid_Pass.png",
+      "sha1": "e4391676edd6dc2ab2b722f61c9d83d7c2c78b50",
+      "downloadedSha1": "4ca7d65636a90b92adc78499f48851d85e88bfbe"
+    },
+    {
+      "id": "max-particle-pack",
+      "name": "Max Particle Pack",
+      "title": "File:Max Particle Pack.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/e/e7/Max_Particle_Pack.png/revision/latest?cb=20240910010503",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/e/e7/Max_Particle_Pack.png/revision/latest/scale-to-width-down/96?cb=20240910010503",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Max_Particle_Pack.png",
+      "sha1": "73c6f9f272e6c7397739f1ddc413647826ed9611",
+      "downloadedSha1": "606a1c19e21ac7c2f42bfd6c67cfadeb2d9274a9"
+    },
+    {
+      "id": "max-mushroom",
+      "name": "Max Mushroom",
+      "title": "File:Max Mushroom.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/5/52/Max_Mushroom.png/revision/latest?cb=20241209161241",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/5/52/Max_Mushroom.png/revision/latest/scale-to-width-down/96?cb=20241209161241",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Max_Mushroom.png",
+      "sha1": "fa06fd3112489fb050ae2daa2c1192015033bd54",
+      "downloadedSha1": "35220d0e77d7b1e0c1d11b46ed3434c039c4076b"
+    },
+    {
+      "id": "fast-tm",
+      "name": "Fast TM",
+      "title": "File:Fast TM.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/a/a9/Fast_TM.png/revision/latest?cb=20170620212502",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/a/a9/Fast_TM.png/revision/latest/scale-to-width-down/96?cb=20170620212502",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Fast_TM.png",
+      "sha1": "26bae565356922aed3f0277b791b0c81d943f617",
+      "downloadedSha1": "29eb2d80488c651dbf3ea981b930565b0e33b086"
+    },
+    {
+      "id": "charged-tm",
+      "name": "Charged TM",
+      "title": "File:Charged TM.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/d/d8/Charged_TM.png/revision/latest?cb=20170620212509",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/d/d8/Charged_TM.png/revision/latest/scale-to-width-down/96?cb=20170620212509",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Charged_TM.png",
+      "sha1": "d218bbe4d0ebc7152bad7cdcd450c99781d58bbf",
+      "downloadedSha1": "37c40cecc79f0918b48836ea096ee18235c5ab0a"
+    },
+    {
+      "id": "elite-fast-tm",
+      "name": "Elite Fast TM",
+      "title": "File:Elite Fast TM.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/c/c1/Elite_Fast_TM.png/revision/latest?cb=20200310222039",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/c/c1/Elite_Fast_TM.png/revision/latest/scale-to-width-down/96?cb=20200310222039",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Elite_Fast_TM.png",
+      "sha1": "bd8af847857529d3e24fe62609c77fbc89bbc193",
+      "downloadedSha1": "c10d7113a5504e510f99ba3e2ae9fca3b0712bfc"
+    },
+    {
+      "id": "elite-charged-tm",
+      "name": "Elite Charged TM",
+      "title": "File:Elite Charged TM.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/d/d8/Elite_Charged_TM.png/revision/latest?cb=20200311064806",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/d/d8/Elite_Charged_TM.png/revision/latest/scale-to-width-down/96?cb=20200311064806",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Elite_Charged_TM.png",
+      "sha1": "7a58baa0520cc2054138c389ecbc63c3a257336b",
+      "downloadedSha1": "c300a6e8b869c249471d3e47139001ffca953361"
+    },
+    {
+      "id": "meteorite",
+      "name": "Meteorite",
+      "title": "File:Meteorite.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/9/9e/Meteorite.png/revision/latest?cb=20230720172335",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/9/9e/Meteorite.png/revision/latest/scale-to-width-down/96?cb=20230720172335",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Meteorite.png",
+      "sha1": "31cfeb99990367e3d704ee0fb40818923875967e",
+      "downloadedSha1": "4d03abe82f99290ceedfd23634306ad943f5784a"
+    },
+    {
+      "id": "mysterious-component",
+      "name": "Mysterious Component",
+      "title": "File:Mysterious Component.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/f/f2/Mysterious_Component.png/revision/latest?cb=20191027020631",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/f/f2/Mysterious_Component.png/revision/latest/scale-to-width-down/96?cb=20191027020631",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Mysterious_Component.png",
+      "sha1": "97930ad6f1ba8b144f2260bd14916a73028bc4fb",
+      "downloadedSha1": "242f2b7ec9bd8e971327e9d3d261581ec6f5f7b6"
+    },
+    {
+      "id": "rocket-radar",
+      "name": "Rocket Radar",
+      "title": "File:Rocket Radar.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/1/1c/Rocket_Radar.png/revision/latest?cb=20191027020654",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/1/1c/Rocket_Radar.png/revision/latest/scale-to-width-down/96?cb=20191027020654",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Rocket_Radar.png",
+      "sha1": "b2c9972e6d124d61988cf564afdc4f6daccac47e",
+      "downloadedSha1": "0b5e954480ac984dbfdc381d55f4cc6fc5a493b7"
+    },
+    {
+      "id": "super-rocket-radar",
+      "name": "Super Rocket Radar",
+      "title": "File:Super Rocket Radar.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/e/eb/Super_Rocket_Radar.png/revision/latest?cb=20191027020721",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/e/eb/Super_Rocket_Radar.png/revision/latest/scale-to-width-down/96?cb=20191027020721",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Super_Rocket_Radar.png",
+      "sha1": "53e4414738159c42f0962c76ff56c9fed70a3404",
+      "downloadedSha1": "542492553e5bc20edad4a59a90941ea292ae59e5"
+    },
+    {
+      "id": "shadow-shard",
+      "name": "Shadow Shard",
+      "title": "File:Shadow Shard.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/2/2e/Shadow_Shard.png/revision/latest?cb=20230518134408",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/2/2e/Shadow_Shard.png/revision/latest/scale-to-width-down/96?cb=20230518134408",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Shadow_Shard.png",
+      "sha1": "1c38e2b3fc90b23ea60f5b692b3ab601300bbb58",
+      "downloadedSha1": "ccb4581aa8b1fd47b1ceb7671a24eab24391573f"
+    },
+    {
+      "id": "purified-gem",
+      "name": "Purified Gem",
+      "title": "File:Purified Gem.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/9/98/Purified_Gem.png/revision/latest?cb=20230518134427",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/9/98/Purified_Gem.png/revision/latest/scale-to-width-down/96?cb=20230518134427",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Purified_Gem.png",
+      "sha1": "f63970aeda453af2cc44b809123a34f058ebbfd7",
+      "downloadedSha1": "37d592d76d9b8c2e721d167738684fa9deea9988"
+    },
+    {
+      "id": "rare-candy",
+      "name": "Rare Candy",
+      "title": "File:Rare Candy.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/a/a2/Rare_Candy.png/revision/latest?cb=20170620212431",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/a/a2/Rare_Candy.png/revision/latest/scale-to-width-down/96?cb=20170620212431",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Rare_Candy.png",
+      "sha1": "befab7c575ef2e8084f124240d5047baa183cc11",
+      "downloadedSha1": "2b8212826b30a5eba4000b3dfb01d2a0dc562e81"
+    },
+    {
+      "id": "rare-candy-xl",
+      "name": "Rare Candy XL",
+      "title": "File:Rare Candy XL.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/a/aa/Rare_Candy_XL.png/revision/latest?cb=20210128013037",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/a/aa/Rare_Candy_XL.png/revision/latest/scale-to-width-down/96?cb=20210128013037",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Rare_Candy_XL.png",
+      "sha1": "366ba8debed5f1fffa7029fc3c5b8b5e0ee79f91",
+      "downloadedSha1": "f578f4b7599a88f129a8d7132a05d39116dd851d"
+    },
+    {
+      "id": "sun-stone",
+      "name": "Sun Stone",
+      "title": "File:Sun Stone.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/0/0a/Sun_Stone.png/revision/latest?cb=20170215214522",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/0/0a/Sun_Stone.png/revision/latest/scale-to-width-down/96?cb=20170215214522",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Sun_Stone.png",
+      "sha1": "c1862eb465220de0743fb0d41adb2543ed74a9fb",
+      "downloadedSha1": "0329cf182fdd9a83431d3928a2fcc2654a5b559f"
+    },
+    {
+      "id": "kings-rock",
+      "name": "King's Rock",
+      "title": "File:King's Rock.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/f/ff/King%27s_Rock.png/revision/latest?cb=20170215214501",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/f/ff/King%27s_Rock.png/revision/latest/scale-to-width-down/96?cb=20170215214501",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:King%27s_Rock.png",
+      "sha1": "4a5af7b1a1ab4409ffdb3376ddc6b81229c88941",
+      "downloadedSha1": "7375a3e2e109953b58a1749b8ea6b3a605eddfe8"
+    },
+    {
+      "id": "metal-coat",
+      "name": "Metal Coat",
+      "title": "File:Metal Coat.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/5/51/Metal_Coat.png/revision/latest?cb=20170215214512",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/5/51/Metal_Coat.png/revision/latest/scale-to-width-down/96?cb=20170215214512",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Metal_Coat.png",
+      "sha1": "035cab2a708eb1b4dbece5f9201d81b97fad1374",
+      "downloadedSha1": "1660bbd7f0c89dce14c03777c653510b03793168"
+    },
+    {
+      "id": "dragon-scale",
+      "name": "Dragon Scale",
+      "title": "File:Dragon Scale.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/2/25/Dragon_Scale.png/revision/latest?cb=20170215214450",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/2/25/Dragon_Scale.png/revision/latest/scale-to-width-down/96?cb=20170215214450",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Dragon_Scale.png",
+      "sha1": "d2bf2fcc29332747b21eac67c39b3fb6295f4950",
+      "downloadedSha1": "1a6f51723b4238e67763130f7711c232b058b74d"
+    },
+    {
+      "id": "up-grade",
+      "name": "Up-Grade",
+      "title": "File:Up-Grade.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/4/47/Up-Grade.png/revision/latest?cb=20170215214531",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/4/47/Up-Grade.png/revision/latest/scale-to-width-down/96?cb=20170215214531",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Up-Grade.png",
+      "sha1": "5d18891084ed7580a9c959714ede01db0ec50ad5",
+      "downloadedSha1": "e0261d1ae1db184256b9d52167fa94ad81522025"
+    },
+    {
+      "id": "sinnoh-stone",
+      "name": "Sinnoh Stone",
+      "title": "File:Sinnoh Stone.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/3/3e/Sinnoh_Stone.png/revision/latest?cb=20181113130011",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/3/3e/Sinnoh_Stone.png/revision/latest/scale-to-width-down/96?cb=20181113130011",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Sinnoh_Stone.png",
+      "sha1": "ea2c8a62db561bee394c6261f1455b6a9a4b6243",
+      "downloadedSha1": "2aa775bd4202aff123f857b6f13e05359deaacdf"
+    },
+    {
+      "id": "unova-stone",
+      "name": "Unova Stone",
+      "title": "File:Unova Stone.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/6/63/Unova_Stone.png/revision/latest?cb=20190822083147",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/6/63/Unova_Stone.png/revision/latest/scale-to-width-down/96?cb=20190822083147",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Unova_Stone.png",
+      "sha1": "67f9b0ac08c973fef9dbe0bf782f0053e983cb65",
+      "downloadedSha1": "7f79d58856bee148c8b39aae9229e3f5692bbcfb"
+    },
+    {
+      "id": "gimmighoul-coins",
+      "name": "Gimmighoul Coins",
+      "title": "File:Gimmighoul Coins.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/a/a9/Gimmighoul_Coins.png/revision/latest?cb=20221103121027",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/a/a9/Gimmighoul_Coins.png/revision/latest/scale-to-width-down/96?cb=20221103121027",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Gimmighoul_Coins.png",
+      "sha1": "e925bbbb98c82ab29e41e4e293e4ff8b2305c444",
+      "downloadedSha1": "0bed631d5b10817fbe4d73ede24442610158744f"
+    },
+    {
+      "id": "sweet-apple",
+      "name": "Sweet Apple",
+      "title": "File:Sweet Apple.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/2/2a/Sweet_Apple.png/revision/latest?cb=20250411204144",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/2/2a/Sweet_Apple.png/revision/latest/scale-to-width-down/96?cb=20250411204144",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Sweet_Apple.png",
+      "sha1": "cc209828fb461aaf361ddae9c4afb2d2680afab6",
+      "downloadedSha1": "f1b5eb562af4c0badf1f7909c883eb27886b4913"
+    },
+    {
+      "id": "tart-apple",
+      "name": "Tart Apple",
+      "title": "File:Tart Apple.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/8/81/Tart_Apple.png/revision/latest?cb=20250411204115",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/8/81/Tart_Apple.png/revision/latest/scale-to-width-down/96?cb=20250411204115",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Tart_Apple.png",
+      "sha1": "152bf6d395bcaaabfa403264805b0de5d5f22340",
+      "downloadedSha1": "878911d87fc9cc5c83663fce75f531fd8ae15641"
+    },
+    {
+      "id": "syrupy-apple",
+      "name": "Syrupy Apple",
+      "title": "File:Syrupy Apple.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/4/42/Syrupy_Apple.png/revision/latest?cb=20250722190112",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/4/42/Syrupy_Apple.png/revision/latest/scale-to-width-down/96?cb=20250722190112",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Syrupy_Apple.png",
+      "sha1": "0060e7de472457999cec413afe181f4cc9deaa11",
+      "downloadedSha1": "fe298d7e4d1dbf3786435446af5f0402cc6c6981"
+    },
+    {
+      "id": "silver-bottle-cap",
+      "name": "Silver Bottle Cap",
+      "title": "File:Silver Bottle Cap.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/4/4a/Silver_Bottle_Cap.png/revision/latest?cb=20250430145556",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/4/4a/Silver_Bottle_Cap.png/revision/latest/scale-to-width-down/96?cb=20250430145556",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Silver_Bottle_Cap.png",
+      "sha1": "67479c4bf206d21797e296103983326b6100d84d",
+      "downloadedSha1": "c7352549ce05cab7032fcd1c3bcadd8f67a282ac"
+    },
+    {
+      "id": "gold-bottle-cap",
+      "name": "Gold Bottle Cap",
+      "title": "File:Gold Bottle Cap.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/a/a8/Gold_Bottle_Cap.png/revision/latest?cb=20250430145700",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/a/a8/Gold_Bottle_Cap.png/revision/latest/scale-to-width-down/96?cb=20250430145700",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Gold_Bottle_Cap.png",
+      "sha1": "bb3c8edb96396e9a237cb2d3810a7fecbb1d541a",
+      "downloadedSha1": "2ebdaffc90127f301438b2c737537bb995523096"
+    },
+    {
+      "id": "infinite-incubator",
+      "name": "Egg Incubator ∞",
+      "title": "File:Incubator Unlimited.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/a/a4/Incubator_Unlimited.png/revision/latest?cb=20170822025125",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/a/a4/Incubator_Unlimited.png/revision/latest/scale-to-width-down/96?cb=20170822025125",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Incubator_Unlimited.png",
+      "sha1": "0ee5f2be31b54a14f69d47cc445e5d1477b25913",
+      "downloadedSha1": "54387c9140b012586db9050ebd7465570a933a13"
+    },
+    {
+      "id": "egg-incubator",
+      "name": "Egg Incubator",
+      "title": "File:Incubator Limited.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/d/db/Incubator_Limited.png/revision/latest?cb=20170822025124",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/d/db/Incubator_Limited.png/revision/latest/scale-to-width-down/96?cb=20170822025124",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Incubator_Limited.png",
+      "sha1": "8034da8c5e36992b27ca94c59e98d5516667f6b5",
+      "downloadedSha1": "d294c679f7eaf771240235beb270e724f38c32ce"
+    },
+    {
+      "id": "super-incubator",
+      "name": "Super Incubator",
+      "title": "File:Super Incubator.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/d/d5/Super_Incubator.png/revision/latest?cb=20170822025125",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/d/d5/Super_Incubator.png/revision/latest/scale-to-width-down/96?cb=20170822025125",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Super_Incubator.png",
+      "sha1": "2a9a420d03c0d41dbc27468279068a3f7d99b427",
+      "downloadedSha1": "07e671b8e0c8efbd271f73e8000d8051b0a9f750"
+    },
+    {
+      "id": "gift",
+      "name": "Gift",
+      "title": "File:Gift.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/2/24/Gift.png/revision/latest?cb=20180621111655",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/2/24/Gift.png/revision/latest/scale-to-width-down/96?cb=20180621111655",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Gift.png",
+      "sha1": "13fa71cdb1f3b2038e7d547d93140b7ad6399079",
+      "downloadedSha1": "649be26a27e6ce8059aee3d4dfeeaef2a46a9344"
+    },
+    {
+      "id": "sponsored-gift",
+      "name": "Sponsored Gift",
+      "title": "File:Sponsored Gift.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/f/f4/Sponsored_Gift.png/revision/latest?cb=20200702191821",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/f/f4/Sponsored_Gift.png/revision/latest/scale-to-width-down/96?cb=20200702191821",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Sponsored_Gift.png",
+      "sha1": "e9395448fced028d0ea321fd4d4ea2ce9877d7ea",
+      "downloadedSha1": "ded90439d5edcfc041c5209b9916ab1b90ffdd33"
+    },
+    {
+      "id": "stickers",
+      "name": "Stickers",
+      "title": "File:Stickers.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/7/75/Stickers.png/revision/latest?cb=20221216151657",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/7/75/Stickers.png/revision/latest/scale-to-width-down/96?cb=20221216151657",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Stickers.png",
+      "sha1": "05a6827a3750b4fec9b4d07061cbb68707520846",
+      "downloadedSha1": "70dbdd70d5eabe3615ffcdbf50a82b97762e9cd3"
+    },
+    {
+      "id": "camera",
+      "name": "Camera",
+      "title": "File:Camera.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/8/80/Camera.png/revision/latest?cb=20190218232405",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/8/80/Camera.png/revision/latest/scale-to-width-down/96?cb=20190218232405",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Camera.png",
+      "sha1": "9069e11f91bbc02bb9bd76761a6425a1c0ae039a",
+      "downloadedSha1": "2a801f661c219423a78efff67e104cf03c94b0e2"
+    },
+    {
+      "id": "zygarde-cube",
+      "name": "Zygarde Cube",
+      "title": "File:Zygarde Cube.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/a/a9/Zygarde_Cube.png/revision/latest?cb=20230720172130",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/a/a9/Zygarde_Cube.png/revision/latest/scale-to-width-down/96?cb=20230720172130",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Zygarde_Cube.png",
+      "sha1": "300333c6a90311e72d8762cc372e9a98f82f8ada",
+      "downloadedSha1": "428cd24a425bba695df53e3bc6ed163c300e932c"
+    },
+    {
+      "id": "explorer-gadget",
+      "name": "Explorer Gadget",
+      "title": "File:Explorer Gadget.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/c/cd/Explorer_Gadget.png/revision/latest?cb=20260611131405",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/c/cd/Explorer_Gadget.png/revision/latest/scale-to-width-down/96?cb=20260611131405",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Explorer_Gadget.png",
+      "sha1": "6ff5363a837cd8ac73104cd08f100f2252068f7a",
+      "downloadedSha1": "b59c164b345477367208aa58f0154f94ab806906"
+    },
+    {
+      "id": "link-holder",
+      "name": "Link Holder",
+      "title": "File:Link Holder.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/6/6e/Link_Holder.png/revision/latest?cb=20260224212744",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/6/6e/Link_Holder.png/revision/latest/scale-to-width-down/96?cb=20260224212744",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Link_Holder.png",
+      "sha1": "f71018c3c1ff2338b62e5c350eb169958628abe9",
+      "downloadedSha1": "a79820e4611006e83a3225909167cf7c883ec495"
+    },
+    {
+      "id": "team-medallion",
+      "name": "Team Medallion",
+      "title": "File:Team Medallion.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/4/4d/Team_Medallion.png/revision/latest?cb=20190218043507",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/4/4d/Team_Medallion.png/revision/latest/scale-to-width-down/96?cb=20190218043507",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Team_Medallion.png",
+      "sha1": "d886000977158b4ae4670abd3c98552cbdbc5667",
+      "downloadedSha1": "593df1dde0174bec7265c4bf416652e7fc73b73b"
+    },
+    {
+      "id": "tickets",
+      "name": "Tickets",
+      "title": "File:Ticket.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/1/1e/Ticket.png/revision/latest?cb=20200702191821",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/1/1e/Ticket.png/revision/latest/scale-to-width-down/96?cb=20200702191821",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Ticket.png",
+      "sha1": "8dc35f87f85ae14e3f0586df92513e0fb7df9947",
+      "downloadedSha1": "11b0d24b14da2fefb983f13bba6a86909e7c404a"
+    },
+    {
+      "id": "lucky-trinket",
+      "name": "Lucky Trinket",
+      "title": "File:Lucky Trinket.png",
+      "url": "https://static.wikia.nocookie.net/pokemongo/images/0/08/Lucky_Trinket.png/revision/latest?cb=20250117221902",
+      "thumburl": "https://static.wikia.nocookie.net/pokemongo/images/0/08/Lucky_Trinket.png/revision/latest/scale-to-width-down/96?cb=20250117221902",
+      "descriptionurl": "https://pokemongo.fandom.com/wiki/File:Lucky_Trinket.png",
+      "sha1": "43ce48a4aee4f5350ea8d92ce60efb464c87c4bf",
+      "downloadedSha1": "10c2066b6590fbc1c6a8e9a5b0d5c0522a159348"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ export interface SelectOption<T extends string = string> {
 interface SelectInputProps<T extends string = string> {
   id: string;
   label?: string;
+  labelAction?: ReactNode;
   value: T;
   options: Array<SelectOption<T>>;
   onChange: (value: T) => void;
@@ -19,6 +20,7 @@ interface SelectInputProps<T extends string = string> {
 export function SelectInput<T extends string = string>({
   id,
   label,
+  labelAction,
   value,
   options,
   onChange,
@@ -28,11 +30,11 @@ export function SelectInput<T extends string = string>({
 }: SelectInputProps<T>) {
   return (
     <div className={`input-group ${className}`.trim()}>
-      {label ? (
-        <label className="input-label" htmlFor={id}>
+      {label ? labelAction ? (
+        <div className="input-label-row"><label className="input-label" htmlFor={id}>
           {label}
-        </label>
-      ) : null}
+        </label>{labelAction}</div>
+      ) : <label className="input-label" htmlFor={id}>{label}</label> : null}
       <div className="input-control select-control">
         {prefix ? <span className="input-affix input-prefix">{prefix}</span> : null}
         <select

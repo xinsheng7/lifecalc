@@ -12,7 +12,8 @@
     "lint": "eslint . --ignore-pattern dist",
     "test:calculations": "node scripts/verify-calculations.mjs",
     "test:unit": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:snapshots": "playwright test --config playwright.snapshots.config.ts"
   },
   "dependencies": {
     "react": "19.2.6",

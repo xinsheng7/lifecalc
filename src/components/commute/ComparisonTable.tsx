@@ -1,5 +1,6 @@
 import type { Route, RouteCalculation } from '@/src/types/commute';
 import { formatCurrency, formatNumber } from '@/src/utils/formatters';
+import { ScrollRegion } from '@/src/components/common/ScrollRegion';
 
 interface ComparisonTableProps {
   routeA: Route;
@@ -27,7 +28,7 @@ export function ComparisonTable({ routeA, routeB, routeACalculation, routeBCalcu
         <div><p className="eyebrow">Side by side</p><h2 id="comparison-title">Trip comparison</h2></div>
         <p>One-way figures</p>
       </div>
-      <div className="table-scroll">
+      <ScrollRegion className="table-scroll" label="Route comparison table">
         <table className="comparison-table">
           <thead><tr><th scope="col">Metric</th><th scope="col">{routeAName}</th><th scope="col">{routeBName}</th></tr></thead>
           <tbody>
@@ -38,7 +39,7 @@ export function ComparisonTable({ routeA, routeB, routeACalculation, routeBCalcu
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
     </section>
   );
 }

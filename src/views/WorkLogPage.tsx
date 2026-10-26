@@ -113,7 +113,7 @@ export function WorkLogPage() {
       tone: persisted ? 'success' : 'neutral',
       message: persisted
         ? `${editingId ? 'Updated' : 'Added'} ${version}.`
-        : `${editingId ? 'Updated' : 'Added'} ${version} for this session, but browser storage is unavailable.`,
+        : `${editingId ? 'Updated' : 'Added'} ${version}, but saving is not confirmed. Check the storage notice before closing.`,
     });
     setCurrentPage(1);
     resetDraft();
@@ -123,7 +123,7 @@ export function WorkLogPage() {
     setEditingId(entry.id);
     setDraft({ version: entry.version, releaseDate: entry.releaseDate, notes: entry.notes });
     setSaveStatus({ tone: 'neutral', message: `Editing ${entry.version}.` });
-    document.getElementById('work-log-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById('work-log-form')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
   };
 
   const handleDelete = async (entry: WorkVersion) => {
@@ -135,7 +135,7 @@ export function WorkLogPage() {
       tone: persisted ? 'success' : 'neutral',
       message: persisted
         ? `Deleted ${versionLabel}.`
-        : `Deleted ${versionLabel} for this session, but browser storage is unavailable.`,
+        : `Deletion of ${versionLabel} is not confirmed saved. Check the storage notice before closing.`,
     });
   };
 

@@ -1,0 +1,13 @@
+.loading-label { display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; }
+.loading-spinner { display: inline-block; flex: 0 0 14px; width: 14px; height: 14px; box-sizing: border-box; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: loading-spin 900ms linear infinite; vertical-align: middle; }
+.dashboard-f1-status > .loading-spinner { width: 14px; height: 14px; background: transparent; }
+.network-activity { position: fixed; z-index: 100; top: 0; left: 0; right: 0; height: 3px; overflow: hidden; background: color-mix(in srgb, var(--forest) 12%, transparent); pointer-events: none; }
+.network-activity > span { display: block; width: 32%; height: 100%; background: var(--forest); animation: loading-progress 1.5s ease-in-out infinite; }
+.media-loading { background: var(--surface-soft); animation: loading-media 1.5s ease-in-out infinite; }
+@keyframes loading-spin { to { transform: rotate(360deg); } }
+@keyframes loading-progress { from { transform: translateX(-100%); } to { transform: translateX(413%); } }
+@keyframes loading-media { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner, .network-activity > span, .media-loading, .sync-icon.is-spinning { animation: none !important; }
+  .network-activity > span { width: 100%; }
+}

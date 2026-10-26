@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from '@/src/App';
 import { RouteErrorBoundary } from '@/src/components/common/RouteErrorBoundary';
@@ -9,12 +9,11 @@ import { CashHoldingsCard } from '@/src/components/finance/CashHoldingsCard';
 import { PurchaseOpportunityCard } from '@/src/components/finance/PurchaseOpportunityCard';
 import { useLocalStorage } from '@/src/hooks/useLocalStorage';
 import { PERSISTENCE_EVENT } from '@/src/hooks/useLocalStorage';
-import type { CashHolding, Purchase } from '@/src/types/finance';
-import { ParkingSamanPage } from '@/src/views/ParkingSamanPage';
 import { WorkLogPage } from '@/src/views/WorkLogPage';
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   window.localStorage.clear();
   Reflect.deleteProperty(navigator, 'locks');
 });
@@ -57,7 +56,7 @@ describe('shared controls', () => {
     window.history.replaceState({}, '', '/travel/budget');
     try {
       render(<App />);
-      const currencySelect = screen.getByLabelText('Destination currency');
+      const currencySelect = screen.getByLabelText('Expense currency');
       currencySelect.focus();
 
       fireEvent.keyDown(currencySelect, { key: 'c' });
@@ -71,6 +70,19 @@ describe('shared controls', () => {
 });
 
 describe('local storage updates', () => {
+  it('shows saving without a failure warning before database acknowledgement', () => {
+    render(<App />);
+    fireEvent(window, new CustomEvent(PERSISTENCE_EVENT, {
+      detail: { key: 'lifecalc.finance', persisted: false, pending: true },
+    }));
+    expect(document.querySelector('.global-storage-status')).toHaveTextContent('Saving…');
+    expect(screen.queryByText('Changes are not confirmed saved')).not.toBeInTheDocument();
+    fireEvent(window, new CustomEvent(PERSISTENCE_EVENT, {
+      detail: { key: 'lifecalc.finance', persisted: true },
+    }));
+    expect(document.querySelector('.global-storage-status')).toHaveTextContent('Saved locally');
+  });
+
   it('applies functional updates to the newest stored value', () => {
     const normalize = (value: unknown) => value as { first: number; second: number };
     function Harness() {
@@ -99,15 +111,15 @@ describe('local storage updates', () => {
     expect(JSON.parse(window.localStorage.getItem('test.sync') ?? '{}')).toEqual({ first: 9, second: 2 });
   });
 
-  it('keeps the application in session-only mode until the failed key is saved', () => {
+  it('shows SQLite as unavailable until the failed key is saved', () => {
 
     render(<App />);
 
     fireEvent(window, new CustomEvent(PERSISTENCE_EVENT, { detail: { key: 'lifecalc.travel', persisted: false } }));
-    expect(document.querySelector('.storage-note-session')).toHaveTextContent('Session only');
+    expect(document.querySelector('.storage-note-session')).toHaveTextContent('Save pending');
 
     fireEvent(window, new CustomEvent(PERSISTENCE_EVENT, { detail: { key: 'lifecalc.finance', persisted: true } }));
-    expect(document.querySelector('.storage-note-session')).toHaveTextContent('Session only');
+    expect(document.querySelector('.storage-note-session')).toHaveTextContent('Save pending');
 
     fireEvent(window, new CustomEvent(PERSISTENCE_EVENT, { detail: { key: 'lifecalc.travel', persisted: true } }));
     expect(document.querySelector('.storage-note-saved')).toHaveTextContent('Saved locally');
@@ -115,6 +127,22 @@ describe('local storage updates', () => {
 });
 
 describe('fixed deposit state', () => {
+  it('adds a stock/share holding with its own type', () => {
+    const holdings: CashHolding[] = [{
+      id: 'cash', name: 'Cash', balance: 100, annualRatePercent: 2,
+      isEpf: false, fixedDepositTenureMonths: null,
+    }];
+    let nextHoldings = holdings;
+    const onChange = vi.fn((update) => {
+      nextHoldings = typeof update === 'function' ? update(nextHoldings) : update;
+    });
+
+    render(<CashHoldingsCard holdings={holdings} includeEpf={false} onIncludeEpfChange={vi.fn()} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: '+ Add Stock/Share' }));
+
+    expect(nextHoldings[1]).toMatchObject({ isStock: true, fixedDepositTenureMonths: null, annualRatePercent: 0, goalTag: 'investment' });
+  });
+
   it('persists a local placement date when a fixed deposit is added', () => {
     const holdings: CashHolding[] = [{
       id: 'cash',
@@ -148,7 +176,8 @@ describe('fixed deposit state', () => {
     });
 
     render(<CashHoldingsCard holdings={holdings} includeEpf={false} onIncludeEpfChange={vi.fn()} onChange={onChange} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Move Alpha down' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Alpha' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move Alpha down' }));
 
     expect(nextHoldings.map((holding) => holding.id)).toEqual(['bravo', 'alpha']);
   });
@@ -175,44 +204,15 @@ describe('work log rendering', () => {
   });
 });
 
-describe('parking saman records', () => {
-  it('captures the click time immediately with the quick add button', () => {
-    const beforeClick = Date.now();
-    render(<ParkingSamanPage />);
-
-    fireEvent.click(screen.getByRole('button', { name: /add now/i }));
-
-    const stored = JSON.parse(window.localStorage.getItem('lifecalc.parkingSaman') ?? '{}');
-    const recordedAt = new Date(stored.records[0].occurredAt).getTime();
-    expect(stored.records).toHaveLength(1);
-    expect(recordedAt).toBeGreaterThanOrEqual(beforeClick);
-    expect(recordedAt).toBeLessThanOrEqual(Date.now());
-    expect(stored.records[0]).toMatchObject({ amount: null, note: '' });
-  });
-
-  it('adds a manual record and lets the saved record be edited', () => {
-    render(<ParkingSamanPage />);
-    fireEvent.click(screen.getByRole('button', { name: /add manually/i }));
-    fireEvent.change(screen.getByLabelText(/date and time/i), { target: { value: '2026-08-30T14:20' } });
-    fireEvent.change(screen.getByLabelText(/amount/i), { target: { value: '30' } });
-    fireEvent.change(screen.getByLabelText(/note/i), { target: { value: 'City centre' } });
-    fireEvent.click(screen.getByRole('button', { name: /save record/i }));
-
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-    fireEvent.change(screen.getByLabelText(/amount/i), { target: { value: '50' } });
-    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
-
-    const stored = JSON.parse(window.localStorage.getItem('lifecalc.parkingSaman') ?? '{}');
-    expect(stored.records[0]).toMatchObject({ amount: 50, note: 'City centre' });
-  });
-});
+// Parking interaction regressions are in parking-redesign.test.tsx.
 
 describe('goals page rendering', () => {
   it('renders goal outcome metrics with accessible structure', () => {
     window.history.replaceState({}, '', '/goals');
     try {
       render(<App />);
-      expect(screen.getByRole('heading', { name: /Turn the next big thing into a monthly plan/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/\S/);
+      expect(screen.getByRole('heading', { name: 'Build the plan' })).toBeInTheDocument();
       expect(screen.getByText('Target')).toBeInTheDocument();
       expect(screen.getAllByText('Already saved').length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText('Projected at date')).toBeInTheDocument();
@@ -243,6 +243,56 @@ describe('purchase installment calculation', () => {
     fireEvent.click(screen.getByRole('button', { name: '12m' }));
     expect(nextPurchase.installmentMonths).toBe(12);
     expect(nextPurchase.monthlyPayment).toBe(383.25);
+  });
+
+  it('loads popular commitment presets and expands payoff schedule', () => {
+    let currentPurchase: Purchase = {
+      name: 'Phone',
+      price: 4599,
+      paymentMode: 'installment',
+      downPayment: 0,
+      monthlyPayment: 400,
+      installmentMonths: 12,
+    };
+    const onChange = vi.fn((update) => {
+      currentPurchase = typeof update === 'function' ? update(currentPurchase) : update;
+    });
+
+    const { rerender } = render(
+      <PurchaseOpportunityCard
+        holdings={[{ id: 'c1', name: 'Cash', balance: 20000, annualRatePercent: 3, isEpf: false, fixedDepositTenureMonths: null }]}
+        purchase={currentPurchase}
+        monthlyIncome={6000}
+        hourlyTimeValue={30}
+        onChange={onChange}
+      />
+    );
+
+    // Apply iPhone preset
+    const presetBtn = screen.getByRole('button', { name: /\+ iPhone 16 Pro/i });
+    fireEvent.click(presetBtn);
+    expect(currentPurchase.name).toBe('iPhone 16 Pro');
+    expect(currentPurchase.price).toBe(4999);
+    expect(currentPurchase.installmentMonths).toBe(24);
+    expect(currentPurchase.planType).toBe('zero_interest');
+
+    // Rerender with updated purchase
+    rerender(
+      <PurchaseOpportunityCard
+        holdings={[{ id: 'c1', name: 'Cash', balance: 20000, annualRatePercent: 3, isEpf: false, fixedDepositTenureMonths: null }]}
+        purchase={currentPurchase}
+        monthlyIncome={6000}
+        hourlyTimeValue={30}
+        onChange={onChange}
+      />
+    );
+
+    // Click schedule toggle button
+    const scheduleToggle = screen.getByRole('button', { name: /Payoff Schedule/i });
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    fireEvent.click(scheduleToggle);
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.getByText('🎉 Debt-Free')).toBeInTheDocument();
   });
 });
 
@@ -296,3 +346,16 @@ describe('text input control', () => {
   });
 });
 
+describe('complete record reset', () => {
+  it('includes parking records and settings', async () => {
+    window.history.replaceState({}, '', '/');
+    window.localStorage.setItem('lifecalc.parkingSaman', JSON.stringify({ records: [], workDays: [1], benchmarkDailyRate: 15 }));
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    try {
+      render(<App />);
+      fireEvent.click(screen.getByRole('button', { name: 'Reset all data', hidden: true }));
+      await waitFor(() => expect(window.localStorage.getItem('lifecalc.parkingSaman')).toBeNull());
+      expect(screen.getByText(/All saved records, including parking saman, were reset/)).toBeInTheDocument();
+    } finally { confirm.mockRestore(); }
+  });
+});

@@ -1,13 +1,21 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { PageHeader } from '@/src/components/common/PageHeader';
-import { ScenarioBar } from '@/src/components/common/ScenarioBar';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { TripManager } from '@/src/components/travel/TripManager';
+import '@/src/components/travel/travel.css';
 import { UndoNotice } from '@/src/components/common/UndoNotice';
 import { GettingThereCard } from '@/src/components/travel/GettingThereCard';
 import { TravelTradeOffCard } from '@/src/components/travel/TravelTradeOffCard';
 import { TripBudgetCard } from '@/src/components/travel/TripBudgetCard';
 import { TripPresetsBar } from '@/src/components/travel/TripPresetsBar';
+import { TripAirportCard } from '@/src/components/travel/TripAirportCard';
+import { BudgetCurrencyEquivalent, BudgetRateProvenance } from '@/src/components/travel/BudgetCurrencyEquivalent';
+import { TravelRateControl } from '@/src/components/travel/TravelRateControl';
+import { getTravelDisplayCurrency, getTravelDisplayRate } from '@/src/utils/travelDisplayCurrency';
+import { JapanItineraryPlanner } from '@/src/components/travel/JapanItineraryPlanner';
+import { japanPlaceName } from '@/src/data/japanPlaceNames';
+import { EMPTY_JAPAN_ITINERARY } from '@/src/data/japanTravel';
 import { useLocalStorage } from '@/src/hooks/useLocalStorage';
 import type { LocalStorageUpdate } from '@/src/hooks/useLocalStorage';
 import {
@@ -29,7 +37,7 @@ import {
 import type { CommuteState } from '@/src/types/commute';
 import type { FinanceState } from '@/src/types/finance';
 import type { ScenarioRecord } from '@/src/types/scenarios';
-import type { TravelBudgetState, TravelState, TravelTab } from '@/src/types/travel';
+import type { JapanItinerary, TravelBudgetState, TravelState, TravelTab } from '@/src/types/travel';
 import { formatCurrency } from '@/src/utils/formatters';
 import { handleTabListKeyDown } from '@/src/utils/accessibility';
 import {
@@ -44,6 +52,7 @@ import {
 } from '@/src/utils/yieldCalculator';
 
 interface TravelPageProps {
+  quickActions?: ReactNode;
   routeTab?: TravelTab;
   onRouteTabChange?: (tab: TravelTab) => void;
 }
@@ -77,7 +86,7 @@ function mergeChangedFields<T extends object>(displayed: T, current: T, next: T)
   ) as T;
 }
 
-export function TravelPage({ routeTab, onRouteTabChange }: TravelPageProps = {}) {
+export function TravelPage({ quickActions, routeTab, onRouteTabChange }: TravelPageProps = {}) {
   const [legacyTravel] = useLocalStorage<TravelState>(
     'lifecalc.travel',
     DEFAULT_TRAVEL_STATE,
@@ -123,6 +132,31 @@ export function TravelPage({ routeTab, onRouteTabChange }: TravelPageProps = {})
 
   const { budget, transport, activeTab: savedActiveTab } = travel;
   const activeTab = routeTab ?? savedActiveTab;
+  const miniTotalRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (activeTab !== 'budget') return;
+    const mini = miniTotalRef.current;
+    const header = document.querySelector<HTMLElement>('.mobile-header');
+    if (!mini || !header) return;
+    const measure = () => {
+      mini.closest<HTMLElement>('.travel-budget-page')?.style.setProperty('--budget-sticky-top', `${header.getBoundingClientRect().height}px`);
+      mini.closest<HTMLElement>('.travel-budget-page')?.style.setProperty('--budget-mini-height', `${mini.getBoundingClientRect().height}px`);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    observer.observe(mini);
+    return () => observer.disconnect();
+  }, [activeTab]);
+  const itinerary = travel.itinerary ?? EMPTY_JAPAN_ITINERARY;
+  const updateItinerary = (update: LocalStorageUpdate<JapanItinerary>) => updateTravel(current => ({
+    ...current,
+    itinerary: typeof update === 'function' ? update(current.itinerary ?? EMPTY_JAPAN_ITINERARY) : update,
+  }));
   const [replacedState, setReplacedState] = useState<{
     kind: 'budget' | 'transport';
     budget?: TravelBudgetState;
@@ -285,33 +319,39 @@ export function TravelPage({ routeTab, onRouteTabChange }: TravelPageProps = {})
   };
 
   return (
-    <div className="page-shell travel-page">
-      <PageHeader
-        eyebrow="Travel & trip optimizer"
-        title="Plan vacations without guessing the trade-offs."
-        description="Estimate international vacation budgets with dated, editable reference rates, compare regional transit options, and see how your trips are funded by your cash yield."
-        accent="blue"
-        control={(
-          <div className="travel-header-summary">
-            <span>Current trip target</span>
-            <strong>{formatCurrency(budgetCalculation.totalTripCostMyr)}</strong>
-            <small>
-              {budget.destinationName || 'Vacation'} · {formatCurrency(budgetCalculation.costPerPersonMyr)}/pax ({budget.paxCount} {budget.paxCount === 1 ? 'pax' : 'pax'})
-            </small>
+    <div className={`page-shell travel-page${activeTab === 'budget' ? ' travel-budget-page' : ''}`}>
+      <header className="travel-dashboard-header">
+        <div className="travel-title-row">
+          <div className="travel-heading">
+            <p className="eyebrow">Travel & trip optimizer</p>
+            <h1>{budget.destinationName || 'Plan your next trip'}</h1>
           </div>
-        )}
-      />
-
-      <ScenarioBar
-        label="Travel"
-        items={scenarios.items}
-        activeId={activeScenarioId}
-        onSelect={selectScenario}
-        onNew={() => createScenario(false)}
-        onDuplicate={() => createScenario(true)}
-        onRename={renameScenario}
-        onDelete={deleteScenario}
-      />
+          <TripManager
+            items={scenarios.items}
+            activeId={activeScenarioId}
+            onSelect={selectScenario}
+            onNew={() => createScenario(false)}
+            onDuplicate={() => createScenario(true)}
+            onRename={renameScenario}
+            onDelete={deleteScenario}
+          />
+        </div>
+        <div className="travel-trip-metrics" aria-label="Trip overview">
+          <div className="travel-header-metric"><span>Duration</span><strong>{budget.durationDays} days / {budget.durationNights} nights</strong></div>
+          <div className="travel-header-metric"><span>Travelers</span><strong>{budget.paxCount.toLocaleString('en-MY')} {budget.paxCount === 1 ? 'person' : 'people'}</strong></div>
+          <div className={`travel-primary-budget travel-header-metric${formatCurrency(budgetCalculation.totalTripCostMyr).length > 14 ? ' has-long-value' : ''}`}>
+            <span>Total trip estimate · MYR</span>
+            <strong style={{ fontSize: `clamp(12px, calc((100cqi - 8px) / ${Math.max(12, formatCurrency(budgetCalculation.totalTripCostMyr).length)} * 1.7), 34px)` }}>{formatCurrency(budgetCalculation.totalTripCostMyr)}</strong>
+            <small>Includes {budget.expenses.contingencyPercent}% safety buffer</small>
+          </div>
+          <div className={`travel-header-metric travel-header-per-person${formatCurrency(budgetCalculation.costPerPersonMyr).length > 14 ? ' has-long-value' : ''}`}><span>Per person</span><strong style={{ fontSize: `clamp(15px, calc((100cqi - 8px) / ${Math.max(12, formatCurrency(budgetCalculation.costPerPersonMyr).length)} * 1.7), 24px)` }}>{formatCurrency(budgetCalculation.costPerPersonMyr)}</strong></div>
+        </div>
+        {getTravelDisplayCurrency(budget) !== 'MYR' ? <details className="travel-header-exchange"><summary><BudgetCurrencyEquivalent amount={budgetCalculation.totalTripCostMyr} rate={getTravelDisplayRate(budget)} /><span>Rate details</span></summary><div className="travel-exchange-details-body">
+          <BudgetRateProvenance rate={getTravelDisplayRate(budget)} />
+          <TravelRateControl key={`${activeScenarioId}:${getTravelDisplayCurrency(budget)}`} budget={budget} onChange={update => updateTravel(current => ({ ...current, budget: typeof update === 'function' ? update(current.budget) : update }))} />
+        </div></details> : null}
+        <div className="travel-header-actions">{quickActions}</div>
+      </header>
 
       <div className="travel-tab-bar" role="tablist" aria-label="Travel views" onKeyDown={handleTabListKeyDown}>
         <button
@@ -325,7 +365,7 @@ export function TravelPage({ routeTab, onRouteTabChange }: TravelPageProps = {})
           onClick={() => handleTabChange('budget')}
         >
           <span className="travel-tab-icon" aria-hidden="true">✈️</span>
-          <span>Vacation Budget & Currency</span>
+          <span>Trip budget</span>
         </button>
         <button
           type="button"
@@ -338,15 +378,24 @@ export function TravelPage({ routeTab, onRouteTabChange }: TravelPageProps = {})
           onClick={() => handleTabChange('transport')}
         >
           <span className="travel-tab-icon" aria-hidden="true">🚗</span>
-          <span>Regional Transport (Drive vs. Fly vs. Train)</span>
+          <span>Compare transport</span>
         </button>
+        <button
+          type="button" role="tab" id="travel-tab-itinerary" aria-controls="travel-panel-itinerary"
+          aria-selected={activeTab === 'itinerary'} tabIndex={activeTab === 'itinerary' ? 0 : -1}
+          className={activeTab === 'itinerary' ? 'travel-tab-btn travel-tab-active' : 'travel-tab-btn'}
+          onClick={() => handleTabChange('itinerary')}
+        ><span className="travel-tab-icon" aria-hidden="true">🗾</span><span>Japan itinerary</span></button>
       </div>
 
       {activeTab === 'budget' ? (
         <div id="travel-panel-budget" role="tabpanel" aria-labelledby="travel-tab-budget" tabIndex={0}>
+          <div ref={miniTotalRef} className="budget-mini-total" aria-label="Current trip estimate"><span>Trip estimate</span><strong>{formatCurrency(budgetCalculation.totalTripCostMyr)}</strong><BudgetCurrencyEquivalent amount={budgetCalculation.totalTripCostMyr} rate={getTravelDisplayRate(budget)} /></div>
+
           <TripPresetsBar onSelectPreset={handleSelectPreset} activeDestination={budget.destinationName} />
+          <TripAirportCard key={activeScenarioId} itinerary={itinerary} onChange={updateItinerary} />
           <TripBudgetCard
-            key={`${activeScenarioId}:${budget.currencyCode}`}
+            key={activeScenarioId}
             budget={budget}
             calculation={budgetCalculation}
             onChange={(nextBudget) => updateTravel((current) => ({
@@ -368,6 +417,12 @@ export function TravelPage({ routeTab, onRouteTabChange }: TravelPageProps = {})
               }))
             }
           />
+        </div>
+      ) : activeTab === 'itinerary' ? (
+        <div id="travel-panel-itinerary" role="tabpanel" aria-labelledby="travel-tab-itinerary" tabIndex={0}>
+          {itinerary.stops.length > 0 ? <p className="travel-itinerary-journey"><span>Your journey</span> {japanPlaceName(itinerary.stops[0].cityId)}{itinerary.stops.length > 1 ? ` → ${japanPlaceName(itinerary.stops.at(-1)!.cityId)}` : ''} · {itinerary.stops.length} {itinerary.stops.length === 1 ? 'stop' : 'stops'}</p> : null}
+          <JapanItineraryPlanner key={activeScenarioId} itinerary={itinerary} budgetNights={budget.durationNights} destinationName={budget.destinationName} nightlyStayCostMyr={budget.expenses.hotelPerNight * (budget.inputMode === 'FOREIGN' && budget.currencyCode !== 'MYR' ? budget.exchangeRateToMyr : 1)} onChange={updateItinerary}
+            onSyncBudgetNights={durationNights => updateTravel(current => ({ ...current, budget: { ...current.budget, durationNights } }))} />
         </div>
       ) : (
         <div id="travel-panel-transport" role="tabpanel" aria-labelledby="travel-tab-transport" tabIndex={0}>

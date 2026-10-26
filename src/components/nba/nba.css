@@ -1,0 +1,313 @@
+.nba-page { container: nba / inline-size; color: var(--ink); line-height: 1.6; }
+.nba-page, .nba-dialog { --nba-secondary: color-mix(in srgb, var(--ink) 50%, var(--muted)); --nba-favorite-blue: #1d428a; --nba-favorite-red: #e31837; --nba-card-bg: var(--surface); --nba-hover: var(--nav-hover); --nba-border: var(--line); --nba-primary: var(--ink); --nba-accent: var(--coral); --nba-win: var(--positive); --nba-loss: #b83b3b; --nba-card-radius: 12px; }
+:root[data-theme='dark'] :is(.nba-page, .nba-dialog) { --nba-card-bg: #17211d; --nba-hover: #202c26; --nba-border: #2b3831; --nba-primary: #f0f4f1; --nba-secondary: #a3b2aa; --nba-accent: #f69a6b; --nba-win: #77d5ab; --nba-loss: #f08080; }
+.nba-page.page-shell { padding-top: var(--space-6); }
+body:has(.nba-page) .app-toolbar { min-height: 52px; padding-block: var(--space-2); }
+.page-shell.nba-page > header.page-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3) var(--space-4); margin-bottom: var(--space-5); }
+.nba-page .page-header > div { display: contents; }
+.nba-page .page-header .eyebrow { grid-column: 1 / -1; margin: 0; }
+.nba-page .page-header h1 { grid-column: 1; grid-row: 2; }
+.nba-page .page-header > button { grid-column: 2; grid-row: 2; }
+.nba-page .page-header > div > p:last-child { grid-column: 1 / -1; grid-row: 3; margin: 0; }
+.nba-page .page-header h1 { font-size: clamp(30px, 3vw, 40px); }
+:is(.nba-page, .nba-dialog) :is(button, summary, a, select):focus-visible { outline: 2px solid var(--nba-accent); outline-offset: 3px; }
+.nba-page .football-button:hover:not(:disabled) { border-color: var(--nba-border); background: var(--nba-hover); }
+.nba-page :is(.nba-view-switch [aria-pressed='true'], .football-section-heading > [aria-pressed='true']):hover:not(:disabled) { border-color: var(--nba-accent); }
+.nba-freshness { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-8); color: var(--nba-secondary); font-size: 14px; }
+.nba-timezone { padding: var(--space-1) var(--space-3); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--surface); font-weight: 600; }
+.nba-section { margin-block: var(--space-8); min-width: 0; }
+.nba-context, .nba-empty { margin: var(--space-2) 0 0; color: var(--nba-secondary); font-size: 14px; }
+.nba-empty { padding-block: var(--space-4); }
+.nba-team-scroll-shell { margin-top: var(--space-4); }
+.nba-team-scroll { scroll-snap-type: x proximity; }
+.nba-team-grid { display: grid; grid-template-columns: repeat(5, minmax(220px, 1fr)); grid-auto-rows: 1fr; gap: var(--space-3); }
+.nba-team-filter { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: start; gap: var(--space-3); min-width: 0; min-height: 88px; padding: var(--space-3); border: 1px solid var(--nba-border); border-radius: var(--nba-card-radius); background: var(--nba-card-bg); color: var(--nba-primary); text-align: left; font: inherit; cursor: pointer; scroll-snap-align: start; }
+.nba-team-filter:focus-visible { outline-offset: -3px; }
+.nba-team-filter > span:last-child { min-width: 0; display: grid; gap: var(--space-1); overflow-wrap: anywhere; }
+.nba-team-filter .football-logo { width: 36px; height: 36px; align-self: center; }
+.nba-teams-heading { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.nba-team-help { margin: 0; }
+.nba-team-help > button { width: 44px; min-height: 44px; font-size: 16px; }
+.nba-team-filter strong { font-size: 16px; font-weight: 650; }
+.nba-team-filter small, .nba-team-next { font-size: 14px; color: var(--nba-secondary); }
+.nba-team-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.nba-followed-count { margin-left: var(--space-2); font-size: 14px; font-weight: 400; color: var(--nba-secondary); }
+.nba-team-filter[aria-pressed='true'], .nba-view-switch [aria-pressed='true'], .nba-section > .football-section-heading > [aria-pressed='true'] { border-color: var(--nba-accent); background: color-mix(in srgb, var(--nba-accent) 6%, var(--nba-card-bg)); }
+.nba-team-filter:hover, .nba-game-card:hover { background: var(--nba-hover); }
+.nba-game-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-4); margin-top: var(--space-4); }
+.nba-game-card { min-width: 0; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); border: 1px solid var(--nba-border); border-radius: var(--nba-card-radius); background: var(--nba-card-bg); color: var(--nba-primary); text-align: left; font: inherit; cursor: pointer; }
+.nba-game-meta, .nba-game-footer { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); font-size: 13px; color: var(--nba-secondary); }
+.nba-game-meta > :first-child { overflow-wrap: anywhere; }
+.nba-game-meta > :last-child { flex-shrink: 0; }
+.nba-game-teams { display: grid; gap: var(--space-3); width: 100%; }
+.nba-game-team { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); }
+.nba-team-name { min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+.nba-team-name small { display: block; color: var(--nba-secondary, var(--muted)); font-size: 13px; font-weight: 400; }
+.nba-score { font-size: 24px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.nba-score-loser { color: var(--muted); }
+.nba-winner .nba-team-name { font-weight: 700; }
+.nba-game-footer { margin-top: auto; padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.nba-game-footer time { overflow-wrap: anywhere; }
+.nba-game-live { border-color: var(--coral); background: color-mix(in srgb, var(--coral) 5%, var(--surface)); }
+.nba-game-favorite { position: relative; border-left: 3px solid var(--nba-favorite-blue); }
+.nba-game-favorite::before { content: ''; position: absolute; left: -3px; top: var(--space-3); bottom: var(--space-3); width: 3px; border-radius: 3px; background: linear-gradient(var(--nba-favorite-red) 50%, var(--nba-favorite-blue) 50%); pointer-events: none; }
+.nba-team-filter .nba-favorite-label { color: var(--ink); font-weight: 600; }
+.nba-live-label { color: var(--coral-deep); font-weight: 650; }
+.nba-live-label::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: var(--space-2); }
+.nba-view-switch { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.nba-schedule-season { display: block; margin-top: var(--space-1); color: var(--nba-secondary); font-size: 14px; font-weight: 400; }
+.nba-schedule-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-top: var(--space-4); }
+.nba-schedule-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
+.nba-schedule-count { margin-left: auto; color: var(--nba-secondary); font-size: 13px; white-space: nowrap; }
+.nba-schedule-filters select { min-width: 0; min-height: 44px; max-width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--nba-border); border-radius: var(--nba-card-radius); color: var(--nba-primary); background: var(--nba-card-bg); font: inherit; font-size: 14px; }
+.nba-schedule-filters select:focus-visible { outline-offset: 2px; }
+.nba-schedule-table-shell { margin-top: var(--space-4); border: 1px solid var(--nba-border); border-radius: var(--nba-card-radius); background: var(--nba-card-bg); }
+.nba-schedule-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.nba-col-date { width: 22%; }
+.nba-col-matchup { width: 53%; }
+.nba-col-outcome { width: 25%; }
+.nba-schedule-table th, .nba-schedule-table td { padding: var(--space-2) var(--space-3); text-align: left; vertical-align: middle; overflow-wrap: anywhere; }
+.nba-schedule-table th { border-bottom: 1px solid var(--line); color: var(--nba-secondary); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; }
+.nba-schedule-table thead th { position: sticky; top: 0; z-index: 2; background: color-mix(in srgb, var(--paper) 95%, var(--ink)); box-shadow: 0 1px 0 var(--line); }
+.nba-schedule-group th { padding-block: var(--space-3); background: var(--surface-soft); color: var(--ink); text-transform: none; letter-spacing: 0; font-size: 14px; }
+.nba-schedule-table td { border-bottom: 1px solid var(--line); }
+.nba-schedule-row { position: relative; cursor: pointer; }
+.nba-schedule-row:nth-child(even) { background: var(--surface-soft); }
+.nba-schedule-row:last-child td { border-bottom: 0; }
+.nba-schedule-row:is(:hover, :focus-within) { background: var(--nba-hover); }
+.nba-schedule-row-favorite > td:first-child { position: relative; }
+.nba-schedule-row-favorite > td:first-child::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(var(--nba-favorite-red) 50%, var(--nba-favorite-blue) 50%); pointer-events: none; }
+.nba-schedule-date { color: var(--nba-secondary); font-size: 13px; }
+.nba-schedule-open { display: flex; align-items: center; gap: var(--space-2); min-width: 0; min-height: 28px; width: 100%; padding: 0; border: 0; border-radius: 6px; color: var(--ink); background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.nba-schedule-open > span:not(.football-logo) { min-width: 0; overflow-wrap: anywhere; }
+.nba-schedule-open .football-logo { width: 22px; height: 22px; }
+.nba-schedule-location, .nba-schedule-at { color: var(--nba-secondary); font-size: 13px; flex-shrink: 0; }
+.nba-schedule-location { width: 20px; }
+.nba-schedule-matchup { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
+.nba-schedule-matchup > span:not(.nba-schedule-at) { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.nba-schedule-outcome { font-variant-numeric: tabular-nums; }
+.nba-schedule-outcome > small { display: block; margin-top: var(--space-1); color: var(--nba-secondary); font-size: 12px; }
+@container nba (max-width: 700px) {
+  .nba-schedule-table, .nba-schedule-table tbody { display: block; }
+  .nba-schedule-table colgroup { display: none; }
+  .nba-schedule-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .nba-schedule-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); }
+  .nba-schedule-row:last-child { border-bottom: 0; }
+  .nba-schedule-open { min-height: 44px; }
+  .nba-schedule-table td { display: block; min-width: 0; padding: 0; border: 0; }
+  .nba-schedule-table td::before { content: attr(data-label); display: block; color: var(--nba-secondary); font-size: 12px; margin-bottom: var(--space-1); }
+  .nba-schedule-table .nba-schedule-date { grid-column: 1 / 5; grid-row: 1; align-content: center; }
+  .nba-schedule-table .nba-schedule-matchup-cell { grid-column: 1 / -1; grid-row: 2; }
+  .nba-schedule-table .nba-schedule-outcome { grid-column: 5 / -1; grid-row: 1; text-align: right; }
+  .nba-schedule-group { display: block; }
+  .nba-schedule-group th { display: block; }
+  .nba-schedule-table .nba-schedule-date::before, .nba-schedule-table .nba-schedule-matchup-cell::before { display: none; }
+  .nba-schedule-row-favorite > td:first-child { position: static; }
+  .nba-schedule-row-favorite::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(var(--nba-favorite-red) 50%, var(--nba-favorite-blue) 50%); pointer-events: none; }
+}
+.nba-show-more { margin-top: var(--space-6); }
+.nba-results-list { display: grid; gap: var(--space-6); margin-top: var(--space-4); }
+.nba-results-group { min-width: 0; }
+.nba-results-group-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); }
+.nba-results-group-heading h3 { margin: 0; font-size: 15px; font-weight: 650; }
+.nba-results-group-heading > span { color: var(--nba-secondary); font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--nba-card-bg); }
+.nba-result-cards { display: grid; gap: var(--space-2); list-style: none; padding: 0; margin: 0; }
+.nba-result-card, .nba-today-result { position: relative; container: nba-result / inline-size; min-width: 0; border: 1px solid var(--nba-border); border-radius: var(--nba-card-radius); background: var(--nba-card-bg); }
+.nba-today-result { display: grid; }
+.nba-today-result > .nba-result-today { grid-template-rows: auto 1fr auto; gap: var(--space-4); padding: var(--space-4); }
+.nba-result-today .nba-result-board { align-self: center; }
+.nba-result-today .nba-game-footer { margin-top: 0; }
+.nba-result-favorite::before { content: ''; position: absolute; left: -1px; top: 12px; bottom: 12px; width: 2px; border-radius: 2px; background: linear-gradient(var(--nba-favorite-red) 50%, var(--nba-favorite-blue) 50%); pointer-events: none; }
+.nba-result-open { display: grid; gap: var(--space-1); width: 100%; min-width: 0; padding: var(--space-2) var(--space-4); color: var(--nba-primary); background: transparent; border: 0; border-radius: inherit; font: inherit; text-align: left; cursor: pointer; }
+.nba-result-open:is(:hover, :focus-visible) { background: var(--nba-hover); }
+.nba-result-meta { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--nba-secondary); }
+.nba-result-status { display: flex; align-items: center; gap: var(--space-2); }
+.nba-result-label { padding: 1px 6px; border-radius: 6px; font-size: 12px; font-weight: 650; }
+.nba-result-label[data-result='WIN'] { color: var(--nba-win); background: color-mix(in srgb, var(--nba-win) 10%, transparent); }
+.nba-result-label[data-result='LOSS'] { color: var(--nba-loss); background: color-mix(in srgb, var(--nba-loss) 10%, transparent); }
+.nba-result-board { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-5); min-height: 44px; }
+.nba-result-team { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.nba-result-team-right { flex-direction: row-reverse; text-align: right; }
+.nba-result-team .football-logo { width: 32px; height: 32px; }
+.nba-result-team-copy { min-width: 0; }
+.nba-result-team-heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.nba-result-team-right .nba-result-team-heading { justify-content: flex-end; }
+.nba-result-team strong { display: block; font-size: 15px; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
+.nba-result-winner strong { font-weight: 700; }
+.nba-result-team small { display: block; color: var(--nba-secondary); font-size: 12px; line-height: 1.5; }
+.nba-result-team-compact { display: none; }
+.nba-result-score { display: flex; align-items: baseline; gap: var(--space-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nba-result-score strong { color: var(--nba-primary); font-size: 26px; font-weight: 750; line-height: 1.2; }
+.nba-result-score .nba-score-loser { color: var(--nba-secondary); font-weight: 550; }
+.nba-result-score > span { color: var(--nba-secondary); font-size: 18px; }
+.nba-result-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-inline: var(--space-4); border-top: 1px solid var(--nba-border); }
+.nba-result-record { display: flex; align-items: baseline; gap: var(--space-2); font-variant-numeric: tabular-nums; font-size: 13px; }
+.nba-result-record strong { color: var(--nba-primary); font-weight: 600; }
+.nba-result-record > span { color: var(--nba-secondary); }
+.nba-result-expand { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); min-height: 44px; padding: 0; border: 0; border-radius: 4px; color: var(--nba-secondary); background: transparent; font: inherit; font-size: 13px; cursor: pointer; }
+.nba-result-expand:hover { color: var(--nba-primary); }
+.nba-result-leaders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin: 0; padding: var(--space-4); border-top: 1px solid var(--nba-border); }
+.nba-result-stat { min-width: 0; }
+.nba-result-stat dt { font-size: 13px; color: var(--nba-secondary); margin-bottom: var(--space-1); }
+.nba-result-stat dd { display: grid; gap: var(--space-1); margin: 0; }
+.nba-result-stat dd > strong { font-size: 22px; line-height: 1.3; font-weight: 700; font-variant-numeric: tabular-nums; }
+.nba-result-stat dd > span { display: grid; gap: var(--space-1); font-size: 14px; overflow-wrap: anywhere; }
+.nba-result-stat .nba-result-stat-missing { color: var(--nba-secondary); font-size: 13px; }
+@container nba-result (max-width: 560px) {
+  .nba-result-open { padding: var(--space-2) var(--space-3); }
+  .nba-result-board { gap: var(--space-2); }
+  .nba-result-team { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+  .nba-result-team-right { align-items: flex-end; }
+  .nba-result-team-full { display: none; }
+  .nba-result-team-compact { display: inline; }
+  .nba-result-team strong { font-size: 14px; }
+  .nba-result-team .football-logo { width: 28px; height: 28px; }
+  .nba-result-score strong { font-size: 24px; }
+  .nba-result-actions { padding-inline: var(--space-3); }
+  .nba-result-leaders { gap: var(--space-3); padding: var(--space-3); }
+  .nba-result-stat dd > span { font-size: 13px; }
+}
+@container nba (max-width: 560px) {
+  .nba-schedule-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); width: 100%; }
+  .nba-schedule-filters select { width: 100%; padding-inline: var(--space-2); font-size: 13px; }
+}
+.nba-pending { margin-top: var(--space-6); }
+.nba-data-details { padding-top: var(--space-4); border-top: 1px solid var(--line); color: var(--nba-secondary); font-size: 13px; }
+.nba-page summary { min-height: 44px; align-content: center; cursor: pointer; color: var(--ink); }
+.nba-data-details p { max-width: 80ch; margin-block: var(--space-3); }
+.nba-data-details a { text-decoration: underline; text-underline-offset: 3px; }
+.nba-dialog .nba-game-teams { margin-block: var(--space-6); }
+.nba-dialog .nba-game-team { grid-template-columns: 36px minmax(0, 1fr) auto; }
+.nba-dialog .football-logo { width: 36px; height: 36px; }
+.nba-dialog .nba-score { font-size: 30px; }
+.nba-dialog .nba-external { margin-top: var(--space-4); color: var(--ink); text-decoration: none; }
+.nba-next-preview { margin-top: var(--space-4); }
+.nba-next-preview .nba-game-card { width: 100%; }
+.nba-team-tipoff { white-space: nowrap; }
+.nba-next-preview h3 { margin: 0 0 var(--space-2); font-size: 15px; color: var(--nba-secondary); font-weight: 500; }
+.nba-overview-date { display: grid; gap: var(--space-1); font-size: 14px; color: var(--nba-secondary); }
+.nba-periods { margin-block: var(--space-6); }
+.nba-dialog :is(.nba-periods h3, .nba-team-statistics summary) { font-size: 17px; font-weight: 650; }
+.nba-periods h3 { margin: 0 0 var(--space-3); }
+.nba-period-scroll { overflow-x: auto; }
+.nba-dialog :is(.nba-periods, .nba-team-statistics) table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.nba-dialog :is(.nba-periods, .nba-team-statistics) :is(th, td) { padding: var(--space-2); border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.nba-dialog :is(.nba-periods, .nba-team-statistics) th:first-child { text-align: left; }
+.nba-dialog :is(.nba-periods, .nba-team-statistics) thead { color: var(--nba-secondary); font-size: 13px; }
+.nba-team-statistics summary { cursor: pointer; min-height: 44px; align-content: center; }
+.nba-game-leaders { margin-block: var(--space-6); }
+.nba-game-leaders h3 { margin: 0 0 var(--space-3); font-size: 17px; font-weight: 650; }
+.nba-leader-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--space-4); }
+.nba-leader-team { min-width: 0; padding: var(--space-4); border: 1px solid var(--line); border-radius: 14px; background: var(--surface-soft); }
+.nba-leader-team h4 { display: flex; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-4); font-size: 15px; line-height: 1.4; }
+.nba-leader-team h4 > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.nba-dialog .nba-leader-team .football-logo { width: 28px; height: 28px; }
+.nba-leader-team dl { display: grid; gap: var(--space-3); margin: 0; }
+.nba-leader-category + .nba-leader-category { padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.nba-leader-category dt { margin-bottom: var(--space-1); color: var(--nba-secondary); font-size: 14px; }
+.nba-leader-category dd { display: grid; gap: var(--space-2); margin: 0; font-size: 14px; }
+.nba-leader-player { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--space-3); }
+.nba-leader-player > span { overflow-wrap: anywhere; }
+.nba-leader-player strong { font-size: 18px; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.nba-leader-missing { color: var(--nba-secondary); }
+@container nba (min-width: 600px) { .nba-team-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container nba (min-width: 1000px) { .nba-team-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@container nba (min-width: 620px) {
+  .nba-next-preview .nba-game-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, .5fr); gap: var(--space-3) var(--space-6); }
+  .nba-next-preview .nba-game-meta { grid-column: 1 / -1; }
+  .nba-next-preview .nba-game-teams { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; }
+  .nba-next-preview .nba-game-footer { margin: 0; border: 0; padding: 0; align-self: center; }
+}
+@container nba (max-width: 440px) { .nba-view-switch .football-button { padding-inline: var(--space-3); } }
+
+/* The same light strip follows 76ers previews, schedule rows and results. */
+@media (forced-colors: none) {
+  .nba-game-favorite::before,
+  .nba-result-favorite::before,
+  .nba-schedule-row-favorite::before,
+  .nba-schedule-row-favorite > td:first-child::before {
+    box-shadow: 0 -3px 7px color-mix(in srgb, var(--nba-favorite-red) 35%, transparent), 0 3px 7px color-mix(in srgb, var(--nba-favorite-blue) 45%, transparent);
+    pointer-events: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .nba-game-favorite::before,
+  .nba-result-favorite::before,
+  .nba-schedule-row-favorite::before,
+  .nba-schedule-row-favorite > td:first-child::before {
+    background-image: linear-gradient(180deg, var(--nba-favorite-red) 0%, var(--nba-favorite-red) 18%, color-mix(in srgb, var(--nba-favorite-red) 60%, white) 26%, var(--nba-favorite-blue) 50%, var(--nba-favorite-blue) 68%, color-mix(in srgb, var(--nba-favorite-blue) 55%, white) 76%, var(--nba-favorite-red) 100%);
+    background-size: 100% 200%;
+    animation: nba-light-strip-flow 6s linear infinite;
+  }
+}
+@keyframes nba-light-strip-flow {
+  from { background-position: 0 0; }
+  to { background-position: 0 200%; }
+}
+
+/* Motion supports interactions; scores and background refreshes stay steady. */
+.nba-page, .nba-dialog {
+  --nba-motion-fast: 160ms;
+  --nba-motion-enter: 220ms;
+  --nba-motion-ease: cubic-bezier(.2, .8, .2, 1);
+}
+.nba-schedule-content { min-width: 0; display: flow-root; }
+.nba-expand-chevron { display: inline-block; transform-origin: center; }
+.nba-result-expand[aria-expanded='true'] .nba-expand-chevron { transform: rotate(180deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .nba-page > .page-header {
+    animation: nba-soft-enter 280ms var(--nba-motion-ease) backwards;
+  }
+  .nba-team-grid { animation: nba-fade-in 280ms ease-out; }
+  .nba-page :is(.football-button, .nba-team-filter, .nba-game-card, .nba-result-open, .nba-result-card, .nba-today-result, .nba-schedule-row, .nba-schedule-filters select, .nba-result-expand),
+  .nba-dialog .football-button {
+    transition: background-color var(--nba-motion-fast) ease, border-color var(--nba-motion-fast) ease, color var(--nba-motion-fast) ease, transform var(--nba-motion-fast) var(--nba-motion-ease);
+  }
+  .nba-team-filter .football-logo, .nba-game-footer > span:last-child, .nba-expand-chevron {
+    transition: transform var(--nba-motion-enter) var(--nba-motion-ease);
+  }
+  .nba-team-filter:focus-visible .football-logo { transform: scale(1.06); }
+  .nba-page .football-button:active:not(:disabled), .nba-dialog .football-button:active:not(:disabled) { transform: translateY(1px); }
+  .nba-result-leaders { animation: nba-soft-enter 180ms var(--nba-motion-ease); }
+  .nba-dialog[open] { animation: nba-dialog-enter var(--nba-motion-enter) var(--nba-motion-ease); }
+  .nba-dialog[open]::backdrop { animation: nba-fade-in var(--nba-motion-fast) ease-out; }
+
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    :is(.nba-data-details, .nba-pending, .nba-dialog .nba-team-statistics)::details-content {
+      interpolate-size: allow-keywords;
+      height: 0;
+      overflow: clip;
+      transition: height var(--nba-motion-enter) var(--nba-motion-ease), content-visibility var(--nba-motion-enter) allow-discrete;
+    }
+    :is(.nba-data-details, .nba-pending, .nba-dialog .nba-team-statistics)[open]::details-content { height: auto; }
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .nba-team-filter:hover .football-logo { transform: scale(1.06); }
+  .nba-game-card:hover .nba-game-footer > span:last-child { transform: translate(2px, -2px); }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .nba-live-label::before { animation: nba-live-breathe 2.8s ease-in-out infinite; }
+}
+@keyframes nba-soft-enter {
+  from { opacity: .5; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes nba-dialog-enter {
+  from { opacity: 0; transform: translateY(8px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes nba-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes nba-live-breathe { 50% { opacity: .45; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .nba-page, .nba-page::before, .nba-page::after, .nba-page *, .nba-page *::before, .nba-page *::after,
+  .nba-dialog, .nba-dialog::before, .nba-dialog::after, .nba-dialog *, .nba-dialog *::before, .nba-dialog *::after, .nba-dialog::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

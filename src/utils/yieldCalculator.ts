@@ -1,4 +1,13 @@
-import type { CashHolding, InstallmentVsDiscountComparison, PortfolioAllocation, ProjectionPeriod, Purchase } from '@/src/types/finance';
+import type {
+  CashHolding,
+  CommitmentBurdenLevel,
+  CommitmentPayoffPoint,
+  InstallmentVsDiscountComparison,
+  PortfolioAllocation,
+  ProjectionPeriod,
+  Purchase,
+  PurchaseCommitmentCalculation,
+} from '@/src/types/finance';
 
 export const PROJECTION_PERIODS: ReadonlyArray<{
   value: ProjectionPeriod;
@@ -31,12 +40,13 @@ export function getIncludedHoldings(holdings: CashHolding[], includeEpf: boolean
 
 export function isFixedDeposit(holding: CashHolding): boolean {
   return !holding.isEpf
+    && !holding.isStock
     && Number.isInteger(holding.fixedDepositTenureMonths)
     && (holding.fixedDepositTenureMonths ?? 0) > 0;
 }
 
 export function getLiquidHoldings(holdings: CashHolding[]): CashHolding[] {
-  return holdings.filter((holding) => !holding.isEpf && !isFixedDeposit(holding));
+  return holdings.filter((holding) => !holding.isEpf && !holding.isStock && !isFixedDeposit(holding));
 }
 
 export function calculateDailyInterest(balance: number, annualRatePercent: number): number {
@@ -72,12 +82,29 @@ export function calculateFixedDepositMaturityValue(holding: CashHolding): number
   return safeAmount(holding.balance) + calculateFixedDepositMaturityInterest(holding);
 }
 
-export function calculateHoldingFutureValue(holding: CashHolding, days: number, exactMonths?: number): number {
+/** Calendar dates shared by account summaries, the FD ladder and projections. */
+export function getFixedDepositDates(holding: CashHolding, today = new Date()) {
+  const asOf = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+  const placement = parseIsoDateOrToday(holding.placementDate, asOf);
+  const maturity = addCalendarMonthsClamped(placement, holding.fixedDepositTenureMonths ?? 0);
+  return { asOf, placement, maturity, daysUntilMaturity: Math.round((maturity.getTime() - asOf.getTime()) / 86_400_000) };
+}
+
+export function calculateHoldingFutureValue(holding: CashHolding, days: number, exactMonths?: number, today = new Date()): number {
+  if (holding.isStock) return safeAmount(holding.balance);
   if (!isFixedDeposit(holding)) {
     return calculateFutureValue(holding.balance, holding.annualRatePercent, days);
   }
 
   const tenureMonths = holding.fixedDepositTenureMonths ?? 0;
+  if (holding.placementDate) {
+    const { asOf, placement, maturity } = getFixedDepositDates(holding, today);
+    const duration = maturity.getTime() - placement.getTime();
+    const end = asOf.getTime() + safeAmount(days) * 86_400_000;
+    // Only future accrual: do not restart the term or count historical earnings twice.
+    const accrualMs = Math.max(0, Math.min(end, maturity.getTime()) - Math.max(asOf.getTime(), placement.getTime()));
+    return safeAmount(holding.balance) + (duration > 0 ? calculateFixedDepositMaturityInterest(holding) * accrualMs / duration : 0);
+  }
   const elapsedMonths = Math.min(
     exactMonths === undefined ? safeAmount(days) * 12 / 365 : safeAmount(exactMonths),
     tenureMonths,
@@ -101,21 +128,25 @@ export function calculatePortfolioBalance(holdings: CashHolding[]): number {
 
 export function calculatePortfolioDailyInterest(holdings: CashHolding[]): number {
   return holdings.reduce(
-    (total, holding) => total + calculateDailyInterest(holding.balance, holding.annualRatePercent),
+    (total, holding) => total + (holding.isStock ? 0 : isFixedDeposit(holding) && holding.placementDate
+      ? calculateHoldingFutureValue(holding, 1) - safeAmount(holding.balance)
+      : calculateDailyInterest(holding.balance, holding.annualRatePercent)),
     0,
   );
 }
 
 export function calculatePortfolioMonthlyInterest(holdings: CashHolding[]): number {
   return holdings.reduce(
-    (total, holding) => total + calculateMonthlyInterest(holding.balance, holding.annualRatePercent),
+    (total, holding) => total + (holding.isStock ? 0 : isFixedDeposit(holding) && holding.placementDate
+      ? calculateHoldingFutureValue(holding, 365 / 12) - safeAmount(holding.balance)
+      : calculateMonthlyInterest(holding.balance, holding.annualRatePercent)),
     0,
   );
 }
 
 export function calculatePortfolioAnnualInterest(holdings: CashHolding[]): number {
   return holdings.reduce(
-    (total, holding) => total + calculateAnnualInterest(holding.balance, holding.annualRatePercent),
+    (total, holding) => total + (holding.isStock || (isFixedDeposit(holding) && holding.placementDate && getFixedDepositDates(holding).daysUntilMaturity <= 0) ? 0 : calculateAnnualInterest(holding.balance, holding.annualRatePercent)),
     0,
   );
 }
@@ -133,9 +164,9 @@ export function calculateWeightedAnnualRate(holdings: CashHolding[]): number {
   return (calculatePortfolioAnnualInterest(holdings) / balance) * 100;
 }
 
-export function calculatePortfolioFutureValue(holdings: CashHolding[], days: number, exactMonths?: number): number {
+export function calculatePortfolioFutureValue(holdings: CashHolding[], days: number, exactMonths?: number, today = new Date()): number {
   return holdings.reduce(
-    (total, holding) => total + calculateHoldingFutureValue(holding, days, exactMonths),
+    (total, holding) => total + calculateHoldingFutureValue(holding, days, exactMonths, today),
     0,
   );
 }
@@ -183,27 +214,32 @@ export function calculateScheduledPurchaseOpportunityCost(
   holdings: CashHolding[],
   purchase: Purchase,
   horizonDays: number,
+  today = new Date(),
 ): ScheduledPurchaseOpportunityCost {
   const horizon = Math.round(safeAmount(horizonDays));
   const scheduledTotal = calculatePurchaseScheduledTotal(purchase);
+  const asOf = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+  const start = parseIsoDateOrToday(purchase.startDate, asOf);
+  const dayOffset = (date: Date) => Math.round((date.getTime() - asOf.getTime()) / 86_400_000);
   const payments = purchase.paymentMode === 'cash'
-    ? [{ day: 0, amount: safeAmount(purchase.price) }]
+    ? [{ day: dayOffset(start), amount: safeAmount(purchase.price) }]
     : [
-        { day: 0, amount: safeAmount(purchase.downPayment) },
+        { day: dayOffset(start), amount: safeAmount(purchase.downPayment) },
         ...Array.from(
           { length: Math.max(1, Math.round(safeAmount(purchase.installmentMonths))) },
-          (_, index) => ({ day: (index + 1) * 30, amount: safeAmount(purchase.monthlyPayment) }),
+          (_, index) => ({ day: dayOffset(addCalendarMonthsClamped(start, index + 1)), amount: safeAmount(purchase.monthlyPayment) }),
         ),
       ];
 
   let paymentsMade = 0;
   let lostInterest = 0;
-  const portfolioAtHorizon = calculatePortfolioFutureValue(holdings, horizon);
+  const portfolioAtHorizon = calculatePortfolioFutureValue(holdings, horizon, undefined, today);
+  const pastPayments = payments.filter(payment => payment.day < 0).reduce((total, payment) => total + payment.amount, 0);
 
   for (const payment of payments) {
-    if (payment.amount === 0 || payment.day > horizon) continue;
+    if (payment.amount === 0 || payment.day < 0 || payment.day > horizon) continue;
     paymentsMade += payment.amount;
-    const portfolioAtPaymentDate = calculatePortfolioFutureValue(holdings, payment.day);
+    const portfolioAtPaymentDate = calculatePortfolioFutureValue(holdings, payment.day, undefined, today);
     if (portfolioAtPaymentDate > 0) {
       lostInterest += payment.amount * Math.max(0, portfolioAtHorizon / portfolioAtPaymentDate - 1);
     }
@@ -212,7 +248,7 @@ export function calculateScheduledPurchaseOpportunityCost(
   return {
     scheduledTotal,
     paymentsMade,
-    paymentsRemaining: Math.max(0, scheduledTotal - paymentsMade),
+    paymentsRemaining: Math.max(0, scheduledTotal - pastPayments - paymentsMade),
     lostInterest,
     opportunityAdjustedCashImpact: paymentsMade + lostInterest,
   };
@@ -228,6 +264,7 @@ export function calculatePortfolioAllocation(holdings: CashHolding[], includeEpf
   const included = getIncludedHoldings(holdings, includeEpf);
   let flexibleBalance = 0;
   let fixedDepositBalance = 0;
+  let stockBalance = 0;
   let epfBalance = 0;
 
   for (const holding of included) {
@@ -236,14 +273,17 @@ export function calculatePortfolioAllocation(holdings: CashHolding[], includeEpf
       epfBalance += bal;
     } else if (isFixedDeposit(holding)) {
       fixedDepositBalance += bal;
+    } else if (holding.isStock) {
+      stockBalance += bal;
     } else {
       flexibleBalance += bal;
     }
   }
 
-  const totalBalance = flexibleBalance + fixedDepositBalance + epfBalance;
+  const totalBalance = flexibleBalance + fixedDepositBalance + stockBalance + epfBalance;
   const flexiblePercent = totalBalance > 0 ? (flexibleBalance / totalBalance) * 100 : 0;
   const fixedDepositPercent = totalBalance > 0 ? (fixedDepositBalance / totalBalance) * 100 : 0;
+  const stockPercent = totalBalance > 0 ? (stockBalance / totalBalance) * 100 : 0;
   const epfPercent = totalBalance > 0 ? (epfBalance / totalBalance) * 100 : 0;
 
   return {
@@ -251,6 +291,8 @@ export function calculatePortfolioAllocation(holdings: CashHolding[], includeEpf
     flexiblePercent,
     fixedDepositBalance,
     fixedDepositPercent,
+    stockBalance,
+    stockPercent,
     epfBalance,
     epfPercent,
     totalBalance,
@@ -261,27 +303,32 @@ export function calculateInstallmentVsDiscountOpportunity(
   holdings: CashHolding[],
   purchase: Purchase,
   horizonDays = 365,
+  today = new Date(),
 ): InstallmentVsDiscountComparison {
-  const discountPercent = safeAmount(purchase.cashDiscountPercent ?? 0);
+  const discountPercent = Math.min(100, safeAmount(purchase.cashDiscountPercent ?? 0));
   const price = safeAmount(purchase.price);
   const discountAmount = price * (discountPercent / 100);
   const discountedCashPrice = Math.max(0, price - discountAmount);
 
   const scheduledTotal = calculatePurchaseScheduledTotal(purchase);
-  const installmentCost = calculateScheduledPurchaseOpportunityCost(holdings, purchase, horizonDays);
+  const dates = calculatePurchaseCommitment(purchase, 4000, 30, 3500, 0, today);
+  const asOf = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+  const comparisonDays = Math.max(horizonDays, Math.round((new Date(dates.payoffDate).getTime() - asOf.getTime()) / 86_400_000));
+  const installmentCost = calculateScheduledPurchaseOpportunityCost(holdings, purchase, comparisonDays, today);
 
   const discountedCashPurchase: Purchase = {
     ...purchase,
     price: discountedCashPrice,
     paymentMode: 'cash',
   };
-  const cashCost = calculateScheduledPurchaseOpportunityCost(holdings, discountedCashPurchase, horizonDays);
+  const cashCost = calculateScheduledPurchaseOpportunityCost(holdings, discountedCashPurchase, comparisonDays, today);
 
   const installmentTotalCost = scheduledTotal + installmentCost.lostInterest;
   const discountCashTotalCost = discountedCashPrice + cashCost.lostInterest;
   const installmentNetAdvantage = discountCashTotalCost - installmentTotalCost;
 
   return {
+    comparisonDays,
     discountPercent,
     discountAmount,
     discountedCashPrice,
@@ -292,4 +339,110 @@ export function calculateInstallmentVsDiscountOpportunity(
     discountCashTotalCost,
     installmentNetAdvantage,
   };
+}
+
+function parseIsoDateOrToday(value: string | null | undefined, fallback: Date): Date {
+  if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    if (Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value) return parsed;
+  }
+  return fallback;
+}
+
+function addCalendarMonthsClamped(date: Date, months: number): Date {
+  const target = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months, 1));
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(date.getUTCDate(), lastDay));
+  return target;
+}
+
+const MONTH_YEAR_FORMATTER = new Intl.DateTimeFormat('en-MY', {
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+export function calculatePurchaseCommitment(
+  purchase: Purchase,
+  monthlyIncome = 4000,
+  hourlyRate = 30,
+  currentMonthlyBurn = 3500,
+  liquidBalance = 0,
+  today = new Date(),
+): PurchaseCommitmentCalculation {
+  const price = safeAmount(purchase.price);
+  const downPayment = safeAmount(purchase.downPayment);
+  const months = Math.max(1, Math.round(safeAmount(purchase.installmentMonths) || 1));
+  const monthlyPayment = safeAmount(purchase.monthlyPayment);
+  const principalFinanced = Math.max(0, price - downPayment);
+  const totalMonthlyPayments = monthlyPayment * months;
+  const totalScheduledCommitment = downPayment + totalMonthlyPayments;
+  const financingFeeOrInterest = Math.max(0, totalScheduledCommitment - price);
+
+  const safeIncome = Math.max(1, safeAmount(monthlyIncome));
+  const incomeBurdenPercent = (monthlyPayment / safeIncome) * 100;
+  const burdenLevel: CommitmentBurdenLevel = incomeBurdenPercent < 10
+    ? 'safe'
+    : incomeBurdenPercent <= 20
+      ? 'moderate'
+      : 'heavy';
+
+  const safeHourlyRate = Math.max(1, safeAmount(hourlyRate));
+  const workHoursPerMonth = monthlyPayment / safeHourlyRate;
+
+  const safeBurn = safeAmount(currentMonthlyBurn);
+  const burnWithCommitment = safeBurn + (purchase.paymentMode === 'installment' ? monthlyPayment : 0);
+  const safeLiquid = safeAmount(liquidBalance);
+  const runwayBeforeMonths = safeBurn > 0 ? safeLiquid / safeBurn : 999;
+  const upfront = purchase.paymentMode === 'cash' ? price : downPayment;
+  const runwayDuringMonths = burnWithCommitment > 0 ? Math.max(0, safeLiquid - upfront) / burnWithCommitment : 999;
+  const runwayMonthsLost = Math.max(0, runwayBeforeMonths - runwayDuringMonths);
+  const monthlyCashBufferRemaining = Math.max(0, safeIncome - safeBurn - (purchase.paymentMode === 'installment' ? monthlyPayment : 0));
+
+  const baseDate = parseIsoDateOrToday(purchase.startDate, new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())));
+  const payoffSchedule: CommitmentPayoffPoint[] = [];
+
+  for (let m = 1; m <= months; m += 1) {
+    const dueDate = addCalendarMonthsClamped(baseDate, m);
+    const remainingBalance = Math.max(0, totalMonthlyPayments - (monthlyPayment * m));
+    payoffSchedule.push({
+      monthIndex: m,
+      dueDate: dueDate.toISOString().slice(0, 10),
+      dueLabel: MONTH_YEAR_FORMATTER.format(dueDate),
+      payment: monthlyPayment,
+      remainingBalance: Math.round(remainingBalance * 100) / 100,
+      isPayoff: m === months,
+    });
+  }
+
+  const finalPoint = payoffSchedule[payoffSchedule.length - 1];
+  const payoffDate = finalPoint ? finalPoint.dueDate : baseDate.toISOString().slice(0, 10);
+  const payoffLabel = finalPoint ? finalPoint.dueLabel : MONTH_YEAR_FORMATTER.format(baseDate);
+
+  return {
+    principalFinanced,
+    totalMonthlyPayments,
+    totalScheduledCommitment,
+    financingFeeOrInterest,
+    effectiveMonthlyPayment: monthlyPayment,
+    startDate: baseDate.toISOString().slice(0, 10),
+    payoffDate,
+    payoffLabel,
+    incomeBurdenPercent,
+    burdenLevel,
+    workHoursPerMonth,
+    runwayBeforeMonths,
+    runwayDuringMonths,
+    runwayMonthsLost,
+    monthlyCashBufferRemaining,
+    payoffSchedule,
+  };
+}
+
+export function getTrackedCommitment(purchase: Purchase, today = new Date()) {
+  if (purchase.paymentMode !== 'installment' || purchase.isActiveCommitment === false) return { monthlyPayment: 0, remainingMonths: 0 };
+  const calculation = calculatePurchaseCommitment(purchase, 0, 0, 0, 0, today);
+  const todayIso = new Date(today.getTime() - today.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+  const remainingMonths = calculation.payoffSchedule.filter(point => point.dueDate >= todayIso).length;
+  return { monthlyPayment: remainingMonths > 0 ? safeAmount(purchase.monthlyPayment) : 0, remainingMonths };
 }

@@ -1,0 +1,40 @@
+{
+  "drivers": {
+    "albon": "/f1/drivers/albon.webp",
+    "alonso": "/f1/drivers/alonso.webp",
+    "antonelli": "/f1/drivers/antonelli.webp",
+    "arvid_lindblad": "/f1/drivers/arvid_lindblad.webp",
+    "bearman": "/f1/drivers/bearman.webp",
+    "bortoleto": "/f1/drivers/bortoleto.webp",
+    "bottas": "/f1/drivers/bottas.webp",
+    "colapinto": "/f1/drivers/colapinto.webp",
+    "gasly": "/f1/drivers/gasly.webp",
+    "hadjar": "/f1/drivers/hadjar.webp",
+    "hamilton": "/f1/drivers/hamilton.webp",
+    "hulkenberg": "/f1/drivers/hulkenberg.webp",
+    "lawson": "/f1/drivers/lawson.webp",
+    "leclerc": "/f1/drivers/leclerc.webp",
+    "max_verstappen": "/f1/drivers/max_verstappen.webp",
+    "norris": "/f1/drivers/norris.webp",
+    "ocon": "/f1/drivers/ocon.webp",
+    "perez": "/f1/drivers/perez.webp",
+    "piastri": "/f1/drivers/piastri.webp",
+    "russell": "/f1/drivers/russell.webp",
+    "sainz": "/f1/drivers/sainz.webp",
+    "stroll": "/f1/drivers/stroll.webp",
+    "tsunoda": "/f1/drivers/tsunoda.png"
+  },
+  "teams": {
+    "alpine": "/f1/teams/alpine.webp",
+    "aston_martin": "/f1/teams/aston_martin.webp",
+    "audi": "/f1/teams/audi.webp",
+    "cadillac": "/f1/teams/cadillac.webp",
+    "ferrari": "/f1/teams/ferrari.webp",
+    "haas": "/f1/teams/haas.webp",
+    "mclaren": "/f1/teams/mclaren.webp",
+    "mercedes": "/f1/teams/mercedes.webp",
+    "rb": "/f1/teams/rb.webp",
+    "red_bull": "/f1/teams/red_bull.webp",
+    "williams": "/f1/teams/williams.webp"
+  }
+}

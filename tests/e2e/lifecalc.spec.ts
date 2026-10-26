@@ -19,15 +19,15 @@ test('direct routes, history, and keyboard tabs work', async ({ page }) => {
 test('foreign budget remains equivalent when switching to MYR', async ({ page }) => {
   await page.goto('/travel/budget');
   const before = await page.getByText('Total trip estimate').locator('..').getByRole('strong').textContent();
-  await page.getByLabel('Destination currency').selectOption('MYR');
-  await expect(page.getByLabel('Hotel / Accommodation (per night)')).toHaveValue('496');
+  await page.getByLabel('Expense currency', { exact: true }).selectOption('MYR');
+  await expect(page.getByLabel('Hotel / Accommodation (per night)')).toHaveValue('496.00');
   const after = await page.getByText('Total trip estimate').locator('..').getByRole('strong').textContent();
   expect(after).toBe(before);
 });
 
 test('goal planner connects finance targets and commute choices', async ({ page }) => {
   await page.goto('/goals');
-  await expect(page.getByRole('heading', { name: /turn the next big thing/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Build the plan' })).toBeVisible();
   await page.getByRole('button', { name: /Purchase Use your Finance purchase/i }).click();
   await expect(page.getByLabel('Target amount')).toHaveValue('4699');
   await page.getByRole('button', { name: /Use this route Normal Road/i }).click();
@@ -81,7 +81,13 @@ test('concurrent tabs preserve independent edits to the same record', async ({ c
 test('mobile navigation remains available above the safe area', async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.includes('mobile'), 'Mobile-only assertion');
   await page.goto('/');
-  await expect(page.getByRole('navigation', { name: 'Mobile workspace navigation' })).toBeVisible();
+  const mobileNav = page.getByRole('navigation', { name: 'Mobile workspace navigation' });
+  await expect(mobileNav).toBeVisible();
+  await expect(mobileNav.getByRole('link')).toHaveCount(4);
   await page.getByRole('link', { name: 'Travel', exact: true }).click();
   await expect(page).toHaveURL(/\/travel\/budget/);
+  await mobileNav.getByRole('button', { name: 'More' }).click();
+  await expect(page.getByRole('dialog', { name: 'More workspaces' })).toBeVisible();
+  await page.getByRole('link', { name: /Goals Plan what comes next/ }).click();
+  await expect(page).toHaveURL(/\/goals/);
 });

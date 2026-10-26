@@ -1,6 +1,7 @@
 import type { CommuteState, Route } from '@/src/types/commute';
 import type {
   CashHolding,
+  CommitmentPlanType,
   FinanceState,
   FinanceTab,
   GoalTag,
@@ -13,6 +14,9 @@ import type {
 import type { CurrencyCode, TravelBudgetState, TravelState, TravelTab } from '@/src/types/travel';
 import type { WorkLogState, WorkVersion } from '@/src/types/work';
 import type { GoalCommuteChoice, GoalsState, GoalType } from '@/src/types/goals';
+import { normalizeFinancialSnapshots } from '@/src/utils/snapshotCalculator';
+import { normalizeJapanItinerary } from '@/src/utils/japanItinerary';
+import { EMPTY_JAPAN_ITINERARY } from '@/src/data/japanTravel';
 
 function defaultGoalDate() {
   const today = new Date();
@@ -40,6 +44,7 @@ export const DEFAULT_RUNWAY_SETTINGS: RunwaySettings = {
 };
 
 export const DEFAULT_FINANCE_STATE: FinanceState = {
+  snapshots: [],
   activeTab: 'cash',
   holdings: [
     { id: 'high-yield-savings', name: 'High-yield savings', balance: 30000, annualRatePercent: 4, isEpf: false, fixedDepositTenureMonths: null, goalTag: 'emergency' },
@@ -57,6 +62,11 @@ export const DEFAULT_FINANCE_STATE: FinanceState = {
     monthlyPayment: 400,
     installmentMonths: 12,
     cashDiscountPercent: 0,
+    planType: 'zero_interest',
+    annualInterestRatePercent: 0,
+    startDate: null,
+    notes: '',
+    isActiveCommitment: false,
   },
   subscriptions: DEFAULT_SUBSCRIPTIONS,
   runway: DEFAULT_RUNWAY_SETTINGS,
@@ -82,6 +92,7 @@ export const DEFAULT_GOALS_STATE: GoalsState = {
 
 export const DEFAULT_TRAVEL_STATE: TravelState = {
   activeTab: 'budget',
+  itinerary: { ...EMPTY_JAPAN_ITINERARY, stops: [] },
   budget: {
     destinationName: 'Tokyo, Japan',
     currencyCode: 'JPY',
@@ -243,6 +254,7 @@ function normalizeHolding(value: unknown, index: number, seenIds: Set<string>): 
   const name = stringValue(holding.name, `Cash place ${index + 1}`);
   const inferredEpf = holding.isEpf === true
     || (typeof holding.isEpf !== 'boolean' && /^epf\b/i.test(name.trim()));
+  const isStock = !inferredEpf && holding.isStock === true;
 
   const validGoalTags = new Set<GoalTag>(['emergency', 'sinking_fund', 'general', 'investment']);
   const goalTag: GoalTag | undefined = typeof holding.goalTag === 'string' && validGoalTags.has(holding.goalTag as GoalTag)
@@ -256,9 +268,10 @@ function normalizeHolding(value: unknown, index: number, seenIds: Set<string>): 
     id,
     name,
     balance: nonNegativeNumber(holding.balance, 0),
-    annualRatePercent: nonNegativeNumber(holding.annualRatePercent, 0),
+    annualRatePercent: isStock ? 0 : nonNegativeNumber(holding.annualRatePercent, 0),
     isEpf: inferredEpf,
-    fixedDepositTenureMonths: inferredEpf ? null : fixedDepositTenure(holding.fixedDepositTenureMonths),
+    isStock,
+    fixedDepositTenureMonths: inferredEpf || isStock ? null : fixedDepositTenure(holding.fixedDepositTenureMonths),
     goalTag,
     placementDate,
   };
@@ -358,7 +371,7 @@ export function normalizeFinanceState(value: unknown): FinanceState {
     ? 'runway'
     : value.activeTab === 'subscriptions'
       ? 'subscriptions'
-      : 'cash';
+      : value.activeTab === 'lists' || value.activeTab === 'snapshots' ? 'lists' : 'cash';
 
   const seenSubIds = new Set<string>();
   const subscriptions: SubscriptionItem[] = Array.isArray(value.subscriptions)
@@ -372,6 +385,7 @@ export function normalizeFinanceState(value: unknown): FinanceState {
   return {
     activeTab,
     holdings,
+    snapshots: normalizeFinancialSnapshots(value.snapshots),
     includeEpf: value.includeEpf === true,
     purchase: {
       name: stringValue(purchase.name, DEFAULT_FINANCE_STATE.purchase.name),
@@ -381,6 +395,13 @@ export function normalizeFinanceState(value: unknown): FinanceState {
       monthlyPayment: nonNegativeNumber(purchase.monthlyPayment, DEFAULT_FINANCE_STATE.purchase.monthlyPayment),
       installmentMonths: Math.max(1, nonNegativeNumber(purchase.installmentMonths, DEFAULT_FINANCE_STATE.purchase.installmentMonths, true)),
       cashDiscountPercent: nonNegativeNumber(purchase.cashDiscountPercent, DEFAULT_FINANCE_STATE.purchase.cashDiscountPercent ?? 0),
+      planType: (purchase.planType === 'zero_interest' || purchase.planType === 'bnpl' || purchase.planType === 'loan' || purchase.planType === 'custom')
+        ? (purchase.planType as CommitmentPlanType)
+        : DEFAULT_FINANCE_STATE.purchase.planType,
+      annualInterestRatePercent: nonNegativeNumber(purchase.annualInterestRatePercent, DEFAULT_FINANCE_STATE.purchase.annualInterestRatePercent ?? 0),
+      startDate: typeof purchase.startDate === 'string' && isValidWorkLogDate(purchase.startDate) ? purchase.startDate : null,
+      notes: typeof purchase.notes === 'string' ? purchase.notes : '',
+      isActiveCommitment: purchase.isActiveCommitment !== false,
     },
     projectionPeriod,
     subscriptions,
@@ -395,7 +416,7 @@ const VALID_CURRENCIES = new Set<CurrencyCode>([
 export function normalizeTravelState(value: unknown): TravelState {
   if (!isRecord(value)) return DEFAULT_TRAVEL_STATE;
 
-  const activeTab: TravelTab = value.activeTab === 'transport' ? 'transport' : 'budget';
+  const activeTab: TravelTab = value.activeTab === 'transport' || value.activeTab === 'itinerary' ? value.activeTab : 'budget';
   const rawBudget = isRecord(value.budget) ? value.budget : {};
   const rawExpenses = isRecord(rawBudget.expenses) ? rawBudget.expenses : {};
 
@@ -406,6 +427,8 @@ export function normalizeTravelState(value: unknown): TravelState {
   const budget: TravelBudgetState = {
     destinationName: stringValue(rawBudget.destinationName, DEFAULT_TRAVEL_STATE.budget.destinationName),
     currencyCode,
+    ...(typeof rawBudget.targetBudgetMyr === 'number' && Number.isFinite(rawBudget.targetBudgetMyr) && rawBudget.targetBudgetMyr >= 0 ? { targetBudgetMyr: rawBudget.targetBudgetMyr } : {}),
+    ...(typeof rawBudget.displayCurrencyCode === 'string' && VALID_CURRENCIES.has(rawBudget.displayCurrencyCode as CurrencyCode) ? { displayCurrencyCode: rawBudget.displayCurrencyCode as CurrencyCode } : {}),
     exchangeRateToMyr: nonNegativeNumber(rawBudget.exchangeRateToMyr, DEFAULT_TRAVEL_STATE.budget.exchangeRateToMyr),
     exchangeRateMode: rawBudget.exchangeRateMode === 'live' || rawBudget.exchangeRateMode === 'manual'
       ? rawBudget.exchangeRateMode
@@ -463,6 +486,7 @@ export function normalizeTravelState(value: unknown): TravelState {
     activeTab,
     budget,
     transport,
+    itinerary: normalizeJapanItinerary(value.itinerary),
   };
 }
 

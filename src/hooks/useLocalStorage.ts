@@ -1,14 +1,27 @@
 'use client';
 
-import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 
 export type LocalStorageUpdate<T> = T | ((currentValue: T) => T);
 
-const STORAGE_EVENT = 'lifecalc-storage';
-export const PERSISTENCE_EVENT = 'lifecalc-persistence';
-const memoryFallback = new Map<string, string | null>();
+import { getStorageClient, STORAGE_EVENT } from '@/src/state/storageClient';
+export { PERSISTENCE_EVENT } from '@/src/state/storageClient';
 
 export function useLocalStorage<T>(key: string, initialValue: T, normalize: (value: unknown) => T) {
+  useEffect(() => {
+    const client = getStorageClient();
+    const synchronize = () => { void client.synchronize(key); };
+    synchronize();
+    window.addEventListener('online', synchronize);
+    window.addEventListener('focus', synchronize);
+    const retry = window.setInterval(() => { void client.flush(); }, 15_000);
+    return () => {
+      window.removeEventListener('online', synchronize);
+      window.removeEventListener('focus', synchronize);
+      window.clearInterval(retry);
+    };
+  }, [key]);
+
   const subscribe = useCallback((onStoreChange: () => void) => {
     const handleChange = (event: Event) => {
       if (event instanceof StorageEvent) {
@@ -26,14 +39,7 @@ export function useLocalStorage<T>(key: string, initialValue: T, normalize: (val
     };
   }, [key]);
 
-  const getSnapshot = useCallback(() => {
-    if (memoryFallback.has(key)) return memoryFallback.get(key) ?? null;
-    try {
-      return window.localStorage.getItem(key);
-    } catch {
-      return memoryFallback.get(key) ?? null;
-    }
-  }, [key]);
+  const getSnapshot = useCallback(() => getStorageClient().read(key), [key]);
 
   const getServerSnapshot = useCallback(() => null, []);
   const storedValue = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
@@ -46,7 +52,7 @@ export function useLocalStorage<T>(key: string, initialValue: T, normalize: (val
     }
   }, [initialValue, normalize, storedValue]);
 
-  const setValue = useCallback((update: LocalStorageUpdate<T>): boolean => {
+  const setValue = useCallback((update: LocalStorageUpdate<T>): Promise<boolean> => {
     let currentValue = initialValue;
     if (typeof update === 'function') {
       const currentStoredValue = getSnapshot();
@@ -62,37 +68,10 @@ export function useLocalStorage<T>(key: string, initialValue: T, normalize: (val
       ? (update as (currentValue: T) => T)(currentValue)
       : update;
     const serialized = JSON.stringify(nextValue);
-    let persisted = true;
-    try {
-      window.localStorage.setItem(key, serialized);
-      memoryFallback.delete(key);
-    } catch {
-      persisted = false;
-      memoryFallback.set(key, serialized);
-    }
-    window.dispatchEvent(new CustomEvent(STORAGE_EVENT, { detail: key }));
-    window.dispatchEvent(new CustomEvent(PERSISTENCE_EVENT, {
-      detail: { key, persisted, timestamp: Date.now() },
-    }));
-    return persisted;
+    return getStorageClient().write({ [key]: serialized });
   }, [getSnapshot, initialValue, key, normalize]);
 
-  const resetValue = useCallback((): boolean => {
-    let persisted = true;
-    try {
-      window.localStorage.removeItem(key);
-      memoryFallback.delete(key);
-    } catch {
-      persisted = false;
-      memoryFallback.set(key, null);
-    }
-    window.dispatchEvent(new CustomEvent(STORAGE_EVENT, { detail: key }));
-    window.dispatchEvent(new CustomEvent(PERSISTENCE_EVENT, {
-      detail: { key, persisted, timestamp: Date.now() },
-    }));
-    return persisted;
-  }, [key]);
+  const resetValue = useCallback(() => getStorageClient().write({ [key]: null }), [key]);
 
   return [value, setValue, resetValue] as const;
 }
-

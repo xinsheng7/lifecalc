@@ -95,6 +95,7 @@ export function EmergencyRunwayCard({
           </label>
           <p className="toggle-hint">
             Total monthly burn rate: <strong>{formatCurrency(totalMonthlyBurnRate)} / month</strong>
+            {calculation.commitmentExpenses > 0 && <><br />Includes {formatCurrency(calculation.commitmentExpenses)}/month from your tracked installment. This is a current burn-rate estimate; the commitment ends on its scheduled payoff date.</>}
           </p>
         </div>
 

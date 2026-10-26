@@ -1,0 +1,56 @@
+.football-competition-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: auto;
+  align-items: stretch;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+.football-competition-wrap {
+  position: relative;
+  display: grid;
+  grid-row: span 2;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  row-gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.football-competition-wrap[data-followed="true"] { grid-row: span 3; }
+.football-competition-wrap[data-selected="true"] {
+  box-shadow: inset 0 0 0 1px var(--forest);
+  background: color-mix(in srgb, var(--forest) 7%, var(--surface));
+}
+.football-competition-wrap[data-inactive="true"] { opacity: .9; }
+.football-competition-wrap[data-inactive="true"]:is(:hover, :focus-within) { opacity: 1; }
+.football-league-heading > .football-logo { width: 32px; height: 32px; padding: 3px; background: #fff; border-radius: 8px; }
+.football-competition-wrap > .football-star { position: absolute; top: var(--space-4); right: var(--space-5); width: 36px; height: 36px; font-size: 21px; }
+.football-competition-copy { display: grid; gap: var(--space-1); min-width: 0; }
+.football-league-heading { align-self: end; display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: var(--space-3); min-width: 0; padding-right: calc(36px + var(--space-2)); }
+.football-league-organiser { color: var(--football-secondary); font-size: 12px; line-height: 18px; }
+/* Shared row tracks expand only when a name actually wraps. */
+.football-competition { display: block; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; font: inherit; font-size: 14px; font-weight: 700; line-height: 1.5; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+.football-competition:hover { color: var(--forest); background: transparent; }
+.football-league-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-width: 0; }
+.football-league-info { display: inline-flex; margin-left: 0; }
+.football-league-info > button { width: 24px; height: 24px; min-height: 24px; border: 0; padding: 0; border-radius: 8px; color: var(--football-secondary); background: transparent; font: inherit; font-size: 17px; cursor: pointer; }
+.football-league-next { color: var(--football-secondary); font-size: 13px; line-height: 1.6; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.football-league-actions { display: flex; align-items: center; }
+.football-view-table { justify-self: start; width: fit-content; background: none; border: 0; padding: 0; color: var(--forest); cursor: pointer; font: inherit; font-size: 13px; line-height: 1.6; text-decoration: underline; text-underline-offset: 3px; }
+@container football (min-width: 560px) {
+  .football-competition-grid { grid-template-columns: repeat(min(2, var(--league-count)), minmax(0, 1fr)); }
+}
+@container football (min-width: 720px) {
+  .football-competition-grid { grid-template-columns: repeat(min(3, var(--league-count)), minmax(0, 1fr)); }
+  .football-explore .football-competition-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container football (min-width: 1000px) {
+  .football-competition-grid { grid-template-columns: repeat(min(4, var(--league-count)), minmax(0, 1fr)); }
+  .football-explore .football-competition-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 719px) {
+  .football-explore .football-competition-grid { grid-template-columns: minmax(0, 1fr); }
+}

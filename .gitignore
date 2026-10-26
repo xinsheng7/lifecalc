@@ -39,3 +39,10 @@ next-env.d.ts
 /.wrangler/
 /outputs/
 /work/
+data/*.db
+data/*.db-shm
+data/*.db-wal
+
+# local backups and temporary tooling
+/data/backups/
+/tmp/

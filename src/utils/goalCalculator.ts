@@ -6,6 +6,8 @@ interface GoalPlanCosts {
   routeBMonthlyCost: number;
   monthlyInstallment: number;
   installmentMonths: number;
+  /** Actual remaining due dates from Finance; legacy callers can supply only a month count. */
+  installmentDueDates?: string[];
 }
 
 function safeNumber(value: number): number {
@@ -15,7 +17,7 @@ function safeNumber(value: number): number {
 function parseIsoDate(value: string): Date | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const date = new Date(`${value}T00:00:00.000Z`);
-  return Number.isFinite(date.getTime()) ? date : null;
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? date : null;
 }
 
 function addMonthsClamped(date: Date, months: number): Date {
@@ -29,8 +31,19 @@ function calendarMonthsUntil(targetDate: Date | null, today: Date): number {
   if (!targetDate || targetDate.getTime() <= today.getTime()) return 0;
   const monthDifference = (targetDate.getUTCFullYear() - today.getUTCFullYear()) * 12
     + targetDate.getUTCMonth() - today.getUTCMonth();
-  const fullMonths = targetDate.getUTCDate() < today.getUTCDate() ? monthDifference - 1 : monthDifference;
-  return Math.max(1, fullMonths + (targetDate.getUTCDate() === today.getUTCDate() ? 0 : 1));
+  // Count only scheduled contributions on or before the target, including clamped month ends.
+  return Math.max(0, monthDifference - (addMonthsClamped(today, monthDifference) > targetDate ? 1 : 0));
+}
+
+function installmentForMonth(state: GoalsState, costs: GoalPlanCosts, month: number, today: Date): number {
+  if (!state.includeInstallments) return 0;
+  if (costs.installmentDueDates) {
+    const start = addMonthsClamped(today, month - 1).toISOString().slice(0, 10);
+    const end = addMonthsClamped(today, month).toISOString().slice(0, 10);
+    const payments = costs.installmentDueDates.filter(date => (month === 1 ? date >= start : date > start) && date <= end).length;
+    return payments * safeNumber(costs.monthlyInstallment);
+  }
+  return month <= Math.max(0, Math.round(costs.installmentMonths)) ? safeNumber(costs.monthlyInstallment) : 0;
 }
 
 function formatTimelineLabel(date: Date): string {
@@ -42,13 +55,13 @@ function monthlyContribution(
   costs: GoalPlanCosts,
   month: number,
   routeChoice: GoalsState['commuteChoice'],
+  today: Date,
 ): number {
   const subscriptions = state.includeSubscriptions ? safeNumber(costs.monthlySubscriptions) : 0;
   const commute = routeChoice === 'routeA'
     ? safeNumber(costs.routeAMonthlyCost)
     : safeNumber(costs.routeBMonthlyCost);
-  const installmentActive = state.includeInstallments && month <= Math.max(0, Math.round(costs.installmentMonths));
-  const installment = installmentActive ? safeNumber(costs.monthlyInstallment) : 0;
+  const installment = installmentForMonth(state, costs, month, today);
   const available = safeNumber(state.monthlyIncome) - safeNumber(state.essentialExpenses)
     - subscriptions - commute - installment;
   return Math.max(0, Math.min(safeNumber(state.plannedMonthlyContribution), available));
@@ -67,12 +80,10 @@ export function calculateGoalPlan(
   const monthlyCommute = routeChoice === 'routeA'
     ? safeNumber(costs.routeAMonthlyCost)
     : safeNumber(costs.routeBMonthlyCost);
-  const monthlyInstallment = state.includeInstallments && costs.installmentMonths > 0
-    ? safeNumber(costs.monthlyInstallment)
-    : 0;
+  const monthlyInstallment = installmentForMonth(state, costs, 1, normalizedToday);
   const availableThisMonth = safeNumber(state.monthlyIncome) - safeNumber(state.essentialExpenses)
     - subscriptions - monthlyCommute - monthlyInstallment;
-  const safeContributionThisMonth = monthlyContribution(state, costs, 1, routeChoice);
+  const safeContributionThisMonth = monthlyContribution(state, costs, 1, routeChoice, normalizedToday);
   const targetDate = parseIsoDate(state.targetDate);
   const monthsUntilTarget = calendarMonthsUntil(targetDate, normalizedToday);
   const remaining = Math.max(0, targetAmount - startingAmount);
@@ -84,12 +95,15 @@ export function calculateGoalPlan(
   const timeline: GoalTimelinePoint[] = [];
 
   for (let month = 1; month <= 600; month += 1) {
-    const contribution = monthlyContribution(state, costs, month, routeChoice);
+    const contribution = monthlyContribution(state, costs, month, routeChoice, normalizedToday);
+    const startingBalance = balance;
     balance += contribution;
     if (month <= 12) {
       timeline.push({
         month,
+        date: addMonthsClamped(normalizedToday, month).toISOString().slice(0, 10),
         label: formatTimelineLabel(addMonthsClamped(normalizedToday, month)),
+        startingBalance,
         balance,
         contribution,
         progressPercent: targetAmount > 0 ? Math.min(100, (balance / targetAmount) * 100) : 0,
@@ -100,11 +114,11 @@ export function calculateGoalPlan(
   }
 
   if (monthsUntilTarget > 600) {
-    const steadyContribution = monthlyContribution(state, costs, 601, routeChoice);
+    const steadyContribution = monthlyContribution(state, costs, 601, routeChoice, normalizedToday);
     projectedAtTarget = balance + steadyContribution * (monthsUntilTarget - 600);
   }
   if (completionMonth === null && targetAmount > 0) {
-    const steadyContribution = monthlyContribution(state, costs, 601, routeChoice);
+    const steadyContribution = monthlyContribution(state, costs, 601, routeChoice, normalizedToday);
     if (steadyContribution > 0) {
       completionMonth = 600 + Math.ceil(Math.max(0, targetAmount - balance) / steadyContribution);
     }
@@ -121,6 +135,7 @@ export function calculateGoalPlan(
     monthlyCommute,
     monthlyInstallment,
     availableThisMonth,
+    affordableContributionThisMonth: Math.max(0, availableThisMonth),
     safeContributionThisMonth,
     requiredMonthlyContribution,
     monthsUntilTarget,

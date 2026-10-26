@@ -10,6 +10,7 @@
         try {
           const savedTheme = window.localStorage.getItem('lifecalc.theme');
           if (savedTheme === 'light' || savedTheme === 'dark') theme = savedTheme;
+          document.documentElement.dataset.scrollbars = window.localStorage.getItem('lifecalc.scrollbars') === 'visible' ? 'visible' : 'quiet';
         } catch {}
         if (!theme) theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.dataset.theme = theme;

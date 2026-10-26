@@ -1,6 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { InfoTooltip } from '@/src/components/common/InfoTooltip';
+import { useEffect, useId, useRef, useState } from 'react';
+import { BudgetSection } from '@/src/components/travel/BudgetSection';
 import { NumberInput } from '@/src/components/common/NumberInput';
 import { SelectInput } from '@/src/components/common/SelectInput';
+import { TravelMoneyInput } from '@/src/components/travel/TravelMoneyInput';
+import { TripCostPieChart } from '@/src/components/travel/TripCostPieChart';
+import type { TripCostCategory } from '@/src/components/travel/TripCostPieChart';
+import { BudgetCurrencyEquivalent } from '@/src/components/travel/BudgetCurrencyEquivalent';
+import { getPlannedExpenseBreakdown } from '@/src/utils/travelBudgetBreakdown';
+import { formatTravelEquivalent, getTravelDisplayCurrency, getTravelDisplayRate } from '@/src/utils/travelDisplayCurrency';
 import { TextInput } from '@/src/components/common/TextInput';
 import type { LocalStorageUpdate } from '@/src/hooks/useLocalStorage';
 import type { CurrencyCode, TravelBudgetState, TripBudgetCalculation } from '@/src/types/travel';
@@ -38,9 +46,30 @@ function convertAmount(amount: number, fromRate: number, toRate: number): number
 }
 
 export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCardProps) {
+  const [hoveredCategory, setHoveredCategory] = useState<TripCostCategory | null>(null);
+  const [focusedCategory, setFocusedCategory] = useState<TripCostCategory | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<TripCostCategory | null>(null);
+  const categoryId = useId();
+  const selectionIsTouch = useRef(false);
+  const categoryPointerType = useRef('mouse');
+  const selectCategory = (category: TripCostCategory | null, touch = false) => {
+    selectionIsTouch.current = touch;
+    setHoveredCategory(null); setFocusedCategory(null);
+    setSelectedCategory(current => current === category ? null : category);
+  };
+  const clearCategory = () => { selectionIsTouch.current = false; setHoveredCategory(null); setFocusedCategory(null); setSelectedCategory(null); };
+  const hoverCategory = (category: TripCostCategory | null) => {
+    setHoveredCategory(category);
+    setFocusedCategory(null);
+    if (category !== null || !selectionIsTouch.current) {
+      selectionIsTouch.current = false;
+      setSelectedCategory(null);
+    }
+  };
+  const displayRate = getTravelDisplayRate(budget);
+  const displayCurrency = getTravelDisplayCurrency(budget);
   const currentCurrency = CURRENCY_PRESETS[budget.currencyCode] || CURRENCY_PRESETS.MYR;
   const isForeign = budget.currencyCode !== 'MYR';
-  const currencySymbol = budget.inputMode === 'FOREIGN' && isForeign ? currentCurrency.symbol : 'RM';
   const [isRefreshingRate, setIsRefreshingRate] = useState(false);
   const [rateStatus, setRateStatus] = useState<{ currencyCode: CurrencyCode; message: string } | null>(null);
   const rateRequestGeneration = useRef(0);
@@ -50,7 +79,7 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
   useEffect(() => () => {
     rateRequestGeneration.current += 1;
     activeRateRequest.current?.abort();
-  }, []);
+  }, [budget.currencyCode]);
 
   const formatRateSourceLabel = () => {
     if (rateStatus?.currencyCode === budget.currencyCode && rateStatus.message) {
@@ -59,23 +88,15 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
     if (budget.exchangeRateMode === 'manual') {
       return 'Manual entry';
     }
+    if ((!budget.exchangeRateMode || budget.exchangeRateMode === 'preset') && !budget.exchangeRateUpdatedAt) {
+      return 'Preset reference · editable';
+    }
     const source = budget.exchangeRateSource?.includes('Bank Negara') || budget.exchangeRateSource?.includes('BNM')
       ? 'BNM'
       : budget.exchangeRateSource?.includes('Frankfurter')
-        ? 'BNM'
-        : (budget.exchangeRateSource ?? 'BNM');
-    const dateStr = budget.exchangeRateUpdatedAt ? budget.exchangeRateUpdatedAt.slice(0, 10) : '';
-    let formattedDate = dateStr;
-    if (dateStr) {
-      const parts = dateStr.split('-');
-      if (parts.length === 3) {
-        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-        if (!Number.isNaN(d.getTime())) {
-          formattedDate = d.toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' });
-        }
-      }
-    }
-    return `${cachedRate?.stale ? 'Cached' : source}${formattedDate ? ` · ${formattedDate}` : ''}`;
+        ? 'Frankfurter'
+        : (budget.exchangeRateSource ?? 'Reference rate');
+    return cachedRate?.stale ? `Cached · ${source}` : source;
   };
 
   const exchangeRateHint = isForeign
@@ -128,14 +149,7 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
         exchangeRateSource: snapshot.source,
       };
     });
-    const d = new Date(snapshot.rateDate);
-    const dateFormatted = !Number.isNaN(d.getTime())
-      ? d.toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })
-      : snapshot.rateDate;
-    setRateStatus({
-      currencyCode: requestedCurrency,
-      message: `${snapshot.stale ? 'Cached' : 'BNM'} · ${dateFormatted}`,
-    });
+    setRateStatus({ currencyCode: requestedCurrency, message: snapshot.stale ? 'Cached rate' : snapshot.source });
   };
 
   const refreshExchangeRate = async () => {
@@ -155,284 +169,199 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
         setRateStatus({ currencyCode: requestedCurrency, message: 'Offline · rate preserved' });
       }
     } finally {
-      if (activeRateRequest.current === requestController) activeRateRequest.current = null;
-      if (requestGeneration === rateRequestGeneration.current) setIsRefreshingRate(false);
+      if (activeRateRequest.current === requestController) {
+        activeRateRequest.current = null;
+        setIsRefreshingRate(false);
+      }
     }
   };
 
   const ratePerUnitDisplay = budget.exchangeRateToMyr * currentCurrency.rateUnitMultiplier;
 
+  const entryCurrency = budget.inputMode === 'FOREIGN' && isForeign ? currentCurrency.code : 'MYR';
+  const categories = getPlannedExpenseBreakdown(calculation);
+  const requestedCategory = hoveredCategory ?? focusedCategory ?? selectedCategory;
+  const activeCategory = categories.some(({ key, amount }) => key === requestedCategory && amount > 0) ? requestedCategory : null;
+  const longMetric = (amount: number) => formatCurrency(amount).length > 14 || Boolean(displayRate && formatTravelEquivalent(amount, displayRate).length > 20);
+  const metricSize = (amount: number, max = 20) => ({ fontSize: `clamp(12px, calc((100cqi - 8px) / ${Math.max(12, formatCurrency(amount).length)} * 1.7), ${max}px)` });
+  const groupBreakdown = (keys: TripCostCategory[], label: string) => (
+    <dl className="budget-group-breakdown" aria-label={label}>
+      {categories.filter(category => keys.includes(category.key)).map(category => <div key={category.key}>
+        <dt><span className={`legend-dot seg-${category.key}`} aria-hidden="true" />{category.name}</dt><dd>{formatCurrency(category.amount)}</dd>
+      </div>)}
+    </dl>
+  );
+  const moneyField = (field: 'flightsAndTransport' | 'hotelPerNight' | 'foodDailyPerPax' | 'activities' | 'shoppingMisc', id: string, label: string, hint: string) => (
+    <TravelMoneyInput id={id} label={label} value={budget.expenses[field]}
+      currency={field === 'flightsAndTransport' ? 'MYR' : entryCurrency} hint={hint}
+      onChange={value => onChange(current => ({ ...current, expenses: { ...current.expenses, [field]: value } }))} />
+  );
+
   return (
-    <section className="card travel-budget-card" aria-labelledby="trip-budget-title">
-      <div className="card-header">
-        <div>
-          <p className="eyebrow">Trip budget planner</p>
-          <h2 id="trip-budget-title">Build your vacation budget</h2>
+    <div className="travel-planner-layout">
+      <section className="card travel-budget-card" aria-labelledby="trip-budget-title">
+        <div className="card-header">
+          <div><p className="eyebrow">Plan & adjust</p><h2 id="trip-budget-title">Budget planner</h2></div>
         </div>
-        <div className="trip-budget-quick-pax">
-          <span>{budget.durationDays}D{budget.durationNights}N</span>
-          <span className="dot-divider">·</span>
-          <span>{budget.paxCount} {budget.paxCount === 1 ? 'Traveler' : 'Travelers'}</span>
-        </div>
-      </div>
-
-      <div className="travel-config-grid">
-        <TextInput
-          id="trip-destination"
-          label="Destination"
-          value={budget.destinationName}
-          onChange={(destinationName) => onChange((current) => ({ ...current, destinationName }))}
-          placeholder="e.g. Tokyo, Japan"
-        />
-
-        <SelectInput
-          id="trip-currency-select"
-          label="Destination currency"
-          value={budget.currencyCode}
-          onChange={(code) => handleCurrencyChange(code as CurrencyCode)}
-          options={AVAILABLE_CURRENCIES.map((code) => {
-            const cur = CURRENCY_PRESETS[code];
-            return {
-              value: code,
-              label: `${cur.code} · ${cur.name} (${cur.symbol})`,
-            };
-          })}
-        />
-
-        {isForeign ? (
-          <NumberInput
-            id="trip-exchange-rate"
-            label={`Exchange rate (${currentCurrency.rateUnitLabel} =)`}
-            value={ratePerUnitDisplay}
-            onChange={handleCustomRateChange}
-            prefix="RM"
-            step={0.01}
-            min={0.0001}
-            hint={exchangeRateHint}
-            action={(
-              <button
-                type="button"
-                className="rate-sync-btn"
-                onClick={refreshExchangeRate}
-                disabled={isRefreshingRate}
-                title="Fetch latest BNM exchange rate"
-                aria-label="Refresh exchange rate"
-              >
-                <span className={`sync-icon ${isRefreshingRate ? 'is-spinning' : ''}`} aria-hidden="true">↻</span>
-                <span>{isRefreshingRate ? 'Updating…' : 'Live rate'}</span>
-              </button>
-            )}
-          />
-        ) : null}
-
-        <div className="duration-inputs-row">
-          <NumberInput
-            id="trip-duration-days"
-            label="Days"
-            value={budget.durationDays}
-            onChange={(durationDays) => onChange((current) => ({ ...current, durationDays, durationNights: Math.max(0, durationDays - 1) }))}
-            integer
-            min={1}
-            step={1}
-          />
-          <NumberInput
-            id="trip-duration-nights"
-            label="Nights"
-            value={budget.durationNights}
-            onChange={(durationNights) => onChange((current) => ({ ...current, durationNights }))}
-            integer
-            min={0}
-            step={1}
-          />
-          <NumberInput
-            id="trip-pax-count"
-            label="Pax count"
-            value={budget.paxCount}
-            onChange={(paxCount) => onChange((current) => ({ ...current, paxCount }))}
-            integer
-            min={1}
-            step={1}
-          />
-        </div>
-      </div>
-
-      {isForeign ? (
-        <div className="input-mode-toggle-row">
-          <span className="input-mode-label">Expense Entry Mode:</span>
-          <div className="input-mode-buttons" role="group" aria-label="Currency entry mode">
-            <button
-              type="button"
-              className={budget.inputMode === 'FOREIGN' ? 'mode-button mode-button-active' : 'mode-button'}
-              onClick={() => handleInputModeChange('FOREIGN')}
-            >
-              Enter in {currentCurrency.code} ({currentCurrency.symbol})
-            </button>
-            <button
-              type="button"
-              className={budget.inputMode === 'MYR' ? 'mode-button mode-button-active' : 'mode-button'}
-              onClick={() => handleInputModeChange('MYR')}
-            >
-              Enter directly in Ringgit (RM)
-            </button>
+        <BudgetSection title="Trip details" icon="details" description={`${budget.destinationName} · ${budget.durationDays} days · ${budget.durationNights} nights · ${budget.paxCount} people`} defaultOpen>
+        <fieldset className="travel-fieldset">
+          <legend>Trip details</legend>
+          <div className="travel-details-grid">
+            <TextInput id="trip-destination" label="Destination" value={budget.destinationName}
+              onChange={destinationName => onChange(current => ({ ...current, destinationName }))} placeholder="e.g. Tokyo, Japan" />
+            <div className="travel-duration-row">
+              <NumberInput id="trip-duration-days" label="Days" value={budget.durationDays}
+                onChange={durationDays => onChange(current => ({ ...current, durationDays, durationNights: Math.max(0, durationDays - 1) }))} integer min={1} step={1} suffix="days" />
+              <NumberInput id="trip-duration-nights" label="Nights" value={budget.durationNights}
+                onChange={durationNights => onChange(current => ({ ...current, durationNights }))} integer min={0} step={1} suffix="nights" />
+              <NumberInput id="trip-pax-count" label="Travelers" value={budget.paxCount}
+                onChange={paxCount => onChange(current => ({ ...current, paxCount }))} integer min={1} step={1} suffix="people" />
+            </div>
           </div>
-        </div>
-      ) : null}
+        </fieldset>
+        </BudgetSection>
+        <BudgetSection title="Currency settings" icon="currency" description={displayCurrency === 'MYR' ? 'MYR · No second currency' : `MYR · ${displayCurrency} display`}>
+        <fieldset className="travel-fieldset">
+          <legend>Currency settings</legend>
+          <div className="budget-currency-help"><span>Currency roles</span><InfoTooltip label="About currency settings" explanation="Main currency: budget totals are in Malaysian ringgit. Also show in: adds an approximate conversion beside totals without changing expenses. Expense currency: chooses the foreign currency available for expense inputs; changing it converts those inputs to keep their ringgit value. Expense-entry currency chooses whether you enter those expenses in that foreign currency or ringgit. Flights always use ringgit." /></div>
+          <div className="travel-currency-grid budget-display-currencies">
+            <div className="input-group"><span id="trip-main-currency-label" className="input-label">Main currency</span><output className="budget-main-currency" aria-labelledby="trip-main-currency-label">MYR (RM)</output></div>
+            <SelectInput id="trip-display-currency" label="Also show in" value={displayCurrency}
+              onChange={code => onChange(current => ({ ...current, displayCurrencyCode: code as CurrencyCode }))}
+              options={AVAILABLE_CURRENCIES.map(code => ({ value: code, label: code === 'MYR' ? 'No second currency' : `${code} ${CURRENCY_PRESETS[code].symbol}` }))}
+ />
+          </div>
 
-      <div className="expenses-form-grid">
-        <NumberInput
-          id="expense-flights"
-          label="Flights & long-distance transit (Total)"
-          value={budget.expenses.flightsAndTransport}
-          onChange={(flightsAndTransport) =>
-            onChange((current) => ({
-              ...current,
-              expenses: { ...current.expenses, flightsAndTransport },
-            }))
-          }
-          prefix="RM"
-          step={50}
-          hint="All travelers combined"
-        />
-
-        <NumberInput
-          id="expense-hotel"
-          label="Hotel / Accommodation (per night)"
-          value={budget.expenses.hotelPerNight}
-          onChange={(hotelPerNight) =>
-            onChange((current) => ({
-              ...current,
-              expenses: { ...current.expenses, hotelPerNight },
-            }))
-          }
-          prefix={currencySymbol}
-          step={50}
-          hint={`${budget.durationNights} nights total = ${formatCurrency(calculation.accommodationCostMyr)}`}
-        />
-
-        <NumberInput
-          id="expense-food"
-          label="Food & Dining (per day per person)"
-          value={budget.expenses.foodDailyPerPax}
-          onChange={(foodDailyPerPax) =>
-            onChange((current) => ({
-              ...current,
-              expenses: { ...current.expenses, foodDailyPerPax },
-            }))
-          }
-          prefix={currencySymbol}
-          step={10}
-          hint={`${budget.durationDays} days × ${budget.paxCount} pax = ${formatCurrency(calculation.foodCostMyr)}`}
-        />
-
-        <NumberInput
-          id="expense-activities"
-          label="Activities & Sightseeing (Total)"
-          value={budget.expenses.activities}
-          onChange={(activities) =>
-            onChange((current) => ({
-              ...current,
-              expenses: { ...current.expenses, activities },
-            }))
-          }
-          prefix={currencySymbol}
-          step={50}
-          hint={`Tickets, theme parks, passes = ${formatCurrency(calculation.activitiesCostMyr)}`}
-        />
-
-        <NumberInput
-          id="expense-shopping"
-          label="Shopping & Souvenirs (Total)"
-          value={budget.expenses.shoppingMisc}
-          onChange={(shoppingMisc) =>
-            onChange((current) => ({
-              ...current,
-              expenses: { ...current.expenses, shoppingMisc },
-            }))
-          }
-          prefix={currencySymbol}
-          step={50}
-          hint={`Personal shopping & gifts = ${formatCurrency(calculation.shoppingMiscCostMyr)}`}
-        />
-
-        <div className="input-group">
-          <label className="input-label" htmlFor="expense-contingency">Safety buffer / Contingency</label>
-          <div className="contingency-selector-row">
-            {[0, 5, 10, 15].map((pct) => (
-              <button
-                key={pct}
-                type="button"
-                className={budget.expenses.contingencyPercent === pct ? 'preset-chip preset-chip-active' : 'preset-chip'}
-                onClick={() =>
-                  onChange((current) => ({
-                    ...current,
-                    expenses: { ...current.expenses, contingencyPercent: pct },
-                  }))
-                }
-              >
-                {pct === 0 ? 'None (0%)' : `+${pct}%`}
+          <div className="travel-currency-grid">
+            <SelectInput id="trip-currency-select" label="Expense currency" value={budget.currencyCode}
+              onChange={code => handleCurrencyChange(code as CurrencyCode)}
+              options={AVAILABLE_CURRENCIES.map(code => ({ value: code, label: `${code === 'MYR' ? 'RM' : code} · ${CURRENCY_PRESETS[code].name}` }))}
+ />
+            {isForeign ? (
+              <NumberInput id="trip-exchange-rate" label={`Exchange rate (${currentCurrency.rateUnitLabel} =)`}
+                value={ratePerUnitDisplay} onChange={handleCustomRateChange} prefix="RM" step={0.01} min={0.0001}
+                hint={exchangeRateHint} action={(
+                  <button type="button" className="rate-sync-btn" onClick={refreshExchangeRate} disabled={isRefreshingRate} aria-busy={isRefreshingRate} aria-label="Refresh exchange rate">
+                    <span className={`sync-icon ${isRefreshingRate ? 'is-spinning' : ''}`} aria-hidden="true">↻</span>
+                    {isRefreshingRate ? 'Updating…' : 'Live rate'}
+                  </button>
+                )} />
+            ) : null}
+          </div>
+          {isForeign ? (
+            <div className="travel-entry-mode">
+              <span className="input-label">Expense-entry currency</span>
+              <div className="input-mode-buttons" role="group" aria-label="Currency entry mode">
+                <button type="button" className={budget.inputMode === 'FOREIGN' ? 'mode-button mode-button-active' : 'mode-button'}
+                  aria-pressed={budget.inputMode === 'FOREIGN'} onClick={() => handleInputModeChange('FOREIGN')}>{currentCurrency.code} ({currentCurrency.symbol})</button>
+                <button type="button" className={budget.inputMode === 'MYR' ? 'mode-button mode-button-active' : 'mode-button'}
+                  aria-pressed={budget.inputMode === 'MYR'} onClick={() => handleInputModeChange('MYR')}>Ringgit (RM)</button>
+              </div>
+              <small>Flights and long-distance transit always use ringgit.</small>
+            </div>
+          ) : null}
+        </fieldset>
+        </BudgetSection>
+        <div className="budget-expense-sections">
+        <h3>Expenses</h3>
+        <BudgetSection title="Flights & accommodation" icon="flights" summary={formatCurrency(calculation.transportCostMyr + calculation.accommodationCostMyr)}>
+        <fieldset className="travel-fieldset">
+          <legend>Transportation & accommodation</legend>
+          {groupBreakdown(['transport', 'stay'], 'Flights & accommodation breakdown')}
+          {moneyField('flightsAndTransport', 'expense-flights', 'Flights & long-distance transit', 'Per trip · all travelers combined')}
+          <div className="travel-field-pair">
+            {moneyField('hotelPerNight', 'expense-hotel', 'Hotel / Accommodation (per night)', 'All rooms combined')}
+            <div className="budget-computed-subtotal"><span className="input-label">Accommodation subtotal</span><output aria-label="Accommodation subtotal" style={{ fontSize: `clamp(12px, calc((100cqi - 8px) / ${Math.max(12, formatCurrency(calculation.accommodationCostMyr).length + 2)} * 1.7), 14px)` }}>= {formatCurrency(calculation.accommodationCostMyr)}</output><span className="input-hint">{Math.abs(budget.expenses.hotelPerNight * 100 - Math.round(budget.expenses.hotelPerNight * 100)) > 1e-8 ? '≈ ' : ''}{entryCurrency === 'MYR' ? 'RM' : currentCurrency.symbol}{budget.expenses.hotelPerNight.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} × {budget.durationNights} nights{entryCurrency !== 'MYR' ? ` × RM${String(budget.exchangeRateToMyr)}/${currentCurrency.code}` : ''}</span></div>
+          </div>
+        </fieldset>
+        </BudgetSection>
+        <BudgetSection title="Daily expenses" icon="daily" summary={formatCurrency(calculation.foodCostMyr)}>
+        <fieldset className="travel-fieldset">
+          <legend>Food & daily expenses</legend>
+          {groupBreakdown(['food'], 'Daily expenses breakdown')}
+          <div className="travel-field-pair">
+            {moneyField('foodDailyPerPax', 'expense-food', 'Food & Dining (per day per person)', '')}
+            <div className="budget-computed-subtotal"><span className="input-label">Food subtotal</span><output aria-label="Food subtotal" style={{ fontSize: `clamp(12px, calc((100cqi - 8px) / ${Math.max(12, formatCurrency(calculation.foodCostMyr).length + 2)} * 1.7), 14px)` }}>= {formatCurrency(calculation.foodCostMyr)}</output><span className="input-hint">{Math.abs(budget.expenses.foodDailyPerPax * 100 - Math.round(budget.expenses.foodDailyPerPax * 100)) > 1e-8 ? '≈ ' : ''}{entryCurrency === 'MYR' ? 'RM' : currentCurrency.symbol}{budget.expenses.foodDailyPerPax.toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} × {budget.durationDays} days × {budget.paxCount} {budget.paxCount === 1 ? 'traveler' : 'travelers'}{entryCurrency !== 'MYR' ? ` × RM${String(budget.exchangeRateToMyr)}/${currentCurrency.code}` : ''}</span></div>
+          </div>
+        </fieldset>
+        </BudgetSection>
+        <BudgetSection title="Activities & shopping" icon="shopping" summary={formatCurrency(calculation.activitiesCostMyr + calculation.shoppingMiscCostMyr)}>
+        <fieldset className="travel-fieldset">
+          <legend>Activities, shopping & other costs</legend>
+          {groupBreakdown(['activities', 'shopping'], 'Activities & shopping breakdown')}
+          <p className="budget-section-unit">Per trip · all travelers combined</p>
+          <div className="travel-field-pair">
+            {moneyField('activities', 'expense-activities', 'Activities & sightseeing', '')}
+            {moneyField('shoppingMisc', 'expense-shopping', 'Shopping & other costs', '')}
+          </div>
+        </fieldset>
+        </BudgetSection>
+        <BudgetSection title="Safety buffer" icon="buffer" summary={`${budget.expenses.contingencyPercent}% · ${formatCurrency(calculation.contingencyCostMyr)}`}>
+        <fieldset className="travel-fieldset travel-buffer-fieldset">
+          <legend>Contingency / safety buffer</legend>
+          <div className="contingency-selector-row" role="group" aria-label="Safety buffer percentage">
+            {[0, 5, 10, 15].map(pct => (
+              <button key={pct} type="button" className={budget.expenses.contingencyPercent === pct ? 'preset-chip preset-chip-active' : 'preset-chip'}
+                aria-pressed={budget.expenses.contingencyPercent === pct}
+                onClick={() => onChange(current => ({ ...current, expenses: { ...current.expenses, contingencyPercent: pct } }))}>
+                {pct === 0 ? 'None' : `${pct}%`}
               </button>
             ))}
           </div>
-          <span className="input-hint">
-            {budget.expenses.contingencyPercent > 0
-              ? `Adds ${formatCurrency(calculation.contingencyCostMyr)} for unexpected expenses`
-              : 'No contingency added'}
-          </span>
+          <p className="input-hint">{budget.expenses.contingencyPercent}% of the subtotal for unexpected expenses. Included in your estimate.</p>
+        </fieldset>
+        </BudgetSection>
         </div>
-      </div>
+        <div className="budget-planner-total">
+          <div><span>Estimated total</span><strong style={metricSize(calculation.totalTripCostMyr, 22)}>{formatCurrency(calculation.totalTripCostMyr)}</strong></div>
+          <small>Includes {budget.expenses.contingencyPercent}% buffer</small>
+        </div>
+      </section>
+      <aside className="card travel-budget-overview" aria-label="Budget breakdown">
+        <div className="budget-summary-content" onKeyDown={event => { if (event.key === 'Escape') clearCategory(); }}>
+        <div className="card-header"><div><p className="eyebrow">Keep your trip on track</p><h2>Budget summary</h2></div></div>
 
-      <div className="travel-allocation-section">
-        <div className="travel-allocation-heading">
-          <span className="eyebrow">Cost distribution</span>
-          <span className="allocation-total">{formatCurrency(calculation.totalTripCostMyr)}</span>
+        <div className="budget-target-panel">
+          <div className="budget-target-heading"><div className="budget-target-label"><h3>Budget target</h3>{budget.targetBudgetMyr === undefined ? <small>Not set</small> : null}</div><button id="budget-target-action" type="button" className="budget-target-action" aria-label={budget.targetBudgetMyr === undefined ? 'Set budget target' : 'Remove budget target'} onClick={() => {
+            const enabled = budget.targetBudgetMyr === undefined;
+            onChange(current => ({ ...current, targetBudgetMyr: enabled ? calculation.totalTripCostMyr : undefined }));
+            requestAnimationFrame(() => document.getElementById(enabled ? 'trip-budget-target' : 'budget-target-action')?.focus());
+          }}>{budget.targetBudgetMyr === undefined ? '+ Set target' : 'Remove target'}</button></div>
+          {budget.targetBudgetMyr !== undefined ? <>
+            <TravelMoneyInput id="trip-budget-target" label="Budget target" currency="MYR" value={budget.targetBudgetMyr}
+              onChange={targetBudgetMyr => onChange(current => ({ ...current, targetBudgetMyr }))} hint="Per trip · all travelers. Includes your safety buffer; changing this target does not change expenses." />
+            <div className="budget-target-usage"><span>{budget.targetBudgetMyr > 0 && Number.isFinite(calculation.totalTripCostMyr / budget.targetBudgetMyr * 100) ? `${(calculation.totalTripCostMyr / budget.targetBudgetMyr * 100).toFixed(0)}% of target` : budget.targetBudgetMyr === 0 ? 'Zero target' : 'Over target'}</span><progress aria-label="Budget target used" max="100" value={budget.targetBudgetMyr > 0 ? Math.min(100, calculation.totalTripCostMyr / budget.targetBudgetMyr * 100) : calculation.totalTripCostMyr > 0 ? 100 : 0} /></div>
+            <dl className={`budget-target-result${calculation.totalTripCostMyr > budget.targetBudgetMyr ? ' is-over-target' : ''}`}>
+              <div><dt>{calculation.totalTripCostMyr > budget.targetBudgetMyr ? 'Over target' : 'Remaining budget'}</dt><dd>{formatCurrency(Math.abs(budget.targetBudgetMyr - calculation.totalTripCostMyr))}</dd></div>
+            </dl>
+            <p className="input-hint">{calculation.totalTripCostMyr > budget.targetBudgetMyr ? 'Your estimate is above your target.' : 'Your estimate fits within your target.'}</p>
+          </> : null}
         </div>
-        <div
-          className="travel-progress-bar"
-          role="img"
-          aria-label={`Trip cost allocation: transport ${calculation.percentages.transport.toFixed(1)}%, stay ${calculation.percentages.stay.toFixed(1)}%, food ${calculation.percentages.food.toFixed(1)}%, activities ${calculation.percentages.activities.toFixed(1)}%, shopping ${calculation.percentages.shopping.toFixed(1)}%, contingency ${calculation.percentages.contingency.toFixed(1)}%`}
-        >
-          <div className="progress-seg seg-transport" style={{ width: `${calculation.percentages.transport}%` }} title={`Transport: ${calculation.percentages.transport.toFixed(1)}%`} />
-          <div className="progress-seg seg-stay" style={{ width: `${calculation.percentages.stay}%` }} title={`Stay: ${calculation.percentages.stay.toFixed(1)}%`} />
-          <div className="progress-seg seg-food" style={{ width: `${calculation.percentages.food}%` }} title={`Food: ${calculation.percentages.food.toFixed(1)}%`} />
-          <div className="progress-seg seg-activities" style={{ width: `${calculation.percentages.activities}%` }} title={`Activities: ${calculation.percentages.activities.toFixed(1)}%`} />
-          <div className="progress-seg seg-shopping" style={{ width: `${calculation.percentages.shopping}%` }} title={`Shopping: ${calculation.percentages.shopping.toFixed(1)}%`} />
-          {calculation.percentages.contingency > 0 ? (
-            <div className="progress-seg seg-contingency" style={{ width: `${calculation.percentages.contingency}%` }} title={`Buffer: ${calculation.percentages.contingency.toFixed(1)}%`} />
-          ) : null}
-        </div>
-        <div className="travel-legend-grid">
-          <div className="legend-item"><span className="legend-dot seg-transport" /><span>Transport: <strong>{formatCurrency(calculation.transportCostMyr)}</strong></span></div>
-          <div className="legend-item"><span className="legend-dot seg-stay" /><span>Stay: <strong>{formatCurrency(calculation.accommodationCostMyr)}</strong></span></div>
-          <div className="legend-item"><span className="legend-dot seg-food" /><span>Food: <strong>{formatCurrency(calculation.foodCostMyr)}</strong></span></div>
-          <div className="legend-item"><span className="legend-dot seg-activities" /><span>Activities: <strong>{formatCurrency(calculation.activitiesCostMyr)}</strong></span></div>
-          <div className="legend-item"><span className="legend-dot seg-shopping" /><span>Shopping: <strong>{formatCurrency(calculation.shoppingMiscCostMyr)}</strong></span></div>
-          {calculation.contingencyCostMyr > 0 ? (
-            <div className="legend-item"><span className="legend-dot seg-contingency" /><span>Buffer: <strong>{formatCurrency(calculation.contingencyCostMyr)}</strong></span></div>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="travel-summary-metrics-grid">
-        <div className="summary-metric-box">
-          <span>Total trip estimate</span>
-          <strong>{formatCurrency(calculation.totalTripCostMyr)}</strong>
-          {isForeign && calculation.totalTripCostForeign > 0 ? (
-            <small>≈ {currentCurrency.symbol}{Math.round(calculation.totalTripCostForeign).toLocaleString()} {currentCurrency.code}</small>
-          ) : (
-            <small>All expenses included</small>
+        <div className="budget-breakdown-heading"><h3 className="budget-largest-heading">Spending breakdown</h3><span>Excluding buffer</span></div>
+        <TripCostPieChart calculation={calculation} activeCategory={activeCategory} onHoverCategory={hoverCategory} onSelectCategory={selectCategory} />
+        <dl className="travel-cost-legend">
+          {categories.map(({ key, name, amount, percentage }) =>
+            <div key={key} className="budget-category-row" data-category={key} data-emphasis={activeCategory ? key === activeCategory ? 'active' : 'dimmed' : undefined}
+              onPointerEnter={event => { if (event.pointerType !== 'touch' && amount > 0) hoverCategory(key); }} onPointerLeave={event => { if (event.pointerType !== 'touch') hoverCategory(null); }}>
+              <dt><button type="button" className="budget-category-highlight" disabled={amount <= 0} aria-pressed={selectedCategory === key} aria-describedby={`${categoryId}-${key}`}
+                onFocus={event => { if (event.currentTarget.matches(':focus-visible')) { setHoveredCategory(null); setFocusedCategory(key); } }} onBlur={() => setFocusedCategory(null)} onPointerDown={event => { categoryPointerType.current = event.pointerType; }} onClick={event => selectCategory(key, event.detail !== 0 && categoryPointerType.current === 'touch')}>
+                <span className={`legend-dot seg-${key}`} aria-hidden="true" />{name}
+              </button></dt><dd id={`${categoryId}-${key}`}><span>{formatCurrency(amount)}</span><small>{percentage.toFixed(1)}%</small></dd>
+            </div>
           )}
+        </dl>
+        <dl className="budget-estimate-totals">
+          <div className="budget-subtotal-row"><dt>Planned expenses</dt><dd style={metricSize(calculation.subtotalCostMyr, 14)}>{formatCurrency(calculation.subtotalCostMyr)}</dd></div>
+          <div className="budget-buffer-row"><dt>Safety buffer ({budget.expenses.contingencyPercent}%)</dt><dd style={metricSize(calculation.contingencyCostMyr, 14)}>+ {formatCurrency(calculation.contingencyCostMyr)}</dd></div>
+          <div className="budget-total-row"><dt>Total estimate</dt><dd style={metricSize(calculation.totalTripCostMyr)}>{formatCurrency(calculation.totalTripCostMyr)}</dd></div>
+        </dl>
+        <dl className={`travel-secondary-metrics${longMetric(calculation.costPerPersonMyr) || longMetric(calculation.costPerDayPerPersonMyr) ? ' has-long-values' : ''}`}>
+          <div className="budget-per-person"><dt>Per person</dt><dd style={metricSize(calculation.costPerPersonMyr)}>{formatCurrency(calculation.costPerPersonMyr)}<BudgetCurrencyEquivalent amount={calculation.costPerPersonMyr} rate={displayRate} /></dd></div>
+          <div><dt><span>Per person / day</span><InfoTooltip label="About daily trip costs" explanation={`Per day (everyone): ${formatCurrency(calculation.costPerDayMyr)}${displayRate ? ' · ' + formatTravelEquivalent(calculation.costPerDayMyr, displayRate) : ''}. Total estimate ÷ ${budget.durationDays} days. Per person / day divides this by ${budget.paxCount} ${budget.paxCount === 1 ? 'person' : 'people'}. These totals include the safety buffer.`} /></dt><dd style={metricSize(calculation.costPerDayPerPersonMyr)}>{formatCurrency(calculation.costPerDayPerPersonMyr)}<BudgetCurrencyEquivalent amount={calculation.costPerDayPerPersonMyr} rate={displayRate} /></dd></div>
+        </dl>
+        <p className="travel-estimate-note">Planning estimates. Actual prices, exchange rates and payment fees may vary.</p>
         </div>
-        <div className="summary-metric-box">
-          <span>Cost per person</span>
-          <strong>{formatCurrency(calculation.costPerPersonMyr)}</strong>
-          <small>Split across {budget.paxCount} {budget.paxCount === 1 ? 'person' : 'people'}</small>
-        </div>
-        <div className="summary-metric-box">
-          <span>Daily burn rate</span>
-          <strong>{formatCurrency(calculation.costPerDayPerPersonMyr)}</strong>
-          <small>Per person / day ({formatCurrency(calculation.costPerDayMyr)} total/day)</small>
-        </div>
-      </div>
-    </section>
+      </aside>
+    </div>
   );
 }

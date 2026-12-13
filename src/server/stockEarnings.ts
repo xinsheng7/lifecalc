@@ -212,6 +212,10 @@ export function createStockEarningsService(options: StockEarningsServiceOptions 
       const cutoff = now() - 24 * 3600 * 1000;
       const upcomingTracked = events.filter(event => Date.parse(event.releaseAt) >= cutoff);
       const fetchedAt = now();
+      if (!trackedCache.has(cacheKey) && trackedCache.size >= 100) {
+        const oldestKey = trackedCache.keys().next().value;
+        if (oldestKey !== undefined) trackedCache.delete(oldestKey);
+      }
       trackedCache.set(cacheKey, { events: upcomingTracked, fetchedAt });
       return { events: upcomingTracked, fetchedAt, stale: false };
     } catch (error) {

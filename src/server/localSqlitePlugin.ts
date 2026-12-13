@@ -188,7 +188,67 @@ function sendJson(response: ServerResponse, statusCode: number, payload: unknown
   response.statusCode = statusCode;
   response.setHeader('Content-Type', 'application/json; charset=utf-8');
   response.setHeader('Cache-Control', 'no-store');
+  response.setHeader('X-Content-Type-Options', 'nosniff');
   response.end(JSON.stringify(payload));
+}
+
+const ALLOWED_LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
+
+function isAllowedLocalHostname(hostname: string): boolean {
+  return ALLOWED_LOCAL_HOSTS.has(hostname.toLowerCase());
+}
+
+function isAllowedLocalOrigin(origin: string): boolean {
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === 'http:' && isAllowedLocalHostname(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+function parseHostHeaderHostname(host: string): string | null {
+  try {
+    return new URL(`http://${host}`).hostname;
+  } catch {
+    return null;
+  }
+}
+
+export function validateLocalStorageRequest(
+  request: Pick<IncomingMessage, 'method' | 'headers'>,
+): { ok: true } | { ok: false; statusCode: number; error: string } {
+  const secFetchSite = typeof request.headers['sec-fetch-site'] === 'string'
+    ? request.headers['sec-fetch-site'].trim().toLowerCase()
+    : '';
+  if (secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'none') {
+    return { ok: false, statusCode: 403, error: 'Cross-origin storage requests are forbidden.' };
+  }
+
+  const origin = typeof request.headers.origin === 'string' ? request.headers.origin.trim() : '';
+  if (origin && !isAllowedLocalOrigin(origin)) {
+    return { ok: false, statusCode: 403, error: 'Cross-origin storage requests are forbidden.' };
+  }
+
+  const host = typeof request.headers.host === 'string' ? request.headers.host.trim() : '';
+  if (host) {
+    const hostname = parseHostHeaderHostname(host);
+    if (!hostname || !isAllowedLocalHostname(hostname)) {
+      return { ok: false, statusCode: 403, error: 'Invalid host for local storage API.' };
+    }
+  }
+
+  const method = (request.method ?? 'GET').toUpperCase();
+  if (method === 'POST' || method === 'PUT') {
+    const contentType = typeof request.headers['content-type'] === 'string'
+      ? request.headers['content-type'].split(';')[0].trim().toLowerCase()
+      : '';
+    if (contentType !== 'application/json') {
+      return { ok: false, statusCode: 415, error: 'Content-Type must be application/json.' };
+    }
+  }
+
+  return { ok: true };
 }
 
 export function saveLocalBackupFile(
@@ -230,11 +290,17 @@ export function saveLocalBackupFile(
   return { filename, path: targetPath, directory: resolvedDir };
 }
 
-function createApiMiddleware(storage: SqliteStorage, backupDir: string): Connect.NextHandleFunction {
+export function createApiMiddleware(storage: SqliteStorage, backupDir: string): Connect.NextHandleFunction {
   return async (request, response, next) => {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1');
     if (!url.pathname.startsWith('/api/storage')) {
       next();
+      return;
+    }
+
+    const requestCheck = validateLocalStorageRequest(request);
+    if (!requestCheck.ok) {
+      sendJson(response, requestCheck.statusCode, { error: requestCheck.error });
       return;
     }
 

@@ -42,7 +42,11 @@ export function parseBadmintonCalendar(html: string, month: string, sourceUrl: s
     if (!level || /cancelled|canceled|postponed|中止|延期/i.test(head + name)) continue;
     const dates = badmintonField(chunk, 'v-tournament__date').match(/(\d{4})\.(\d{1,2})\.(\d{1,2})\s*-\s*(\d{4})\.(\d{1,2})\.(\d{1,2})/);
     const links = [...chunk.matchAll(/href="([^"]+)"/g)].map(match => match[1].replace(/&amp;/g, '&'));
-    const official = links.find(link => badmintonSafeUrl(link) && new URL(link).hostname.endsWith('bwfbadminton.com') && /\/tournament\/\d+\//.test(link));
+    const official = links.find(link => {
+      if (!badmintonSafeUrl(link) || !/\/tournament\/\d+\//.test(link)) return false;
+      const host = new URL(link).hostname;
+      return host === 'bwfbadminton.com' || host.endsWith('.bwfbadminton.com');
+    });
     if (!dates || !official) throw new Error('A major tournament is missing its dates or official link.');
     const day = (offset: number) => `${dates[offset]}-${dates[offset + 1].padStart(2, '0')}-${dates[offset + 2].padStart(2, '0')}`;
     const startDate = day(1), endDate = day(4);

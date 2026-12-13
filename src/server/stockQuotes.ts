@@ -40,6 +40,7 @@ export function createStockQuoteService(options: StockQuoteOptions = {}) {
   const cache=new Map<string,PositionQuote>(), nextTry=new Map<string,number>(), inFlight=new Map<string,Promise<PositionQuote>>();
   let alphaUsed=0,alphaDay='',alphaBlockedUntil=0;
   const alphaCache=new Map<string,PositionQuote>();
+  const setBounded=<K,V>(map:Map<K,V>,key:K,value:V,max=250)=>{if(!map.has(key)&&map.size>=max){const oldest=map.keys().next().value;if(oldest!==undefined)map.delete(oldest);}map.set(key,value);};
   const usesTradingView=(symbol:string)=>options.usProvider==='tradingview'&&!symbol.startsWith('MYX:');
   async function tradingView(mapped:ReturnType<typeof normalizeQuoteSymbol>):Promise<PositionQuote> {
     const response=await fetcher('https://scanner.tradingview.com/america/scan',{
@@ -133,7 +134,7 @@ export function createStockQuoteService(options: StockQuoteOptions = {}) {
     if(quote?.['01. symbol']!==mapped.ticker||!/^\d{4}-\d{2}-\d{2}$/.test(quote?.['07. latest trading day']??''))throw new StockProviderError('SYMBOL_NOT_SUPPORTED');
     // A date-only EOD feed is not a timestamped intraday trade. Preserve that date explicitly.
     const parsed:PositionQuote={symbol:mapped.symbol,price:Number(quote['05. price']),asOf:`${quote['07. latest trading day']}T00:00:00.000Z`,currency:'USD',source:'Alpha Vantage · EOD (date only)',priceDate:quote['07. latest trading day'],priceType:'previous-close',lastSuccessAt:new Date(now()).toISOString()};
-    if(isStoredStockQuote(parsed,mapped.symbol,now()))alphaCache.set(mapped.symbol,parsed);
+    if(isStoredStockQuote(parsed,mapped.symbol,now()))setBounded(alphaCache,mapped.symbol,parsed);
     return parsed;
   }
   function freshness(quote:PositionQuote,failed=false):PositionQuote {
@@ -149,7 +150,7 @@ export function createStockQuoteService(options: StockQuoteOptions = {}) {
       const mapped=normalizeQuoteSymbol(symbol);
       let saved=cache.get(symbol);
       if(!saved&&options.store)try{const stored=await options.store.get(symbol);if(isStoredStockQuote(stored,symbol,now())&&(!usesTradingView(symbol)||stored.source.startsWith('TradingView screener')))saved=stored;}catch{log({event:'cache_read_failure',symbol,code:'CACHE_READ_FAILED'});}
-      if(saved)cache.set(symbol,saved);
+      if(saved)setBounded(cache,symbol,saved);
       const ttl=usesTradingView(symbol)?120000:mapped.currency==='USD'?30000:saved?.priceType==='previous-close'?6*3600000:15*60000;
       if(saved && (usesTradingView(symbol)||mapped.currency!=='USD'||saved.extendedHours===true) && now()-Date.parse(saved.lastSuccessAt!)<ttl && (nextTry.get(symbol)??0)<=now())return freshness(saved);
       if((nextTry.get(symbol)??0)>now()){if(saved)return freshness(saved,true);throw new StockProviderError('RETRY_BACKOFF');}
@@ -164,11 +165,11 @@ export function createStockQuoteService(options: StockQuoteOptions = {}) {
         // Never replace newer last-success data with an older fallback response.
         if(saved&&Date.parse(saved.asOf)>Date.parse(quote.asOf))throw new StockProviderError('OLDER_THAN_LAST_SUCCESS');
         const chosen=quote;
-        cache.set(symbol,chosen);nextTry.delete(symbol);
+        setBounded(cache,symbol,chosen);nextTry.delete(symbol);
         if(options.store)try{await options.store.set(symbol,chosen);}catch{log({event:'cache_write_failure',symbol,code:'CACHE_WRITE_FAILED'});}
         return freshness(chosen);
       }catch(error){log({event:'provider_rejected',provider,symbol,code:error instanceof StockProviderError?error.code:error instanceof Error&&['AbortError','TimeoutError'].includes(error.name)?'TIMEOUT':'NETWORK_OR_INVALID_RESPONSE',status:error instanceof StockProviderError?error.status:undefined});}
-      nextTry.set(symbol,now()+5*60000);
+      setBounded(nextTry,symbol,now()+5*60000);
       if(saved)return freshness(saved,true);
       throw new StockProviderError('ALL_PROVIDERS_FAILED');
     })();

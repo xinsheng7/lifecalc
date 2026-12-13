@@ -21,6 +21,14 @@ const AVATAR_RESOLVE_TIMEOUT_MS = 8000;
 const AVATAR_CACHE_HIT_TTL_MS = 24 * 60 * 60 * 1000;
 const AVATAR_CACHE_MISS_TTL_MS = 10 * 60 * 1000;
 const AVATAR_CACHE_MAX_ENTRIES = 250;
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+const ALLOWED_AVATAR_CONTENT_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/avif',
+  'image/gif',
+]);
 const AVATAR_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
@@ -150,12 +158,49 @@ function isAllowedAvatarCdnUrl(url: string): boolean {
     const parsed = new URL(url);
     return (
       parsed.protocol === 'https:' &&
+      !parsed.username &&
+      !parsed.password &&
       (parsed.hostname === 'static.wikia.nocookie.net' ||
         parsed.hostname.endsWith('.fandom.com'))
     );
   } catch {
     return false;
   }
+}
+
+async function readBoundedBytes(response: Response, maxBytes: number): Promise<Uint8Array | null> {
+  const declaredLength = Number(response.headers.get('content-length'));
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    return null;
+  }
+  if (!response.body) {
+    const buffer = new Uint8Array(await response.arrayBuffer());
+    return buffer.byteLength <= maxBytes ? buffer : null;
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return merged;
 }
 
 function setCachedAvatarResolution(key: string, entry: CachedAvatarResolution): void {
@@ -333,20 +378,32 @@ export async function handleGamingAvatarRequest(
       },
       signal: controller.signal,
     });
-    const contentType = imageResponse.headers.get('content-type') ?? '';
-    if (!imageResponse.ok || !contentType.startsWith('image/')) {
+    const mediaType = (imageResponse.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+    if (
+      !imageResponse.ok ||
+      !ALLOWED_AVATAR_CONTENT_TYPES.has(mediaType) ||
+      (imageResponse.url && !isAllowedAvatarCdnUrl(imageResponse.url))
+    ) {
       return Response.json(
         { error: 'Avatar image unavailable' },
         { status: 404, headers: { 'Cache-Control': 'no-store' } },
       );
     }
 
-    const bytes = await imageResponse.arrayBuffer();
-    return new Response(bytes, {
+    const bytes = await readBoundedBytes(imageResponse, MAX_AVATAR_BYTES);
+    if (!bytes) {
+      return Response.json(
+        { error: 'Avatar image exceeds size limit' },
+        { status: 413, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+    return new Response(bytes as BodyInit, {
       status: 200,
       headers: {
-        'Content-Type': contentType,
+        'Content-Type': mediaType,
         'Cache-Control': 'public, max-age=604800, stale-while-revalidate=86400',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'; sandbox",
       },
     });
   } catch {

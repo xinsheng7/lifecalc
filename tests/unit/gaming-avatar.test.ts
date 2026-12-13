@@ -53,8 +53,53 @@ describe('gamingAvatarProxy', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('Content-Type')).toBe('image/webp');
+    expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(response.headers.get('Content-Security-Policy')).toBe("default-src 'none'; sandbox");
     expect(response.headers.get('Cache-Control')).toContain('max-age=604800');
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3, 4]));
+  });
+
+  it('rejects SVG payloads and oversized image responses to prevent XSS and memory DoS', async () => {
+    const wikiPayload = JSON.stringify({
+      query: {
+        pages: {
+          '1': {
+            title: 'File:Test Icon.png',
+            imageinfo: [{ thumburl: 'https://static.wikia.nocookie.net/test/images/Test_Icon.png' }],
+          },
+        },
+      },
+    });
+
+    const svgFetch = vi.fn(async (input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('api.php')) return new Response(wikiPayload, { status: 200, headers: { 'Content-Type': 'application/json' } });
+      return new Response('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', {
+        status: 200,
+        headers: { 'Content-Type': 'image/svg+xml' },
+      });
+    });
+
+    const svgResponse = await handleGamingAvatarRequest(
+      new Request('http://localhost/api/gaming/avatar?gameId=genshin-impact&name=SvgTest'),
+      { fetchImpl: svgFetch as unknown as typeof fetch },
+    );
+    expect(svgResponse.status).toBe(404);
+
+    const hugeFetch = vi.fn(async (input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('api.php')) return new Response(wikiPayload, { status: 200, headers: { 'Content-Type': 'application/json' } });
+      return new Response(new Uint8Array(2 * 1024 * 1024 + 16), {
+        status: 200,
+        headers: { 'Content-Type': 'image/png' },
+      });
+    });
+
+    const hugeResponse = await handleGamingAvatarRequest(
+      new Request('http://localhost/api/gaming/avatar?gameId=genshin-impact&name=HugeTest'),
+      { fetchImpl: hugeFetch as unknown as typeof fetch },
+    );
+    expect(hugeResponse.status).toBe(413);
   });
 
   it('falls back to MediaWiki file search when character name differs from file title (e.g. Dan Heng IL)', async () => {

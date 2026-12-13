@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createSqliteStorage, saveLocalBackupFile, type SqliteStorage } from '@/src/server/localSqlitePlugin';
+import { createSqliteStorage, saveLocalBackupFile, validateLocalStorageRequest, type SqliteStorage } from '@/src/server/localSqlitePlugin';
 
 const temporaryDirectories: string[] = [];
 const openStores: SqliteStorage[] = [];
@@ -139,5 +139,37 @@ describe('local SQLite storage', () => {
     expect(() => saveLocalBackupFile(backupDir, 'other.json', payload)).toThrow('Invalid backup filename.');
     expect(() => saveLocalBackupFile(backupDir, 'lifecalc-backup-2026-12-12.json', '{bad json')).toThrow('Invalid LifeCalc backup JSON.');
     expect(() => saveLocalBackupFile(backupDir, 'lifecalc-backup-2026-12-12.json', '{"format":"other"}')).toThrow('Invalid LifeCalc backup JSON.');
+  });
+
+  it('blocks cross-origin, DNS-rebinding, and non-JSON mutating requests to local storage API', () => {
+    expect(validateLocalStorageRequest({
+      method: 'POST',
+      headers: { host: '127.0.0.1:3000', origin: 'https://evil.example', 'content-type': 'application/json' },
+    })).toMatchObject({ ok: false, statusCode: 403 });
+
+    expect(validateLocalStorageRequest({
+      method: 'POST',
+      headers: { host: '127.0.0.1:3000', 'sec-fetch-site': 'cross-site', 'content-type': 'application/json' },
+    })).toMatchObject({ ok: false, statusCode: 403 });
+
+    expect(validateLocalStorageRequest({
+      method: 'GET',
+      headers: { host: 'evil.example:3000' },
+    })).toMatchObject({ ok: false, statusCode: 403 });
+
+    expect(validateLocalStorageRequest({
+      method: 'POST',
+      headers: { host: '127.0.0.1:3000', origin: 'http://127.0.0.1:3000', 'content-type': 'text/plain' },
+    })).toMatchObject({ ok: false, statusCode: 415 });
+
+    expect(validateLocalStorageRequest({
+      method: 'POST',
+      headers: { host: '127.0.0.1:3000', origin: 'http://127.0.0.1:3000', 'sec-fetch-site': 'same-origin', 'content-type': 'application/json; charset=utf-8' },
+    })).toEqual({ ok: true });
+
+    expect(validateLocalStorageRequest({
+      method: 'GET',
+      headers: { host: 'localhost:3000', 'sec-fetch-site': 'same-origin' },
+    })).toEqual({ ok: true });
   });
 });

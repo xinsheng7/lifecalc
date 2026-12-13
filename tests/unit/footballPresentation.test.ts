@@ -7,18 +7,19 @@ const fixture: FootballMatch = { id: 'esp.1:1', competition: 'esp.1', date: '202
   state: 'pre', status: 'Upcoming', verification: 'reported', home: { id: '1', name: 'Home' }, away: { id: '2', name: 'Away' } };
 
 describe('beginner match labels', () => {
-  it('keeps player history dates explicit and includes the year across Malaysia year boundaries', () => {
-    expect(footballCalendarDate('2026-10-04T12:00Z', now)).toBe('4 Oct');
-    expect(footballCalendarDate('2026-10-11T19:00Z', now)).toBe('12 Oct');
-    expect(footballCalendarDate('2025-12-31T15:59Z', now)).toBe('31 Dec 2025');
-    expect(footballCalendarDate('2025-12-31T16:00Z', now)).toBe('1 Jan');
+  it('keeps player history dates explicit with weekday and includes the year across Malaysia year boundaries', () => {
+    expect(footballCalendarDate('2026-10-04T12:00Z', now)).toBe('Sun 4 Oct');
+    expect(footballCalendarDate('2026-10-11T19:00Z', now)).toBe('Mon 12 Oct');
+    expect(footballCalendarDate('2025-12-31T15:59Z', now)).toBe('Wed, 31 Dec 2025');
+    expect(footballCalendarDate('2025-12-31T16:00Z', now)).toBe('Thu 1 Jan');
   });
-  it('uses Malaysia calendar days across midnight and year boundaries', () => {
-    expect(footballFriendlyDate('2026-10-12T07:00Z', now)).toBe('Today 3:00 pm');
-    expect(footballFriendlyDate('2026-10-12T19:00Z', now)).toBe('Tomorrow 3:00 am');
-    expect(footballFriendlyDate(fixture.date, now)).toBe('Wed 3:00 am');
-    expect(footballFriendlyDate('2026-12-31T16:00Z', Date.parse('2026-12-31T15:59Z'))).toBe('Tomorrow 12:00 am');
-    expect(footballFriendlyDate('2027-01-15T07:00Z', now)).toBe('15 Jan 2027 3:00 pm');
+  it('uses weekday, date (year only across boundaries) and Malaysia time without repeating MYT', () => {
+    expect(footballFriendlyDate('2026-10-12T07:00Z', now)).toBe('Mon 12 Oct, 3:00 pm');
+    expect(footballFriendlyDate('2026-10-12T19:00Z', now)).toBe('Tue 13 Oct, 3:00 am');
+    expect(footballFriendlyDate(fixture.date, now)).toBe('Wed 14 Oct, 3:00 am');
+    expect(footballFriendlyDate('2026-12-31T16:00Z', Date.parse('2026-12-31T15:59Z'))).toBe('Fri, 1 Jan 2027, 12:00 am');
+    expect(footballFriendlyDate('2027-01-15T07:00Z', now)).toBe('Fri, 15 Jan 2027, 3:00 pm');
+    expect(footballFriendlyDate('2027-01-15T07:00Z', now, false)).toBe('Fri, 15 Jan 2027');
   });
   it('marks midnight through 5:59 am, but never an unconfirmed time', () => {
     expect(footballLateNight({ ...fixture, date: '2026-10-12T16:00Z' })).toBe(true);
@@ -27,11 +28,11 @@ describe('beginner match labels', () => {
     expect(footballLateNight({ ...fixture, timeConfirmed: false })).toBe(false);
   });
   it('only counts down to future confirmed starts and keeps past starts unverified', () => {
-    expect(footballStartsIn(fixture, now)).toBe('Starts in 1 day');
-    expect(footballStartsIn({ ...fixture, date: '2026-10-12T12:00Z' }, now)).toBe('Starts in 5 hours');
-    expect(footballStartsIn({ ...fixture, date: '2026-10-12T07:42Z' }, now)).toBe('Starts in 42 min');
-    expect(footballStartsIn({ ...fixture, date: '2026-10-12T07:09:32Z' }, now)).toBe('Starts in 9 min 32 sec');
-    expect(footballStartsIn({ ...fixture, date: '2026-10-12T07:01Z' }, now)).toBe('Starts in 1 min 0 sec');
+    expect(footballStartsIn(fixture, now)).toBe('1 d 12 h');
+    expect(footballStartsIn({ ...fixture, date: '2026-10-12T12:00Z' }, now)).toBe('0 d 5 h');
+    expect(footballStartsIn({ ...fixture, date: '2026-10-12T07:42Z' }, now)).toBe('42 m');
+    expect(footballStartsIn({ ...fixture, date: '2026-10-12T07:09:32Z' }, now)).toBe('9 m 32 s');
+    expect(footballStartsIn({ ...fixture, date: '2026-10-12T07:01Z' }, now)).toBe('1 m 0 s');
     expect(footballStartsIn({ ...fixture, timeConfirmed: false }, now)).toBeUndefined();
     expect(footballStartsIn(fixture, Date.parse(fixture.date))).toBeUndefined();
     expect(footballMatchStatus(fixture, false, Date.parse(fixture.date) + 1)).toBe('Status unverified');

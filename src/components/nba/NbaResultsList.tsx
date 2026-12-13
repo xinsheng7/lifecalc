@@ -1,8 +1,10 @@
 import { useId, useState } from 'react';
 import { FootballLogo } from '../football/FootballCommon';
-import { NBA_FAVORITE_TEAM_ID, NBA_TEAMS } from '../../data/nbaTeams';
-import type { NbaGame, NbaSnapshot, NbaTeam } from '../../types/nba';
-import { nbaDate, nbaDayLabel, nbaGameStatus, nbaScheduleGroup, nbaSeasonLabel, nbaTime } from '../../utils/nba';
+import { NbaCupBadge } from './NbaCupBadge';
+import { NBA_FAVORITE_TEAM_ID } from '../../data/nbaTeams';
+import { NBA_TEAM_DIRECTORY as NBA_TEAMS } from '../../data/nbaTeamDirectory';
+import type { NbaGame, NbaTeam } from '../../types/nba';
+import { nbaDate, nbaScheduleGroup, nbaSeasonLabel } from '../../utils/nba';
 
 function ResultTeam({ team, side, position, winner, result }: { team: NbaTeam; side: 'home' | 'away'; position: 'left' | 'right'; winner: boolean; result?: 'WIN' | 'LOSS' | 'TIE' }) {
   const compact = NBA_TEAMS.find(followed => followed.id === team.id)?.shortName ?? team.abbreviation;
@@ -12,21 +14,20 @@ function ResultTeam({ team, side, position, winner, result }: { team: NbaTeam; s
   </span>;
 }
 
-export function NbaResultSummary({ game, teamId, onOpen, today }: { game: NbaGame; teamId?: string; onOpen: (id: string) => void; today?: { snapshot: NbaSnapshot; now: number } }) {
+export function NbaResultSummary({ game, teamId, onOpen }: { game: NbaGame; teamId?: string; onOpen: (id: string) => void }) {
   const team = [game.home, game.away].find(side => side.id === teamId);
   const left = team ?? game.away, right = left.id === game.home.id ? game.away : game.home;
   const scored = left.score !== undefined && right.score !== undefined;
-  const leftWin = scored && left.score! > right.score!, rightWin = scored && right.score! > left.score!;
-  const result = team && scored ? leftWin ? 'WIN' : rightWin ? 'LOSS' : 'TIE' : undefined;
-  const favorite = game.home.id === NBA_FAVORITE_TEAM_ID || game.away.id === NBA_FAVORITE_TEAM_ID;
-  return <button className={`nba-result-open${today ? ' nba-result-today' : ''}`} type="button" aria-label={`Open ${game.away.name} at ${game.home.name}`} onClick={() => onOpen(game.id)}>
-    {today ? <span className="nba-game-meta"><span className="nba-result-status">{nbaGameStatus(game, today.snapshot, today.now)}</span><span>{favorite ? '★ 76ers' : 'NBA'}</span></span> : <span className="nba-result-meta"><time dateTime={game.date} title={`${nbaDate(game.date)} · MYT`}>{nbaDate(game.date).replace(/,? \d{4}$/, '')}</time><span className="nba-result-status">{game.status}</span></span>}
+  const final = game.state === 'post';
+  const leftWin = final && scored && left.score! > right.score!, rightWin = final && scored && right.score! > left.score!;
+  const result = team && final && scored ? leftWin ? 'WIN' : rightWin ? 'LOSS' : 'TIE' : undefined;
+  return <button className="nba-result-open" type="button" aria-label={`Open ${game.away.name} at ${game.home.name}`} aria-description={game.nbaCup} onClick={() => onOpen(game.id)}>
+    <span className="nba-result-meta"><time dateTime={game.date} title={`${nbaDate(game.date)} · MYT`}>{nbaDate(game.date).replace(/,? \d{4}$/, '')}</time><span className="nba-result-status">{game.nbaCup ? <NbaCupBadge label={game.nbaCup} /> : null}{game.status}</span></span>
     <span className="nba-result-board">
       <ResultTeam team={left} side={left.id === game.home.id ? 'home' : 'away'} position="left" winner={leftWin} result={result} />
       <span className="nba-result-score" aria-label={`${left.abbreviation} ${left.score ?? 'not reported'}, ${right.abbreviation} ${right.score ?? 'not reported'}`}><strong className={rightWin ? 'nba-score-loser' : undefined}>{left.score ?? '—'}</strong><span>–</span><strong className={leftWin ? 'nba-score-loser' : undefined}>{right.score ?? '—'}</strong></span>
       <ResultTeam team={right} side={right.id === game.home.id ? 'home' : 'away'} position="right" winner={rightWin} />
     </span>
-    {today ? <span className="nba-game-footer"><time dateTime={game.date} title={nbaDate(game.date)}>{nbaDayLabel(game.date, today.now)} · {game.timeConfirmed ? `${nbaTime(game.date)} MYT` : 'Time TBC'}</time><span aria-hidden="true">↗</span></span> : null}
   </button>;
 }
 

@@ -67,6 +67,38 @@ test('favorites span competitions, deduplicate, prioritize and keep results sepa
   await expect(page.getByRole('button', { name: 'Open Real Madrid fixtures', exact: true })).toBeFocused();
 });
 
+test('team details put recent results first', async ({ page }, testInfo) => {
+  test.setTimeout(60_000);
+  await setup(page); await page.goto('/football');
+  const opener = page.getByRole('button', { name: 'Open Real Madrid fixtures', exact: true });
+  await opener.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { level: 3 })).toHaveText(['Recent results', 'Fixtures & status']);
+  await expect(dialog.getByRole('region', { name: 'Recent results' }).locator('.football-match')).toHaveCount(1);
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate(value => document.documentElement.dataset.theme = value, theme);
+    for (const width of [360, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 1000 });
+      const geometry = await dialog.evaluate(element => {
+        const groups = [...element.querySelectorAll('.football-match-group')];
+        return { count: groups.length, tops: groups.map(group => group.getBoundingClientRect().top), offsets: groups.flatMap(group => {
+          const header = group.querySelector('.football-section-heading')!;
+          const outer = header.getBoundingClientRect();
+          return [...header.children].map(child => { const inner = child.getBoundingClientRect(); return Math.abs(inner.top + inner.height / 2 - outer.top - outer.height / 2); });
+        }) };
+      });
+      expect(geometry.count).toBe(2);
+      expect(geometry.tops[0]).toBeLessThan(geometry.tops[1]);
+      expect(geometry.offsets).toHaveLength(4);
+      for (const offset of geometry.offsets) expect(offset).toBeLessThanOrEqual(1);
+      expect(await dialog.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+      if (width === 390 || width === 1440) await dialog.screenshot({ path: `tmp/football-team-results-first-${testInfo.project.name}-${width}-${theme}.png` });
+    }
+  }
+  await dialog.press('Escape');
+  await expect(opener).toBeFocused();
+});
+
 test('search, add, reorder, remove and independently save competitions after reload', async ({ page }) => {
   const entries: Record<string, string | null> = {};
   const writes = await setup(page, entries); await page.goto('/football');

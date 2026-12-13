@@ -1,3 +1,5 @@
+import type { FootballMatch } from '../types/football';
+import { mytDay } from '../utils/football';
 import type { FootballPlayer, FootballPlayerIdentity, FootballPlayerMatch, FootballPlayersSnapshot } from '../types/footballPlayers';
 import { playerSafeUrl } from '../utils/footballPlayerUrl';
 
@@ -30,13 +32,15 @@ const date = (value: unknown) => typeof value === 'string' && /T.*(?:Z|[+-]\d{2}
 export function isFootballPlayer(value: unknown): value is FootballPlayer {
   if (!isFootballPlayerIdentity(value)) return false;
   const p = value as FootballPlayer;
-  return date(p.fetchedAt) && count(p.goals) && count(p.assists) && optionalText(p.league) && optionalText(p.season)
+  return date(p.fetchedAt) && count(p.goals) && count(p.assists) && count(p.appearances) && count(p.minutesPlayed) && count(p.totalShots) && count(p.shotsOnTarget) && count(p.yellowCards) && optionalText(p.league) && optionalText(p.season)
     && (p.position === undefined || ['Forward', 'Midfielder', 'Defender', 'Goalkeeper'].includes(p.position))
-    && (p.photo === undefined || !!playerSafeUrl(p.photo, 'a.espncdn.com')) && (p.link === undefined || !!playerSafeUrl(p.link, 'www.espn.com'))
-    && (p.team === undefined || !!p.team && optionalText(p.team.name) && typeof p.team.name === 'string' && (p.team.logo === undefined || !!playerSafeUrl(p.team.logo, 'a.espncdn.com')))
+    && (p.photo === undefined || !!playerSafeUrl(p.photo, 'a.espncdn.com') || !!playerSafeUrl(p.photo, 'r2.thesportsdb.com')) && (p.link === undefined || !!playerSafeUrl(p.link, 'www.espn.com'))
+    && (p.team === undefined || !!p.team && (p.team.id === undefined || typeof p.team.id === 'string' && /^\d{1,12}$/.test(p.team.id)) && optionalText(p.team.name) && typeof p.team.name === 'string' && (p.team.logo === undefined || !!playerSafeUrl(p.team.logo, 'a.espncdn.com')))
     && (p.availability === undefined || ['Injured', 'Suspended'].includes(p.availability))
     && (p.cached === undefined || typeof p.cached === 'boolean') && optionalText(p.error)
-    && (p.matches === undefined || Array.isArray(p.matches) && p.matches.length <= 5 && p.matches.every(m => !!m && typeof m.id === 'string' && date(m.date) && typeof m.opponent === 'string' && !!m.opponent.trim() && count(m.goals) && count(m.assists) && (m.score === undefined || /^\d+–\d+$/.test(m.score)) && (m.result === undefined || ['Won', 'Drew', 'Lost'].includes(m.result))));
+    && (p.yellowCardHistoryComplete===undefined||typeof p.yellowCardHistoryComplete==='boolean')
+    && (p.yellowCardMatches===undefined||Array.isArray(p.yellowCardMatches)&&p.yellowCardMatches.length<=100&&new Set(p.yellowCardMatches.map(m=>m?.id)).size===p.yellowCardMatches.length&&p.yellowCardMatches.every(m=>!!m&&typeof m.id==='string'&&date(m.date)&&typeof m.opponent==='string'&&!!m.opponent.trim()&&count(m.yellowCards)&&m.yellowCards>0))
+    && (p.matches === undefined || Array.isArray(p.matches) && p.matches.length <= 5 && p.matches.every(m => !!m && typeof m.id === 'string' && date(m.date) && typeof m.opponent === 'string' && !!m.opponent.trim() && optionalText(m.competition) && count(m.goals) && count(m.assists) && count(m.yellowCards) && (m.score === undefined || /^\d+–\d+$/.test(m.score)) && (m.result === undefined || ['Won', 'Drew', 'Lost'].includes(m.result))));
 }
 export function isFootballPlayersSnapshot(value: unknown): value is FootballPlayersSnapshot {
   if (!value || typeof value !== 'object') return false;
@@ -54,4 +58,10 @@ export function playerScoredRecently(player: FootballPlayer, now: number) {
 export function playerMatchSummary(match: FootballPlayerMatch, compact = false) {
   const summary = [match.goals === undefined || compact && match.goals === 0 ? '' : `${match.goals} ${match.goals === 1 ? 'goal' : 'goals'}`, match.assists === undefined || compact && match.assists === 0 ? '' : `${match.assists} ${match.assists === 1 ? 'assist' : 'assists'}`].filter(Boolean).join(', ');
   return summary || (compact && match.goals === 0 && match.assists === 0 ? 'No goals or assists' : '');
+}
+
+/** Club fixtures do not imply a player has been selected to appear. */
+export function nextFootballPlayerMatch(player:FootballPlayer,matches:FootballMatch[],now:number){
+  const teamId=player.team?.id;if(!teamId)return;
+  return matches.filter(match=>match.state==='pre'&&(match.home.id===teamId||match.away.id===teamId)&&(match.timeConfirmed?Date.parse(match.date)>=now:mytDay(match.date)>=mytDay(now))).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))[0];
 }

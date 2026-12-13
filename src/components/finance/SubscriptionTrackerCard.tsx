@@ -1,6 +1,8 @@
+import { WorkflowButton } from '@/src/components/finance/FinanceWorkflowContext';
+import { SubscriptionManager } from './SubscriptionManager';
 import { useEffect, useState } from 'react';
 import { NumberInput } from '@/src/components/common/NumberInput';
-import { SelectInput } from '@/src/components/common/SelectInput';
+import { PaymentChoices } from './PaymentChoices';
 import { TextInput } from '@/src/components/common/TextInput';
 import { UndoNotice } from '@/src/components/common/UndoNotice';
 import type { LocalStorageUpdate } from '@/src/hooks/useLocalStorage';
@@ -16,7 +18,9 @@ interface SubscriptionTrackerCardProps {
   calculation: SubscriptionCalculation;
   weightedYield: number;
   hourlyTimeValue: number;
-  onChange: (update: LocalStorageUpdate<SubscriptionItem[]>) => void;
+  onChange: (update: LocalStorageUpdate<SubscriptionItem[]>) => void | Promise<unknown>;
+  includeInExpenses?: boolean;
+  compact?: boolean;
 }
 
 function createSubId() {
@@ -24,15 +28,21 @@ function createSubId() {
   return `sub-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-export function SubscriptionTrackerCard({
+export function SubscriptionTrackerCard(props: SubscriptionTrackerCardProps) {
+  return props.compact ? <SubscriptionManager {...props} /> : <FullSubscriptionTrackerCard {...props} />;
+}
+
+function FullSubscriptionTrackerCard({
   subscriptions,
   calculation,
   weightedYield,
   hourlyTimeValue,
   onChange,
+  compact = false,
 }: SubscriptionTrackerCardProps) {
   const [filterCategory, setFilterCategory] = useState<string>('all');
   const [removedItem, setRemovedItem] = useState<{ item: SubscriptionItem; index: number } | null>(null);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
 
   const addPreset = (preset: Omit<SubscriptionItem, 'id'>) => {
     const id = createSubId();
@@ -47,6 +57,7 @@ export function SubscriptionTrackerCard({
 
   const addCustomSubscription = () => {
     const id = createSubId();
+    if (compact) setExpandedIds(current => new Set([...current, id]));
     onChange((currentSubscriptions) => [
       ...currentSubscriptions,
       {
@@ -187,9 +198,12 @@ export function SubscriptionTrackerCard({
           return (
             <article
               key={item.id}
-              className={`subscription-item-row ${!item.isActive ? 'is-paused' : ''}`}
+              className={`subscription-item-row ${!item.isActive ? 'is-paused' : ''}${compact ? ' subscription-item-compact' : ''}`}
               role="listitem"
             >
+              {compact && <button type="button" className="subscription-compact-summary" aria-expanded={expandedIds.has(item.id)} aria-controls={`subscription-editor-${item.id}`} onClick={() => setExpandedIds(current => { const next = new Set(current); if (next.has(item.id)) next.delete(item.id); else next.add(item.id); return next; })}><span><strong>{item.name || 'Unnamed subscription'}</strong><small>{item.isActive ? 'Active' : 'Paused'} · {item.billingCycle === 'annual' ? 'Annual' : 'Monthly'}</small></span><span><strong>{formatCurrency(monthlyAmount)}/mo</strong><small>{expandedIds.has(item.id) ? 'Close details' : 'Edit details'}</small></span></button>}
+<WorkflowButton request={{kind:'subscription',sourceId:item.id}}>Record payment</WorkflowButton>
+              <div id={compact ? `subscription-editor-${item.id}` : undefined} className="subscription-compact-editor" hidden={compact && !expandedIds.has(item.id)}>
               <div className="sub-toggle-cell">
                 <button
                   type="button"
@@ -202,7 +216,7 @@ export function SubscriptionTrackerCard({
                 </button>
               </div>
 
-              <div className={`sub-fields-grid ${item.billingCycle === 'annual' ? 'is-annual' : 'is-monthly'}`}>
+              <div className="sub-fields-grid payment-editor">
                 <TextInput
                   id={`sub-name-${item.id}`}
                   label="Subscription / Bill Name"
@@ -221,8 +235,7 @@ export function SubscriptionTrackerCard({
                   hint={item.billingCycle === 'annual' ? `≈ ${formatCurrency(monthlyAmount)} / month` : undefined}
                 />
 
-                <SelectInput
-                  id={`sub-cycle-${item.id}`}
+                <PaymentChoices
                   label="Cycle"
                   value={item.billingCycle}
                   onChange={(billingCycle) => updateItem(item.id, { billingCycle })}
@@ -232,8 +245,7 @@ export function SubscriptionTrackerCard({
                   ]}
                 />
 
-                <SelectInput
-                  id={`sub-cat-${item.id}`}
+                <div className="payment-editor-wide"><PaymentChoices
                   label="Category"
                   value={item.category}
                   onChange={(category) => updateItem(item.id, { category })}
@@ -241,7 +253,7 @@ export function SubscriptionTrackerCard({
                     value: cat.id,
                     label: `${cat.icon} ${cat.label}`,
                   }))}
-                />
+                /></div>
 
                 {item.billingCycle === 'annual' ? (
                   <div className="input-group">
@@ -268,6 +280,7 @@ export function SubscriptionTrackerCard({
                   ✕
                 </button>
               </div>
+              </div>
             </article>
           );
         })}
@@ -288,3 +301,5 @@ export function SubscriptionTrackerCard({
     </section>
   );
 }
+
+

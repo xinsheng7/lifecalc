@@ -32,12 +32,19 @@ export function NumberInput({
 }: NumberInputProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(String(value));
+  const [error, setError] = useState('');
+  const [showError, setShowError] = useState(false);
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const nextDraft = event.currentTarget.value;
     const nextValue = event.currentTarget.valueAsNumber;
     setDraft(nextDraft);
-    if (!Number.isFinite(nextValue) || nextValue < min) return;
+    if (!Number.isFinite(nextValue) || nextValue < min) {
+      setError(`Enter a number of at least ${min}. Calculations still use the last valid value.`);
+      return;
+    }
+    setError('');
+    setShowError(false);
 
     const normalized = integer ? Math.round(nextValue) : nextValue;
     if (integer && normalized !== nextValue) setDraft(String(normalized));
@@ -51,6 +58,7 @@ export function NumberInput({
 
   const handleBlur = () => {
     setIsEditing(false);
+    setShowError(Boolean(error));
   };
 
 
@@ -68,16 +76,17 @@ export function NumberInput({
           inputMode={integer ? 'numeric' : 'decimal'}
           min={min}
           step={step}
-          value={isEditing ? draft : value}
+          value={isEditing || error ? draft : value}
           onFocus={handleFocus}
           onChange={handleChange}
           onBlur={handleBlur}
-          aria-invalid={isEditing && draft !== '' && (!Number.isFinite(Number(draft)) || Number(draft) < min)}
-          aria-describedby={hint ? `${id}-hint` : undefined}
+          aria-invalid={Boolean(error) && showError}
+          aria-describedby={[hint ? `${id}-hint` : '', error && showError ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined}
         />
         {suffix ? <span className="input-affix input-suffix">{suffix}</span> : null}
       </span>
       {hint ? <span className="input-hint" id={`${id}-hint`}>{hint}</span> : null}
+      {error && showError ? <span className="input-error" id={`${id}-error`} role="status">{error}</span> : null}
     </div>
   );
 }

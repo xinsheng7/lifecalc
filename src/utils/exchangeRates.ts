@@ -1,8 +1,10 @@
 import type { CurrencyCode } from '@/src/types/travel';
+import { getLocalDateIso } from '@/src/utils/formatters';
 
 const LEGACY_CACHE_KEY = 'lifecalc.exchangeRates';
 const CACHE_KEY_PREFIX = 'lifecalc.exchangeRate.';
 const API_ROOT = 'https://api.frankfurter.dev/v2';
+const dailyAttemptedDate = new Map<CurrencyCode, string>();
 
 export interface ExchangeRateSnapshot {
   currencyCode: CurrencyCode;
@@ -108,4 +110,36 @@ export async function fetchLatestRateToMyr(
     window.clearTimeout(timeout);
     externalSignal?.removeEventListener('abort', handleExternalAbort);
   }
+}
+
+export function isExchangeRateDueForDailyUpdate(currencyCode: CurrencyCode, now = new Date()): boolean {
+  if (currencyCode === 'MYR') return false;
+  const cached = getCachedExchangeRate(currencyCode);
+  if (!cached) return true;
+  const fetched = new Date(cached.fetchedAt);
+  if (Number.isNaN(fetched.getTime())) return true;
+  return getLocalDateIso(fetched) !== getLocalDateIso(now);
+}
+
+/** Auto-fetches at most once per local calendar day for each foreign currency. */
+export async function ensureDailyExchangeRate(
+  currencyCode: CurrencyCode,
+  externalSignal?: AbortSignal,
+  now = new Date(),
+): Promise<ExchangeRateSnapshot | null> {
+  if (!isExchangeRateDueForDailyUpdate(currencyCode, now)) return null;
+  const today = getLocalDateIso(now);
+  if (dailyAttemptedDate.get(currencyCode) === today) return null;
+  try {
+    const snapshot = await fetchLatestRateToMyr(currencyCode, externalSignal);
+    if (!externalSignal?.aborted) dailyAttemptedDate.set(currencyCode, today);
+    return snapshot;
+  } catch (error) {
+    if (!externalSignal?.aborted) dailyAttemptedDate.set(currencyCode, today);
+    throw error;
+  }
+}
+
+export function clearDailyExchangeRateAttempts() {
+  dailyAttemptedDate.clear();
 }

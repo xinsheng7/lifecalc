@@ -1,5 +1,5 @@
 .football-league-tables { min-width: 0; margin-top: var(--section-gap); scroll-margin-top: 24px; container: football-tables / inline-size; }
-.football-table-panel { margin-top: var(--space-3); min-width: 0; }
+.football-table-panel { margin-top: var(--space-2); min-width: 0; }
 .football-table-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: var(--space-2); }
 .football-table-toolbar h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1rem; }
 .football-table-toolbar > div { display: flex; gap: 6px; }
@@ -30,7 +30,7 @@
 .football-row-arrow { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); opacity: 0; color: var(--ink); font-size: 20px; }
 .football-standings tr:is(:hover, :focus-within) .football-row-arrow { opacity: 1; }
 .football-standings tbody tr:last-child > * { border-bottom: 0; }
-.football-standings tbody tr.football-standing-favorite { background: color-mix(in srgb, var(--forest) 9%, transparent); }
+.football-standings tbody tr.football-standing-favorite { background: color-mix(in srgb, var(--forest) 5%, transparent); }
 .football-standing-favorite .football-table-team { font-weight: 750; }
 .football-table-team { width: 100%; display: flex; align-items: center; gap: 9px; border: 0; padding: 0; color: var(--ink); background: none; cursor: pointer; font: inherit; text-align: left; }
 .football-table-team > span:not(.football-logo):not(.football-standing-star) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

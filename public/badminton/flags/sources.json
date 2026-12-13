@@ -1,0 +1,45 @@
+{
+  "retrievedAt": "2026-11-14T17:11:54.518Z",
+  "provider": "FlagCDN / Wikimedia Commons. Existing flag assets are reused from public/f1/flags.",
+  "sources": [
+    {
+      "file": "bg.png",
+      "url": "https://flagcdn.com/w40/bg.png"
+    },
+    {
+      "file": "dk.png",
+      "url": "https://flagcdn.com/w40/dk.png"
+    },
+    {
+      "file": "gb-eng.png",
+      "url": "https://flagcdn.com/w40/gb-eng.png"
+    },
+    {
+      "file": "hk.png",
+      "url": "https://flagcdn.com/w40/hk.png"
+    },
+    {
+      "file": "id.png",
+      "url": "https://flagcdn.com/w40/id.png"
+    },
+    {
+      "file": "ie.png",
+      "url": "https://flagcdn.com/w40/ie.png"
+    },
+    {
+      "file": "th.png",
+      "url": "https://flagcdn.com/w40/th.png"
+    },
+    {
+      "file": "tpe.svg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b7/Flag_of_Chinese_Taipei_for_Olympic_Games.svg",
+      "description": "Chinese Taipei Olympic sporting flag",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Flag_of_Chinese_Taipei_for_Olympic_Games.svg",
+      "attribution": "Pixeltoo; Zscout370 and subsequent Wikimedia Commons contributors; page labels the flag public domain."
+    },
+    {
+      "file": "ua.png",
+      "url": "https://flagcdn.com/w40/ua.png"
+    }
+  ]
+}

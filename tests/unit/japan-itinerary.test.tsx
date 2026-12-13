@@ -4,7 +4,8 @@ import { TripCostPieChart } from '@/src/components/travel/TripCostPieChart';
 import { EMPTY_JAPAN_ITINERARY, JAPAN_CITIES } from '@/src/data/japanTravel';
 import { DEFAULT_COMMUTE_STATE, DEFAULT_FINANCE_STATE, DEFAULT_TRAVEL_STATE, DEFAULT_WORK_LOG_STATE, normalizeTravelState } from '@/src/state/defaults';
 import { createLifeCalcBackup, parseLifeCalcBackup } from '@/src/utils/backup';
-import { normalizeJapanItinerary, suggestJapanJourney } from '@/src/utils/japanItinerary';
+import { fullRouteDirectionsUrl, normalizeJapanItinerary, placeSearchGoogleMapsUrl, suggestJapanJourney } from '@/src/utils/japanItinerary';
+import { googlePlaceUrl, normalizeSavedTravelPlaces } from '@/src/utils/travelPlaces';
 import { calculateTripBudget } from '@/src/utils/travelCalculator';
 
 afterEach(cleanup);
@@ -79,4 +80,21 @@ it('renders live MYR category amounts in the pie and handles zero or single-cate
   rerender(<TripCostPieChart calculation={calculateTripBudget(budget)} />);
   expect(screen.getByRole('img')).toHaveAccessibleName(/no expenses yet/);
   expect(container.innerHTML).not.toMatch(/NaN|Infinity/);
+});
+
+it('builds key-free Google Maps route URLs and preserves OSM place pins safely', () => {
+  expect(fullRouteDirectionsUrl([{ cityId: 'tokyo' }], '', '')).toBeNull();
+  expect(fullRouteDirectionsUrl([{ cityId: 'tokyo' }, { cityId: 'kyoto' }], 'NRT', 'KIX')).toBe(
+    'https://www.google.com/maps/dir/Tokyo%20Narita%20Airport%20Japan/Tokyo%20Japan/Kyoto%20Japan/Osaka%20Kansai%20Airport%20Japan',
+  );
+  expect(placeSearchGoogleMapsUrl('Senso-ji, Tokyo, Japan')).toContain('query=Senso-ji');
+
+  const saved = normalizeSavedTravelPlaces([
+    { id: 'p1', placeId: 'osm:N:12345', label: 'Senso-ji', lat: 35.71476, lon: 139.79665, query: 'Senso-ji, Tokyo, Japan' },
+    { id: 'bad', placeId: 'osm:N:99', label: 'Invalid lat', lat: 200, lon: 139 },
+  ]);
+  expect(saved).toHaveLength(1);
+  expect(googlePlaceUrl(saved[0].placeId, saved[0].query)).toBe(
+    'https://www.google.com/maps/search/?api=1&query=Senso-ji%2C+Tokyo%2C+Japan',
+  );
 });

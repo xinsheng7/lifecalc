@@ -323,12 +323,10 @@ try {
       null,
     ],
   });
-  assert.deepEqual(restoredWorkLog, {
-    entries: [
-      { id: 'release-1', version: 'v1.0', releaseDate: '2026-08-24', notes: 'First release' },
-    ],
-  });
-  assert.deepEqual(defaults.normalizeWorkLogState({ entries: null }), { entries: [] });
+  assert.deepEqual(restoredWorkLog.entries, [
+    { id: 'release-1', version: 'v1.0', releaseDate: '2026-08-24', notes: 'First release' },
+  ]);
+  assert.deepEqual(defaults.normalizeWorkLogState({ entries: null }).entries, []);
   assert.equal(defaults.isValidWorkLogDate('9999-12-31'), true);
   assert.equal(defaults.isValidWorkLogDate('12345-01-01'), false);
 
@@ -336,6 +334,7 @@ try {
   const exportedAt = new Date('2026-08-24T08:15:00.000Z');
   const commuteState = { routeA: highway, routeB: normal, settings };
   const workLogState = {
+    ...defaults.DEFAULT_WORK_LOG_STATE,
     entries: [
       { id: 'version-1', version: 'v1.0.0', releaseDate: '2026-08-24', notes: 'Initial release' },
       { id: 'version-2', version: 'v1.1.0', releaseDate: '2026-09-10', notes: 'Added reports' },
@@ -352,7 +351,7 @@ try {
 
   const legacySignatureBackup = backups.createLifeCalcBackup(commuteState, currentFinance, exportedAt);
   assert.equal(legacySignatureBackup.exportedAt, '2026-08-24T08:15:00.000Z');
-  assert.deepEqual(legacySignatureBackup['lifecalc.workLog'], { entries: [] });
+  assert.deepEqual(legacySignatureBackup['lifecalc.workLog'], defaults.DEFAULT_WORK_LOG_STATE);
 
   const roundTripBackup = backups.parseLifeCalcBackupText(JSON.stringify(lifeCalcBackup));
   assert.deepEqual(roundTripBackup.commute, commuteState);

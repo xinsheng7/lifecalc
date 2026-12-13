@@ -26,7 +26,7 @@ export function TravelTradeOffCard({ tradeOffs, tripCostMyr, dailyEarnings, hour
       basis: dailyEarnings > 0 ? `≈ ${formatCurrency(dailyEarnings)} interest per day` : 'Uses liquid cash interest only.' },
     { kind: 'work' as const, title: 'Hours of work needed',
       value: hourlyTimeValue > 0 ? `≈ ${Math.round(tradeOffs.workHoursNeeded).toLocaleString('en-MY')} hours` : '—',
-      context: hourlyTimeValue > 0 ? `≈ ${tradeOffs.workDaysNeeded.toFixed(1)} eight-hour workdays` : 'Set your time value in Commute.',
+      context: hourlyTimeValue > 0 ? `≈ ${tradeOffs.workDaysNeeded.toFixed(1)} eight-hour workdays` : 'No hourly benchmark set.',
       basis: `≈ ${formatCurrency(hourlyTimeValue)} per hour benchmark` },
     { kind: 'saving' as const, title: 'Monthly sinking fund', value: `≈ ${formatCurrency(tradeOffs.monthlySinkingFund)}`,
       context: 'Per month, starting from zero', basis: `Over ${monthsUntilTrip} ${monthsUntilTrip === 1 ? 'month' : 'months'} until departure` },
@@ -34,7 +34,7 @@ export function TravelTradeOffCard({ tradeOffs, tripCostMyr, dailyEarnings, hour
       context: 'Extra yield on retained cash', basis: '6-month, fee-free 0% installments' },
   ];
   return <section className="card travel-tradeoff-card" aria-labelledby="travel-tradeoff-title">
-    <div className="card-header"><div><p className="eyebrow">Lifestyle trade-offs</p><h2 id="travel-tradeoff-title">Make room for the trip</h2></div><span className="travel-panel-note">Illustrative estimates</span></div>
+    <div className="card-header"><div><h2 id="travel-tradeoff-title">Make room for the trip</h2></div><span className="travel-panel-note">Illustrative estimates</span></div>
     <div className="budget-shared-months"><NumberInput id="travel-months-until" label="Months until departure" value={monthsUntilTrip} onChange={onMonthsChange} integer min={1} step={1} suffix="months" /></div>
     <div className="travel-insights-grid">{metrics.map(metric => <article className="travel-insight" key={metric.kind}>
       <h3><InsightIcon kind={metric.kind} /><span>{metric.title}</span></h3>
@@ -46,7 +46,7 @@ export function TravelTradeOffCard({ tradeOffs, tripCostMyr, dailyEarnings, hour
       <p>Displayed estimates and currency amounts are rounded (≈). The calculations below use stored values without display rounding.</p>
       <dl>
         <div><dt>Days of interest needed</dt><dd>{dailyEarnings > 0 ? <><code>{String(tripCostMyr)} ÷ {String(dailyEarnings)} = {String(tradeOffs.yieldDaysNeeded)}</code> days. Daily interest is RM{String(dailyEarnings)} before display rounding.</> : 'No positive daily interest is available.'} Assumes unchanged liquid cash balances and rates, with all interest saved; principal is excluded. Years use 365 days. Thirty-day coverage: ≈ {dailyEarnings > 0 && tripCostMyr > 0 ? (dailyEarnings * 30 / tripCostMyr * 100).toFixed(1) : '0'}%.</dd></div>
-        <div><dt>Hours of work needed</dt><dd>{hourlyTimeValue > 0 ? <><code>{String(tripCostMyr)} ÷ {String(hourlyTimeValue)} = {String(tradeOffs.workHoursNeeded)}</code> hours.</> : 'No positive hourly benchmark is available.'} The Commute time-value benchmark is RM{String(hourlyTimeValue)} per hour. Workdays assume eight hours; this measures time value rather than take-home pay.</dd></div>
+        <div><dt>Hours of work needed</dt><dd>{hourlyTimeValue > 0 ? <><code>{String(tripCostMyr)} ÷ {String(hourlyTimeValue)} = {String(tradeOffs.workHoursNeeded)}</code> hours.</> : 'No positive hourly benchmark is available.'} The hourly time-value benchmark is RM{String(hourlyTimeValue)} per hour. Workdays assume eight hours; this measures time value rather than take-home pay.</dd></div>
         <div><dt>Monthly sinking fund</dt><dd><code>{String(tripCostMyr)} ÷ {String(monthsUntilTrip)} = {String(tradeOffs.monthlySinkingFund)}</code> per month. Equal deposits from zero; future interest is excluded.</dd></div>
         <div><dt>Payment benefit</dt><dd>Monthly payment: ≈ {formatCurrency(tripCostMyr / 6)}. Retained cash earns {String(weightedYield)}% annually. <code>{String(tripCostMyr)} × 7/24 × {String(weightedYield)} / 100 = {String(tradeOffs.installmentBonusYield)}</code>. Existing declining-balance approximation, assuming an eligible fee-free 0% plan and on-time repayment. Eligibility, fees and rate changes affect the benefit.</dd></div>
       </dl>

@@ -1,0 +1,3 @@
+.sports-player-view-content { min-width:0; }
+.sports-player-view-switch button { transition:background-color 160ms ease,color 160ms ease,box-shadow 160ms ease; }
+@media (prefers-reduced-motion:reduce) { .sports-player-view-switch button { transition:none; } }

@@ -1,0 +1,8 @@
+import { useState } from 'react';
+import { FootballDialog, FootballLogo } from '../football/FootballCommon';
+import { NBA_TEAM_DIRECTORY } from '../../data/nbaTeamDirectory';
+export function NbaTeamEditor({ids,onClose,onSave}:{ids:string[];onClose:()=>void;onSave:(ids:string[])=>void}){
+ const [draft,setDraft]=useState(ids),[query,setQuery]=useState('');
+ const results=NBA_TEAM_DIRECTORY.filter(team=>(team.name+' '+team.abbreviation).toLowerCase().includes(query.trim().toLowerCase()));
+ return <FootballDialog title="Edit my NBA teams" onClose={onClose}><div className="nba-team-editor"><p className="nba-context">Choose teams to follow. Saving updates your team filters, schedules and standings highlights.</p><label htmlFor="nba-team-search">Find a team</label><input id="nba-team-search" type="search" className="football-team-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Team name or abbreviation"/><p role="status">{draft.length} selected</p><div className="nba-team-editor-options">{results.map(team=><label key={team.id}><input type="checkbox" checked={draft.includes(team.id)} onChange={()=>setDraft(current=>current.includes(team.id)?current.filter(id=>id!==team.id):[...current,team.id])}/><FootballLogo src={`https://a.espncdn.com/i/teamlogos/nba/500/${team.abbreviation.toLowerCase()}.png`} name={team.abbreviation}/><span>{team.name}</span></label>)}</div>{!results.length&&<p>No teams match your search.</p>}<div className="nba-team-editor-actions"><button type="button" className="football-button" onClick={onClose}>Cancel</button><button type="button" className="football-button" onClick={()=>onSave(draft)}>Save teams</button></div></div></FootballDialog>;
+}

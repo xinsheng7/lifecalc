@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { DEFAULT_TRAVEL_STATE } from '../../src/state/defaults';
 import { createTravelScenarioCollection } from '../../src/state/scenarios';
+import { mockMapTiles } from './map-tiles-fixture';
 
 test.beforeEach(async ({ page }) => {
+  await mockMapTiles(page);
   const travel = structuredClone(DEFAULT_TRAVEL_STATE);
   travel.itinerary = { departureAirport: 'KUL', arrivalAirport: 'NRT', exitAirport: 'KIX', returnAirport: 'KUL', stops: [
     { id: 'tokyo-stop', cityId: 'tokyo', nights: 3, notes: 'Keep Tokyo plans', highlights: 'Asakusa', arrivalMode: 'Train' },
@@ -23,6 +25,7 @@ test.beforeEach(async ({ page }) => {
   });
   await page.goto('/travel/itinerary');
   await expect(page.locator('.japan-stop')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Route overview', exact: true }).click();
 });
 
 test('city pins preview saved plans and open the existing destination editor', async ({ page }) => {
@@ -43,6 +46,7 @@ test('city pins preview saved plans and open the existing destination editor', a
   await page.locator('[data-stop-id="kyoto-stop"] .japan-stop-heading h3').click();
   await expect(preview).toContainText('Kyoto');
   await page.reload();
+  await page.getByRole('button', { name: 'Route overview', exact: true }).click();
   await page.getByRole('button', { name: 'Preview Tokyo, stop 1', exact: true }).focus();
   await page.keyboard.press('Enter');
   await expect(preview).toContainText('Asakusa and Ueno');

@@ -5,6 +5,7 @@ import type {
   RunwayCalculation,
   RunwaySettings,
   RunwayStatus,
+  SurvivalRunwayCalculation,
 } from '@/src/types/finance';
 
 import { getFixedDepositDates, isFixedDeposit } from '@/src/utils/yieldCalculator';
@@ -16,17 +17,61 @@ export const GOAL_TAGS = [
   { id: 'general', label: 'General Flexible Cash', icon: '💵', color: '#7d8fb7' },
 ] as const;
 
-export function calculateEmergencyRunway(
-  liquidCash: number,
-  settings: RunwaySettings,
-  monthlySubscriptions = 0,
-  monthlyCommitment = 0,
-): RunwayCalculation {
-  const safeLiquidCash = Math.max(0, liquidCash);
-  const baseExpenses = Math.max(0, settings.monthlyBaseExpenses);
-  const subscriptionExpenses = settings.includeSubscriptions ? Math.max(0, monthlySubscriptions) : 0;
-  const commitmentExpenses = Math.max(0, monthlyCommitment);
-  const totalMonthlyBurnRate = baseExpenses + subscriptionExpenses + commitmentExpenses;
+export function getHouseholdExpenses(settings: RunwaySettings) {
+  return Math.max(0, settings.monthlyHouseholdContribution ?? 0);
+}
+
+export function getMonthlyLivingExpenses(settings: RunwaySettings) {
+  return Math.max(0, settings.monthlyBaseExpenses) + getHouseholdExpenses(settings);
+}
+
+export function getMonthlyInvestment(settings: RunwaySettings) {
+  return Math.max(0, settings.monthlyInvestment ?? 0);
+}
+
+function classifyRunwayStatus(runwayMonths: number): {
+  status: RunwayStatus;
+  statusLabel: string;
+  statusDescription: string;
+} {
+  if (runwayMonths < 3) {
+    return {
+      status: 'danger',
+      statusLabel: 'Tight Runway (< 3 Months)',
+      statusDescription: 'Building at least 3 months of emergency expenses provides vital peace of mind.',
+    };
+  }
+  if (runwayMonths < 6) {
+    return {
+      status: 'cushion',
+      statusLabel: 'Healthy Cushion (3–6 Months)',
+      statusDescription: 'Solid foundation covering typical unexpected interruptions.',
+    };
+  }
+  if (runwayMonths < 12) {
+    return {
+      status: 'secure',
+      statusLabel: 'Secure Runway (6–12 Months)',
+      statusDescription: 'Extremely resilient cushion allowing full career and lifestyle flexibility.',
+    };
+  }
+  return {
+    status: 'freedom',
+    statusLabel: 'Financial Freedom Runway (1+ Year)',
+    statusDescription: 'Over a full year of living expenses covered—you have substantial freedom.',
+  };
+}
+
+function buildRunwayCalculation(params: {
+  availableCash: number;
+  baseExpenses: number;
+  householdExpenses: number;
+  subscriptionExpenses: number;
+  commitmentExpenses: number;
+  targetRunwayMonths: number;
+}): RunwayCalculation {
+  const safeLiquidCash = Math.max(0, params.availableCash);
+  const totalMonthlyBurnRate = params.baseExpenses + params.householdExpenses + params.subscriptionExpenses + params.commitmentExpenses;
 
   let runwayMonths = 0;
   if (totalMonthlyBurnRate > 0) {
@@ -36,38 +81,17 @@ export function calculateEmergencyRunway(
   }
 
   const runwayYears = runwayMonths / 12;
-
-  let status: RunwayStatus = 'cushion';
-  let statusLabel = 'Moderate Cushion';
-  let statusDescription = 'You have a reasonable safety buffer for minor emergencies.';
-
-  if (runwayMonths < 3) {
-    status = 'danger';
-    statusLabel = 'Tight Runway (< 3 Months)';
-    statusDescription = 'Building at least 3 months of emergency expenses provides vital peace of mind.';
-  } else if (runwayMonths < 6) {
-    status = 'cushion';
-    statusLabel = 'Healthy Cushion (3–6 Months)';
-    statusDescription = 'Solid foundation covering typical unexpected interruptions.';
-  } else if (runwayMonths < 12) {
-    status = 'secure';
-    statusLabel = 'Secure Runway (6–12 Months)';
-    statusDescription = 'Extremely resilient cushion allowing full career and lifestyle flexibility.';
-  } else {
-    status = 'freedom';
-    statusLabel = 'Financial Freedom Runway (1+ Year)';
-    statusDescription = 'Over a full year of living expenses covered—you have substantial freedom.';
-  }
-
-  const targetMonths = Math.max(1, settings.targetRunwayMonths);
+  const { status, statusLabel, statusDescription } = classifyRunwayStatus(runwayMonths);
+  const targetMonths = Math.max(1, params.targetRunwayMonths);
   const targetAmount = totalMonthlyBurnRate * targetMonths;
   const surplusOrShortfall = safeLiquidCash - targetAmount;
 
   return {
     totalMonthlyBurnRate,
-    baseExpenses,
-    subscriptionExpenses,
-    commitmentExpenses,
+    baseExpenses: params.baseExpenses,
+    householdExpenses: params.householdExpenses,
+    subscriptionExpenses: params.subscriptionExpenses,
+    commitmentExpenses: params.commitmentExpenses,
     liquidCash: safeLiquidCash,
     runwayMonths,
     runwayYears,
@@ -78,6 +102,54 @@ export function calculateEmergencyRunway(
     targetAmount,
     surplusOrShortfall,
   };
+}
+
+export function calculateEmergencyRunway(
+  liquidCash: number,
+  settings: RunwaySettings,
+  monthlySubscriptions = 0,
+  monthlyCommitment = 0,
+): RunwayCalculation {
+  return buildRunwayCalculation({
+    availableCash: liquidCash,
+    baseExpenses: Math.max(0, settings.monthlyBaseExpenses),
+    householdExpenses: getHouseholdExpenses(settings),
+    subscriptionExpenses: settings.includeSubscriptions ? Math.max(0, monthlySubscriptions) : 0,
+    commitmentExpenses: Math.max(0, monthlyCommitment),
+    targetRunwayMonths: settings.targetRunwayMonths,
+  });
+}
+
+/** Calculates runway using either the job-loss daily expense estimate or normal monthly budget. */
+export function calculateSurvivalRunway(
+  liquidCash: number,
+  settings: RunwaySettings,
+  monthlySubscriptions = 0,
+  monthlyCommitment = 0,
+  fixedDepositCash = 0,
+): SurvivalRunwayCalculation {
+  const isSurvivalMode = Boolean(settings.useSurvivalMode);
+  if (!isSurvivalMode) {
+    const base = calculateEmergencyRunway(liquidCash, settings, monthlySubscriptions, monthlyCommitment);
+    const dailyBurnRate = base.totalMonthlyBurnRate / 30;
+    const runwayDays = base.totalMonthlyBurnRate > 0 ? Math.round(base.liquidCash / dailyBurnRate) : base.liquidCash > 0 ? 999 * 30 : 0;
+    return { ...base, dailyBurnRate, runwayDays, isSurvivalMode: false, includesFixedDeposits: false };
+  }
+
+  const dailyBase = Math.max(0, settings.survivalDailyExpense ?? settings.monthlyBaseExpenses / 30);
+  const includesFixedDeposits = Boolean(settings.survivalIncludeFd && fixedDepositCash > 0);
+  const availableCash = Math.max(0, liquidCash) + (includesFixedDeposits ? Math.max(0, fixedDepositCash) : 0);
+  const base = buildRunwayCalculation({
+    availableCash,
+    baseExpenses: dailyBase * 30,
+    householdExpenses: settings.survivalIncludeHousehold !== false ? getHouseholdExpenses(settings) : 0,
+    subscriptionExpenses: settings.survivalIncludeSubscriptions !== false ? Math.max(0, monthlySubscriptions) : 0,
+    commitmentExpenses: Math.max(0, monthlyCommitment),
+    targetRunwayMonths: settings.targetRunwayMonths,
+  });
+  const dailyBurnRate = base.totalMonthlyBurnRate / 30;
+  const runwayDays = base.totalMonthlyBurnRate > 0 ? Math.round(base.liquidCash / dailyBurnRate) : base.liquidCash > 0 ? 999 * 30 : 0;
+  return { ...base, dailyBurnRate, runwayDays, isSurvivalMode: true, includesFixedDeposits };
 }
 
 export function addCalendarMonthsClamped(date: Date, months: number): Date {

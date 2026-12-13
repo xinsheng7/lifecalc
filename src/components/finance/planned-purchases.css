@@ -1,0 +1,36 @@
+.planned-purchases { min-width:0; }
+.planned-purchases h3 { display:flex; align-items:center; gap:8px; }
+.planned-purchases-summary,.planned-purchases > p { color:var(--muted); font-size:12px; }
+.planned-purchases-list { list-style:none; padding:0; margin:12px 0 0; display:grid; gap:4px; }
+.planned-purchases .impact-purchase { margin:0; min-width:0; }
+.planned-purchases .impact-purchase-heading label { min-width:0; }
+.planned-purchases .impact-purchase-heading button { display:flex; align-items:center; justify-content:center; width:32px; height:32px; padding:6px; border:0; border-radius:6px; background:transparent; color:var(--muted); cursor:pointer; }
+.planned-purchases .impact-purchase-heading button:hover:not(:disabled) { background:color-mix(in srgb, var(--ink) 7%, transparent); color:var(--ink); }
+.planned-purchases .impact-purchase-heading button.planned-purchase-delete:hover:not(:disabled) { color:var(--coral-deep); }
+.planned-purchase-row-actions { display:inline-flex; align-items:center; gap:2px; }
+.planned-purchases .impact-purchase-heading { grid-template-columns:minmax(0,1fr) auto auto; }
+.planned-purchases .impact-purchase-meta { margin:3px 0 0; color:var(--muted); font-size:12px; }
+.planned-purchases .impact-purchase-heading > strong { white-space:nowrap; }
+.planned-purchases-status:empty { display:none; }
+.planned-purchase-drawer .payment-choices { margin:4px 0; }
+@media(max-width:540px) { .planned-purchases .impact-purchase-heading { gap:6px; } .planned-purchases .impact-purchase-heading label { gap:6px; } .planned-purchases .impact-purchase-heading > strong { font-size:12px; } }
+.planned-purchase-drawer input { min-width:0; width:100%; box-sizing:border-box; min-height:42px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface-input,var(--paper)); color:var(--ink); font:inherit; }
+.planned-purchase-drawer .impact-form-grid > label { display:grid; gap:8px; color:var(--muted); font-size:13px; }
+.planned-purchases .impact-purchase { background:transparent; border-radius:10px; border:0; }
+.planned-purchases .impact-purchase[data-selected=true] { background:var(--surface-tint); }
+.timeline-other-purchase-form { margin-top:16px; color:var(--muted); font-size:13px; }
+.timeline-other-purchase-form > summary { cursor:pointer; }
+.planned-purchases-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.planned-purchases .planned-purchases-actions > button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; border:1px solid var(--line); border-radius:999px; padding:8px 12px; background:transparent; color:var(--muted); font:inherit; font-size:12px; cursor:pointer; }
+.planned-purchases .impact-section-heading { flex-wrap:wrap; }
+.planned-purchase-drawer :is(.impact-drawer-header,.impact-drawer-footer) button { min-height:38px; padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:transparent; color:var(--ink); font:inherit; cursor:pointer; }
+.planned-purchase-drawer .impact-drawer-footer button[type=submit] { background:var(--forest-action); color:white; }
+.planned-purchases .planned-purchases-status { margin:6px 0 0; font-size:12px; color:var(--muted); }
+/* Keep the shared two-line rows independent of legacy timeline list styles. */
+.planned-purchases .planned-purchases-list > li.impact-purchase { display:grid; grid-template-columns:minmax(0,1fr); grid-template-areas:none; gap:2px; align-items:center; padding:8px 12px; min-height:64px; border:0; }
+.planned-purchases .impact-purchase-heading { width:100%; min-width:0; box-sizing:border-box; }
+.planned-purchases .planned-purchases-status[role=status] { font-size:12px; color:var(--muted); font-weight:400; }
+.planned-purchase-complete-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; margin-top:4px; padding-top:12px; border-top:1px solid var(--line); }
+.planned-purchase-complete-btn { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:var(--surface-soft); color:var(--ink); font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; }
+.planned-purchase-complete-btn:hover:not(:disabled) { background:var(--surface-tint); border-color:var(--forest); color:var(--forest); }
+.planned-purchase-complete-row small { color:var(--muted); font-size:11.5px; }

@@ -1,0 +1,63 @@
+.nba-standings-panel { margin-top: var(--space-4); }
+.nba-standings-switch { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.nba-standings-switch [aria-pressed='true'] { border-color: var(--nba-accent); background: color-mix(in srgb, var(--nba-accent) 6%, var(--nba-card-bg)); }
+.nba-page .nba-standings-switch [aria-pressed='true']:hover:not(:disabled) { border-color: var(--nba-accent); }
+.nba-standings-freshness { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2) var(--space-4); margin-top: var(--space-4); color: var(--nba-secondary); font-size: 13px; }
+.nba-standings-freshness .football-button { min-height: 44px; }
+.nba-standings-groups { display: grid; gap: var(--space-6); margin-top: var(--space-4); }
+.nba-standings-group { min-width: 0; overflow-anchor: none; }
+.nba-standings-group-heading { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); }
+.nba-standings-group-heading > span { color: var(--nba-secondary); font-size: 13px; white-space: nowrap; }
+.nba-standings-group h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin: 0; font-size: 16px; }
+.nba-standings-group h3 span { color: var(--nba-secondary); font-size: 13px; font-weight: 400; }
+.nba-standings-scroll { border: 1px solid var(--nba-border); border-radius: var(--nba-card-radius); background: var(--nba-card-bg); }
+.nba-standings-sticky { position: sticky; top: var(--nba-standings-sticky-top, 0px); z-index: 5; height: 0; }
+.nba-standings-mirror { position: absolute; top: 0; left: 0; right: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; border: 1px solid var(--nba-border); border-radius: var(--nba-card-radius) var(--nba-card-radius) 0 0; background: var(--nba-card-bg); box-shadow: 0 4px 12px rgb(0 0 0 / .15); }
+.nba-standings-mirror::-webkit-scrollbar { display: none; }
+.nba-standings-mirror[hidden] { display: none; }
+.nba-standings-table { --nba-rank-width: 22px; --nba-logo-width: 26px; --nba-team-inset: calc(var(--space-1) + 2px); --nba-rank-gap: calc(var(--space-3) - 2px); --nba-name-gap: var(--space-1); width: 100%; min-width: 900px; table-layout: fixed; border-collapse: separate; border-spacing: 0; color: var(--nba-primary); font-size: 14px; font-variant-numeric: tabular-nums; }
+.nba-standings-table th, .nba-standings-table td { padding: 6px 3px; text-align: center; white-space: nowrap; border-bottom: 1px solid var(--nba-border); }
+.nba-standings-table thead th { color: var(--nba-secondary); font-size: 12px; font-weight: 600; }
+.nba-standings-table abbr { text-decoration: none; cursor: help; }
+.nba-standing-sort { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 26px; padding: 0; border: 0; color: inherit; background: transparent; font: inherit; cursor: pointer; }
+.nba-standing-sort:hover, .nba-standings-table [aria-sort] .nba-standing-sort { color: var(--nba-primary); }
+.nba-standing-sort span { position: absolute; left: calc(100% + 1px); color: var(--nba-secondary); font-size: 10px; opacity: 0; }
+.nba-standing-sort:is(:hover, :focus-visible) span, .nba-standings-table [aria-sort] .nba-standing-sort span { opacity: 1; }
+.nba-standings-table tr:last-child > * { border-bottom: 0; }
+.nba-standings-table tbody tr.nba-standing-boundary > * { border-bottom: 2px solid color-mix(in srgb, var(--nba-secondary) 35%, var(--nba-border)); }
+.nba-standings-table :is(thead th:first-child, tbody th) { position: sticky; left: 0; z-index: 1; width: 270px; min-width: 270px; max-width: 270px; text-align: left; background: color-mix(in srgb, var(--paper) 95%, var(--ink)); }
+.nba-standings-table :is(thead th:first-child, tbody th) { padding-left: calc(var(--space-4) - 1px - var(--nba-team-inset)); }
+.nba-standings-table :is(thead th:last-child, tbody td:last-child) { padding-inline: var(--space-3); }
+.nba-standings-table thead th:first-child { z-index: 2; text-indent: calc(var(--nba-team-inset) + var(--nba-rank-width) + var(--nba-rank-gap)); }
+.nba-standings-table tbody th { font-weight: 500; }
+.nba-standings-table .nba-standing-followed { background: color-mix(in srgb, var(--nba-accent) 5%, transparent); }
+.nba-standings-table .nba-standing-followed th { background: color-mix(in srgb, var(--nba-accent) 6%, var(--paper)); }
+.nba-standings-table tbody tr:hover td { background: color-mix(in srgb, var(--nba-hover) 65%, transparent); }
+.nba-standings-table tbody tr:hover th { background: var(--nba-hover); }
+.nba-standing-team { display: flex; align-items: center; min-width: 0; padding-left: var(--nba-team-inset); white-space: nowrap; }
+.nba-standing-position { width: var(--nba-rank-width); flex-shrink: 0; margin-right: var(--nba-rank-gap); color: var(--nba-secondary); text-align: left; }
+.nba-standing-team .football-logo { width: var(--nba-logo-width); height: var(--nba-logo-width); margin-right: var(--nba-name-gap); }
+.nba-standing-name { min-width: 0; }
+.nba-standing-abbreviation { display: none; }
+.nba-standing-star { color: var(--nba-primary); white-space: nowrap; }
+.nba-standing-positive { color: var(--nba-win); }
+.nba-standing-negative { color: var(--nba-loss); }
+.nba-standings-glossary { margin-top: var(--space-4); border-top: 1px solid var(--nba-border); }
+.nba-standings-glossary dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-3); }
+.nba-standings-glossary dl > div { display: flex; align-items: baseline; gap: var(--space-2); font-size: 13px; }
+.nba-standings-glossary dt { font-weight: 650; }
+.nba-standings-glossary dd { margin: 0; color: var(--nba-secondary); }
+@container nba (max-width: 1000px) {
+  .nba-standings-table { --nba-logo-width: 22px; --nba-team-inset: var(--space-1); --nba-rank-gap: calc(var(--space-2) - 2px); }
+  .nba-standings-table :is(thead th:first-child, tbody th) { width: 126px; min-width: 126px; max-width: 126px; }
+  .nba-standing-full-name { display: none; }
+  .nba-standing-abbreviation { display: inline; }
+}
+@media (min-width: 901px) {
+  .nba-standings-table { min-width: 0; }
+  .nba-standings-table thead th[data-stat='wins'], .nba-standings-table thead th[data-stat='losses'] { width: 42px; }
+  .nba-standings-table thead th[data-stat='avgpointsagainst'] { width: 62px; }
+}
+@container nba (max-width: 560px) {
+  .nba-standings-switch .football-button { padding-inline: var(--space-3); }
+}

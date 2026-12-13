@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calculateTitleRace } from '../../src/utils/f1TitleRace';
-import { clinchConditions } from '../../src/utils/f1ClinchConditions';
+import { clinchConditions, singleSessionClinchOptions } from '../../src/utils/f1ClinchConditions';
 import type { F1Data, F1Standing } from '../../src/types/f1';
 
 const driver = (id: string, points: number, wins: number | null, position: string): F1Standing => ({ id, name: id, points, wins, position, team: 'Mercedes', nationality: '' });
@@ -11,6 +11,18 @@ function title(rows: F1Standing[], sprint = false, rounds = 7) {
 }
 
 describe('earliest-clinch explanation', () => {
+  it('finds the lowest unconditional finish and rival limits for Mexico', () => {
+    const options = singleSessionClinchOptions(title([driver('Kimi', 365, 9, '1'), driver('Russell', 242, 3, '2'), driver('Hamilton', 241, 1, '3')], false, 5));
+    expect(options.map(row => ({ from: row.from, to: row.to, restrictions: row.restrictions.map(r => [r.driver.id, r.position]) }))).toEqual([
+      { from: 1, to: 9, restrictions: [] },
+      { from: 10, to: 10, restrictions: [['Russell', 2]] },
+      { from: 11, to: 11, restrictions: [['Russell', 2], ['Hamilton', 2]] },
+    ]);
+  });
+  it('does not assume an unverified wins tiebreak', () => {
+    const options = singleSessionClinchOptions(title([driver('Kimi', 365, null, '1'), driver('Russell', 242, 3, '2')], false, 5));
+    expect(options.find(row => row.from <= 9 && row.to >= 9)?.restrictions).toMatchObject([{ driver: { id: 'Russell' }, position: 2 }]);
+  });
   it('uses only sessions through the earliest event and allows a tie only with decisive verified wins', () => {
     const conditions = clinchConditions(title([driver('leader', 325, 8, '1'), driver('rival', 236, 3, '2'), driver('other', 197, 1, '3')]))!;
     expect(conditions.sessions.map(row => row.race.name)).toEqual(['Race 1', 'Race 2']);

@@ -5,28 +5,26 @@ import { footballDataTime, footballExpired, footballStatusUnverified } from './f
 export const FOOTBALL_CACHE_KEY = 'lifecalc.football.v1';
 // Intl formatter construction is expensive. Reuse these across sorting, filtering and rendering.
 const dayFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur', year: 'numeric', month: '2-digit', day: '2-digit' });
-const dateFormatter = (time: boolean) => new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', year: 'numeric',
-  ...(time ? { hour: '2-digit', minute: '2-digit', hour12: true } : {}),
+const shortWeekdayDateFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Kuala_Lumpur', weekday: 'short', day: 'numeric', month: 'short',
 });
-const fullDateFormatter = dateFormatter(true);
-const dateOnlyFormatter = dateFormatter(false);
+const dateOnlyFormatter = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Kuala_Lumpur', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+});
 const timeFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: 'numeric', minute: '2-digit', hour12: true });
 const hourFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kuala_Lumpur', hour: 'numeric', hourCycle: 'h23' });
-const weekdayFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kuala_Lumpur', weekday: 'short' });
-const shortDateFormatter = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short' });
 export const mytDay = (value: string | number | Date) => dayFormatter.format(new Date(value));
-export const footballDate = (value: string, time = true) => (time ? fullDateFormatter : dateOnlyFormatter).format(new Date(value));
-export const footballCalendarDate = (value: string, now: number) => (mytDay(value).slice(0, 4) === mytDay(now).slice(0, 4) ? shortDateFormatter : dateOnlyFormatter).format(new Date(value));
-
 export const footballTime = (value: string) => timeFormatter.format(new Date(value)).replace(/^0/, '');
+export const footballDate = (value: string, time = true) => `${dateOnlyFormatter.format(new Date(value))}${time ? `, ${footballTime(value)}` : ''}`;
+export const footballCalendarDate = (value: string, now?: number) => (
+  now !== undefined && mytDay(value).slice(0, 4) === mytDay(now).slice(0, 4)
+    ? shortWeekdayDateFormatter
+    : dateOnlyFormatter
+).format(new Date(value));
 
-/** Calendar days are compared in Malaysia, regardless of the browser's timezone. */
+/** Weekday + date (year omitted within the same MYT year) and local Malaysia time. */
 export function footballFriendlyDate(value: string, now: number, time = true) {
-  const days = Math.round((Date.parse(mytDay(value)) - Date.parse(mytDay(now))) / 86400_000);
-  const day = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days === -1 ? 'Yesterday'
-    : (Math.abs(days) < 7 ? weekdayFormatter : mytDay(value).slice(0, 4) !== mytDay(now).slice(0, 4) ? dateOnlyFormatter : shortDateFormatter).format(new Date(value));
-  return `${day}${time ? ` ${footballTime(value)}` : ''}`;
+  return `${footballCalendarDate(value, now)}${time ? `, ${footballTime(value)}` : ''}`;
 }
 
 export function footballLateNight(match: FootballMatch) {
@@ -37,12 +35,12 @@ export function footballLateNight(match: FootballMatch) {
 export function footballStartsIn(match: FootballMatch, now: number) {
   if (match.state !== 'pre' || !match.timeConfirmed || Date.parse(match.date) <= now) return undefined;
   const seconds = Math.ceil((Date.parse(match.date) - now) / 1000);
-  if (seconds <= 600) return `Starts in ${Math.floor(seconds / 60)} min ${seconds % 60} sec`;
-  if (seconds < 3600) return `Starts in ${Math.ceil(seconds / 60)} min`;
-  const minutes = Math.ceil((Date.parse(match.date) - now) / 60_000);
-  const count = minutes >= 1440 ? Math.floor(minutes / 1440) : minutes >= 60 ? Math.floor(minutes / 60) : minutes;
-  const unit = minutes >= 1440 ? 'day' : minutes >= 60 ? 'hour' : 'minute';
-  return `Starts in ${count} ${unit}${count === 1 ? '' : 's'}`;
+  if (seconds <= 600) return `${Math.floor(seconds / 60)} m ${seconds % 60} s`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} m`;
+  const totalHours = Math.floor(seconds / 3600);
+  const days = Math.floor(totalHours / 24);
+  const hours = totalHours % 24;
+  return `${days} d ${hours} h`;
 }
 
 export function footballResult(match: FootballMatch, favoriteTeamIds: ReadonlySet<string> = new Set()) {
@@ -107,6 +105,24 @@ export function footballFreshnessDetail(data: FootballCompetitionData | undefine
     ? footballTime(data.fetchedAt)
     : data?.fetchedAt ? footballDate(data.fetchedAt) : undefined;
   return `${label}${checked ? ` · checked ${checked}` : ' · provider data missing'}`;
+}
+
+export function footballDataSummary(data: FootballCompetitionData | undefined, now: number) {
+  const status = footballFreshness(data, now);
+  if (!data?.fetchedAt) {
+    return { status, error: data?.error ?? 'No usable provider data.' };
+  }
+  const age = Math.max(0, Math.floor((now - footballDataTime(data)) / 60_000));
+  return {
+    status,
+    checked: footballDate(data.fetchedAt),
+    ageText: age < 1 ? 'under 1 minute' : `${age} minutes`,
+    validationText: data.validation === 'passed' ? 'Validation: passed' : 'Validation: not established (older cache)',
+    attemptText: data.attemptedAt ? `${footballDate(data.attemptedAt)} (${data.lastAttempt})` : undefined,
+    httpTimeText: data.providerResponseAt ? footballDate(data.providerResponseAt) : undefined,
+    error: data.error,
+    retryText: data.retryAt ? `Retry after ${footballDate(data.retryAt)}` : undefined,
+  };
 }
 
 export function footballDataDetails(data: FootballCompetitionData | undefined, now: number, match?: FootballMatch) {

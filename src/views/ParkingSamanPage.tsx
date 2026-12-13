@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { PageHeader } from '@/src/components/common/PageHeader';
 import { ParkingAnalysisCard, type ParkingFilter } from '@/src/components/parking/ParkingAnalysisCard';
 import { useLocalStorage } from '@/src/hooks/useLocalStorage';
@@ -6,7 +7,9 @@ import { PARKING_STORAGE_KEY, DEFAULT_PARKING_STATE, normalizeParkingState } fro
 import type { ParkingSamanRecord } from '@/src/types/parking';
 import { calculateSamanAnalysis, getRecordTimePeriod } from '@/src/utils/samanCalculator';
 import { handleTabListKeyDown } from '@/src/utils/accessibility';
+import { useDialogBackdropDismiss } from '@/src/utils/dialogBackdrop';
 import { formatCurrency } from '@/src/utils/formatters';
+import { openModalWithScrollLock } from '@/src/utils/scrollLock';
 
 type TimeStatus = NonNullable<ParkingSamanRecord['incidentTimeStatus']>;
 interface RecordDraft { occurredAt: string; amount: string; note: string; timeStatus: TimeStatus }
@@ -27,11 +30,116 @@ function formatTime(iso: string) {
 }
 function monthKey(iso: string) { return localValue(new Date(iso)).slice(0, 7); }
 
+function ParkingRecordDialog({
+  mode,
+  draft,
+  existingRecord,
+  error,
+  onChange,
+  onSave,
+  onClose,
+}: {
+  mode: 'manual' | 'edit';
+  draft: RecordDraft;
+  existingRecord?: ParkingSamanRecord;
+  error: string;
+  onChange: (next: RecordDraft) => void;
+  onSave: (event: React.FormEvent<HTMLFormElement>) => void;
+  onClose: () => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const backdropDismiss = useDialogBackdropDismiss(onClose);
+
+  useLayoutEffect(() => {
+    const element = dialogRef.current;
+    if (!element) return;
+    const unlock = openModalWithScrollLock(element);
+    return () => {
+      element.close();
+      unlock();
+    };
+  }, []);
+
+  const title = mode === 'edit' ? 'Edit record' : 'Manual entry';
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="parking-editor-dialog scrollbar-subtle"
+      aria-labelledby={titleId}
+      onCancel={event => {
+        event.preventDefault();
+        event.stopPropagation();
+        onClose();
+      }}
+      {...backdropDismiss}
+    >
+      <form className="parking-dialog-frame" onSubmit={onSave}>
+        <div className="parking-dialog-header">
+          <div className="parking-dialog-title">
+            <span className="parking-dialog-icon" aria-hidden="true">
+              {mode === 'edit' ? <Pencil size={17} /> : <Plus size={18} />}
+            </span>
+            <div>
+              <h2 id={titleId}>{title}</h2>
+              {existingRecord ? (
+                <span className="parking-dialog-summary">
+                  {formatRecordDate(existingRecord.occurredAt)} · Added {formatRecordDate(existingRecord.createdAt)} at {formatTime(existingRecord.createdAt)}
+                </span>
+              ) : (
+                <span className="parking-dialog-summary">Enter a past or confirmed parking ticket</span>
+              )}
+            </div>
+          </div>
+          <button type="button" className="parking-close-editor" autoFocus aria-label="Close record editor" onClick={onClose}>
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+        <div className="parking-dialog-body">
+          <div className="parking-editor-form">
+            <label className="parking-field">
+              <span>{draft.timeStatus === 'known' ? 'Incident date and time' : 'Stored date and time'}</span>
+              <input type="datetime-local" required value={draft.occurredAt} onChange={event => onChange({ ...draft, occurredAt: event.target.value })} />
+            </label>
+            <label className="parking-field">
+              <span>Amount (RM)</span>
+              <input type="number" min="0" step="0.01" required value={draft.amount} onChange={event => onChange({ ...draft, amount: event.target.value })} />
+            </label>
+            <label className="parking-field parking-field-wide">
+              <span>Incident time accuracy</span>
+              <select value={draft.timeStatus} onChange={event => onChange({ ...draft, timeStatus: event.target.value as TimeStatus })}>
+                <option value="known">Confirmed incident time</option>
+                <option value="unknown">Incident time unknown</option>
+                <option value="captured">Capture time only</option>
+                <option value="unverified">Historical time unverified</option>
+              </select>
+            </label>
+            <label className="parking-field parking-field-wide">
+              <span>Location or note <small>optional</small></span>
+              <input type="text" maxLength={160} placeholder="Location, car plate, or anything useful" value={draft.note} onChange={event => onChange({ ...draft, note: event.target.value })} />
+            </label>
+            {error ? <p className="parking-dialog-error" role="alert">{error}</p> : null}
+            <p className="parking-editor-help">
+              Only confirmed incident times enter time-of-day analysis. Stored dates still determine weekday and monthly totals.
+            </p>
+          </div>
+        </div>
+        <div className="parking-dialog-footer">
+          <button type="button" className="parking-cancel-button" onClick={onClose}>Cancel</button>
+          <button type="submit" className="parking-save-button">{mode === 'edit' ? 'Save changes' : 'Save record'}</button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
 export function ParkingSamanPage() {
   const [state, setState] = useLocalStorage(PARKING_STORAGE_KEY, DEFAULT_PARKING_STATE, normalizeParkingState);
   const [editorMode, setEditorMode] = useState<'manual' | 'edit' | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<RecordDraft>(() => makeDraft());
+  const [dialogError, setDialogError] = useState('');
   const [status, setStatus] = useState('');
   const [lastAdded, setLastAdded] = useState<ParkingSamanRecord | null>(null);
   const [captureLocked, setCaptureLocked] = useState(false);
@@ -44,18 +152,29 @@ export function ParkingSamanPage() {
   const [to, setTo] = useState('');
   const [sort, setSort] = useState('newest');
   const [now, setNow] = useState(Date.now);
-  const editor = useRef<HTMLElement>(null);
   const manualButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const update = () => { if (document.visibilityState === 'visible') setNow(Date.now()); };
+    const closeMenus = (event: Event) => {
+      const target = event.target;
+      for (const node of document.querySelectorAll<HTMLDetailsElement>('.parking-record-actions[open]')) {
+        if (!(target instanceof Node) || !node.contains(target)) {
+          node.removeAttribute('open');
+        }
+      }
+    };
     const timer = window.setInterval(update, 60_000);
     document.addEventListener('visibilitychange', update);
+    document.addEventListener('pointerdown', closeMenus);
+    document.addEventListener('click', closeMenus);
     window.addEventListener('focus', update);
     return () => {
       window.clearInterval(timer);
       if (lockTimer.current) clearTimeout(lockTimer.current);
       document.removeEventListener('visibilitychange', update);
+      document.removeEventListener('pointerdown', closeMenus);
+      document.removeEventListener('click', closeMenus);
       window.removeEventListener('focus', update);
     };
   }, []);
@@ -88,13 +207,15 @@ export function ParkingSamanPage() {
     (trigger ?? manualButton.current)?.focus();
   });
   const openEditor = (record?: ParkingSamanRecord) => {
+    setDialogError('');
     setEditorMode(record ? 'edit' : 'manual'); setEditingId(record?.id ?? null); setDraft(makeDraft(record));
   };
-  useEffect(() => {
-    if (!editorMode) return;
-    const frame = window.requestAnimationFrame(() => { editor.current?.focus({ preventScroll: true }); editor.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); });
-    return () => window.cancelAnimationFrame(frame);
-  }, [editorMode, editingId]);
+  const closeEditor = () => {
+    restoreFocus();
+    setDialogError('');
+    setEditorMode(null);
+    setEditingId(null);
+  };
   const handleQuickAdd = async () => {
     if (captureLock.current) return;
     captureLock.current = true; setCaptureLocked(true);
@@ -110,11 +231,15 @@ export function ParkingSamanPage() {
     const parsedDate = new Date(draft.occurredAt);
     const amount = Number(draft.amount);
     if (!Number.isFinite(parsedDate.getTime()) || !draft.amount.trim() || !Number.isFinite(amount) || amount < 0) {
-      setStatus('Enter a valid date and a non-negative amount.'); return;
+      const message = 'Enter a valid date and a non-negative amount.';
+      setDialogError(message);
+      setStatus(message); return;
     }
     const existing = state.records.find(record => record.id === editingId);
     if (editorMode === 'edit' && !existing) {
-      setStatus('This record is no longer available. Review History before saving.'); return;
+      const message = 'This record is no longer available. Review History before saving.';
+      setDialogError(message);
+      setStatus(message); return;
     }
     // Keep original timestamp precision and offset when the user did not change the date/time input.
     const occurredAt = existing && draft.occurredAt === localValue(new Date(existing.occurredAt)) ? existing.occurredAt : parsedDate.toISOString();
@@ -166,19 +291,6 @@ export function ParkingSamanPage() {
           <div className="parking-quick-actions"><button type="button" className="parking-add-now" disabled={captureLocked} onClick={() => void handleQuickAdd()}>＋ Add now · RM10</button>
             <button ref={manualButton} type="button" className="parking-add-manual" onClick={() => openEditor()}>Add manually</button></div>
         </section>
-        {editorMode && <section ref={editor} className="parking-editor-card" aria-labelledby="parking-editor-title" tabIndex={-1}>
-          <div className="parking-section-heading"><h2 id="parking-editor-title">{editorMode === 'edit' ? 'Edit record' : 'Manual entry'}</h2>
-            <button type="button" className="parking-close-editor" aria-label="Close record editor" onClick={() => { restoreFocus(); setEditorMode(null); setEditingId(null); }}>×</button></div>
-          <form className="parking-editor-form" onSubmit={event => void handleSave(event)}>
-            <label className="parking-field"><span>{draft.timeStatus === 'known' ? 'Incident date and time' : 'Stored date and time'}</span><input type="datetime-local" required value={draft.occurredAt} onChange={event => setDraft({ ...draft, occurredAt: event.target.value })} /></label>
-            <label className="parking-field"><span>Amount (RM)</span><input type="number" min="0" step="0.01" required value={draft.amount} onChange={event => setDraft({ ...draft, amount: event.target.value })} /></label>
-            <label className="parking-field"><span>Incident time accuracy</span><select value={draft.timeStatus} onChange={event => setDraft({ ...draft, timeStatus: event.target.value as TimeStatus })}>
-              <option value="known">Confirmed incident time</option><option value="unknown">Incident time unknown</option><option value="captured">Capture time only</option><option value="unverified">Historical time unverified</option></select></label>
-            <label className="parking-field parking-field-wide"><span>Location or note <small>optional</small></span><input type="text" maxLength={160} placeholder="Location, car plate, or anything useful" value={draft.note} onChange={event => setDraft({ ...draft, note: event.target.value })} /></label>
-            <p className="parking-editor-help">Only confirmed incident times enter time-of-day analysis. Stored dates still determine weekday and monthly totals. {state.records.find(r => r.id === editingId) && `Added ${formatRecordDate(state.records.find(r => r.id === editingId)!.createdAt)} at ${formatTime(state.records.find(r => r.id === editingId)!.createdAt)}.`}</p>
-            <div className="parking-editor-actions"><button type="submit" className="parking-save-button">{editorMode === 'edit' ? 'Save changes' : 'Save record'}</button><button type="button" className="parking-cancel-button" onClick={() => { restoreFocus(); setEditorMode(null); setEditingId(null); }}>Cancel</button></div>
-          </form>
-        </section>}
         <section className="parking-history-card" aria-labelledby="parking-history-title">
           <div className="parking-section-heading"><h2 id="parking-history-title">Your records</h2><span className="parking-muted">{filtered.length} of {records.length} records</span></div>
           <div className="parking-history-tools">
@@ -195,10 +307,20 @@ export function ParkingSamanPage() {
                 <div className="parking-record-when"><strong>{formatRecordDate(record.occurredAt)}</strong><time dateTime={record.occurredAt}>{record.incidentTimeStatus === 'known' ? formatTime(record.occurredAt) : record.incidentTimeStatus === 'unknown' ? 'Unknown incident time' : `${formatTime(record.occurredAt)} · ${record.incidentTimeStatus === 'captured' ? 'captured' : 'unverified'}`}</time></div>
                 <div className="parking-record-note"><p>{record.note || <span className="parking-muted" aria-label="No location or note">—</span>}</p></div>
                 <div className="parking-record-detail"><strong>{formatCurrency(record.amount)}</strong></div>
-                <details className="parking-record-actions" onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.removeAttribute('open'); event.currentTarget.querySelector('summary')?.focus(); } }}><summary id={`parking-actions-${record.id}`} aria-label={`Actions for record on ${formatRecordDate(record.occurredAt)}`} title="Record actions"><span aria-hidden="true">⋯</span></summary>
+                <details
+                  className="parking-record-actions"
+                  onToggle={event => {
+                    if (!event.currentTarget.open) return;
+                    for (const node of document.querySelectorAll<HTMLDetailsElement>('.parking-record-actions[open]')) {
+                      if (node !== event.currentTarget) node.removeAttribute('open');
+                    }
+                  }}
+                  onKeyDown={event => { if (event.key === 'Escape') { event.currentTarget.removeAttribute('open'); event.currentTarget.querySelector('summary')?.focus(); } }}
+                >
+                  <summary id={`parking-actions-${record.id}`} aria-label={`Actions for record on ${formatRecordDate(record.occurredAt)}`} title="Record actions"><MoreHorizontal size={16} aria-hidden="true" /></summary>
                   <div className="parking-record-popover"><small>Added {formatRecordDate(record.createdAt)} · {formatTime(record.createdAt)}</small>
-                    <button type="button" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); openEditor(record); }}>Edit record</button>
-                    <button type="button" className="parking-delete-button" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); void handleDelete(record); }}>Delete record</button></div>
+                    <button type="button" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); openEditor(record); }}><Pencil size={14} aria-hidden="true" /><span>Edit record</span></button>
+                    <button type="button" className="parking-delete-button" onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); void handleDelete(record); }}><Trash2 size={14} aria-hidden="true" /><span>Delete record</span></button></div>
                 </details>
               </li>)}</ol>
             </section>)}
@@ -210,6 +332,17 @@ export function ParkingSamanPage() {
           onToggleWorkDay={day => void setState(current => { const days = current.workDays ?? [2, 3, 4]; return { ...current, workDays: days.includes(day) ? days.filter(d => d !== day) : [...days, day] }; })}
           onChangeBenchmarkRate={rate => void setState(current => ({ ...current, benchmarkDailyRate: rate }))} />
       </div>
+      {editorMode ? (
+        <ParkingRecordDialog
+          mode={editorMode}
+          draft={draft}
+          existingRecord={state.records.find(record => record.id === editingId)}
+          error={dialogError}
+          onChange={next => { setDialogError(''); setDraft(next); }}
+          onSave={event => void handleSave(event)}
+          onClose={closeEditor}
+        />
+      ) : null}
     </div>
   );
 }

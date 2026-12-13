@@ -141,7 +141,7 @@ test('all insights expand and transport tabs and contextual Quick Add still work
   await page.getByRole('tab', { name: 'Compare transport' }).press('ArrowLeft');
   await expect(page.getByLabel('Months until departure')).toHaveValue('8');
   await page.getByRole('button', { name: 'Travel actions', exact: true }).click();
-  await page.getByRole('menuitem', { name: /Add subscription/ }).click();
+  await page.getByRole('menuitem', { name: /Manage subscriptions/ }).click();
   await expect(page).toHaveURL(/\/finance\/subscriptions/);
 });
 

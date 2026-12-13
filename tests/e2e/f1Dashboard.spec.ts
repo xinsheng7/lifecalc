@@ -33,6 +33,8 @@ test('championship refinement balances cards and keeps run-in readable across co
   for (const size of sizes) {
     await page.setViewportSize(size);
     await page.goto('/f1/dashboard');
+    await expect(page.getByRole('button', { name: 'Compact standings', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Cards', exact: true }).click();
     const cards = page.locator('.f1-title-contenders > article');
     await expect(cards).toHaveCount(6);
     const width = await page.locator('.f1-title-dashboard').evaluate(el => el.getBoundingClientRect().width);
@@ -238,7 +240,7 @@ test('dashboard shows remaining points, contenders and decision window without m
   await expect(page.locator('.f1-title-window h3')).toHaveText(['United States Grand Prix', 'Abu Dhabi Grand Prix']);
   await expect(page.locator('.f1-title-driver')).toHaveCount(6);
   await expect(page.locator('.f1-run-in-table tbody tr')).toHaveCount(7);
-  await expect(page.locator('.f1-title-clinch')).toContainText('See the required results below');
+  await expect(page.locator('.f1-title-clinch')).toContainText('View clinch conditions');
   await page.locator('.f1-title-eliminated summary').click();
   await expect(page.locator('.f1-title-eliminated')).toContainText('Oscar Piastri');
   await expect(page.locator('.f1-title-eliminated')).toContainText('ceiling 303');
@@ -360,6 +362,34 @@ test('single-race clinch shows only decisive rivals and real finishing positions
       expect(await body.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
       await page.keyboard.press('Escape');
     }
+  }
+});
+
+test('Mexico clinch shows all finishing conditions', async ({ page, isMobile }) => {
+  await page.route('**/api/f1/2026/drivers*', route => {
+    const data = fixture('drivers');
+    data.LifeCalc!.resultDate = '2026-10-25T12:00:00Z';
+    const points: Record<string, number> = { antonelli: 365, russell: 242, hamilton: 241 };
+    for (const row of data.MRData.StandingsTable!.StandingsLists[0].DriverStandings!) {
+      if (points[row.Driver.driverId] !== undefined) row.points = String(points[row.Driver.driverId]);
+      if (row.Driver.driverId === 'antonelli') row.wins = '9';
+    }
+    return route.fulfill({ json: data });
+  });
+  for (const width of isMobile ? [360, 390, 768] : [1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/f1/dashboard');
+    await page.getByRole('button', { name: 'Andrea Kimi Antonelli clinch conditions at Mexico City Grand Prix', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Andrea Kimi Antonelli’s path to the title' });
+    const options = dialog.locator('.f1-clinch-options li');
+    await expect(options).toHaveCount(3);
+    await expect(options.nth(0)).toContainText('P1–P9');
+    await expect(options.nth(0)).toContainText('regardless of rival results');
+    await expect(options.nth(1)).toContainText('George Russell: P2 or lower');
+    await expect(options.nth(2)).toContainText('Lewis Hamilton: P2 or lower');
+    expect(await dialog.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await page.screenshot({ path: `outputs/f1-clinch/mexico-${width}.png` });
+    await page.keyboard.press('Escape');
   }
 });
 

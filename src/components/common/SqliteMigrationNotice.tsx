@@ -20,10 +20,14 @@ function readLifeCalcEntries() {
   return entries;
 }
 
-export function SqliteMigrationNotice() {
+export function SqliteMigrationNotice({ onSetupChange }: { onSetupChange?: (required: boolean) => void }) {
   const [state, setState] = useState<MigrationState>(() => isLocalLifeCalc() ? 'checking' : 'hidden');
   const [entryCount, setEntryCount] = useState(0);
   const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    onSetupChange?.(state === 'ready' || state === 'importing' || state === 'error');
+  }, [state, onSetupChange]);
 
   useEffect(() => {
     if (!isLocalLifeCalc()) return;
@@ -66,12 +70,13 @@ export function SqliteMigrationNotice() {
   return (
     <section className="sqlite-migration-notice" role="status" aria-live="polite">
       <div>
-        <strong>One-time SQLite setup</strong>
+        <strong>Finish local storage setup</strong>
         <p>
           {entryCount > 0
             ? `Move this browser's ${entryCount} saved data group${entryCount === 1 ? '' : 's'} into the local SQLite file.`
             : 'Start this browser with the local SQLite database.'}
         </p>
+        <p>Changes are not confirmed saved until setup completes. Keep this browser open.</p>
         {state === 'error' ? <small>{errorMessage}</small> : null}
       </div>
       <button type="button" onClick={() => void migrate()} disabled={state === 'importing'} aria-busy={state === 'importing'}>

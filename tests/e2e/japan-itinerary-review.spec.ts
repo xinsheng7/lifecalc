@@ -2,6 +2,7 @@ import type { Locator } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { DEFAULT_TRAVEL_STATE } from '../../src/state/defaults';
 import { createTravelScenarioCollection } from '../../src/state/scenarios';
+import { mockMapTiles } from './map-tiles-fixture';
 
 async function openStopEditor(stop: Locator) {
   const active = stop.page().locator('.japan-stop-editor[open]');
@@ -10,6 +11,7 @@ async function openStopEditor(stop: Locator) {
 }
 
 test.beforeEach(async ({ page }) => {
+  await mockMapTiles(page);
   const travel = structuredClone(DEFAULT_TRAVEL_STATE);
   travel.itinerary = { departureAirport: 'KUL', arrivalAirport: 'NRT', exitAirport: 'KIX', returnAirport: 'KUL', stops: [
     { id: 'tokyo-stop', cityId: 'tokyo', nights: 3, notes: 'Asakusa and Shibuya' },
@@ -28,6 +30,20 @@ test.beforeEach(async ({ page }) => {
     const key = decodeURIComponent(url.pathname.slice('/api/storage/'.length));
     return route.fulfill({ json: { found: entries[key] != null, value: entries[key] ?? null } });
   });
+});
+
+test('route summary reflects saved plans and remains usable across widths', async ({ page }) => {
+  await page.goto('/travel/itinerary');
+  for (const width of [360, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const summary = page.locator('.japan-route-summary');
+    if (!(await summary.evaluate(el => (el as HTMLDetailsElement).open))) await summary.locator('summary').click();
+    const text = page.getByLabel('Itinerary summary');
+    await expect(text).toHaveValue(/Asakusa and Shibuya/);
+    await expect(text).toHaveValue(/fare not set/);
+    await expect(page.getByRole('button', { name: 'Copy itinerary' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBeTruthy();
+  }
 });
 
 test('stop fields, add search, safe removal and confirmed budget syncing preserve saved plans', async ({ page }) => {
@@ -87,6 +103,7 @@ test('stop fields, add search, safe removal and confirmed budget syncing preserv
 
 test('eight stops fit 360px with named padded map markers, ordered line steps and conditional legends', async ({ page }, testInfo) => {
   await page.goto('/travel/itinerary');
+  await page.getByRole('button', { name: 'Route overview', exact: true }).click();
   await page.getByRole('button', { name: '+ Add stop', exact: true }).click();
   const search = page.getByLabel('Find a place in Japan');
   for (const city of ['Nara', 'Kobe', 'Hiroshima', 'Sapporo', 'Naha']) {
@@ -149,6 +166,7 @@ test('itinerary editing preserves budget layout and all Travel tabs share the sa
 
 test('zero nights cannot replace the budget, and the map supports dragging, zooming and reset', async ({ page }) => {
   await page.goto('/travel/itinerary');
+  await page.getByRole('button', { name: 'Route overview', exact: true }).click();
   await expect(page.getByLabel('Nights', { exact: true })).toHaveCount(3);
   for (const stop of await page.locator('.japan-stop').all()) {
     await openStopEditor(stop);

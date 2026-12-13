@@ -1,13 +1,21 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
 import { TripCostPieChart } from '@/src/components/travel/TripCostPieChart';
 import { TravelTradeOffCard } from '@/src/components/travel/TravelTradeOffCard';
+import { TravelRateControl } from '@/src/components/travel/TravelRateControl';
 import { DEFAULT_TRAVEL_STATE } from '@/src/state/defaults';
+import { clearDailyExchangeRateAttempts, ensureDailyExchangeRate, isExchangeRateDueForDailyUpdate } from '@/src/utils/exchangeRates';
 import { getTravelDisplayRate, formatTravelEquivalent } from '@/src/utils/travelDisplayCurrency';
 import { getPlannedExpenseBreakdown } from '@/src/utils/travelBudgetBreakdown';
 import { calculateTripBudget, calculateTravelTradeOffs } from '@/src/utils/travelCalculator';
 
-afterEach(() => { cleanup(); localStorage.clear(); });
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  clearDailyExchangeRateAttempts();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 it('does not invent an equivalent from an undated preset and uses an existing dated yen cache for ringgit Japan budgets', () => {
   expect(getTravelDisplayRate(DEFAULT_TRAVEL_STATE.budget)).toBeNull();
@@ -67,4 +75,68 @@ it('uses planned spending as the chart denominator while preserving the buffer a
   expect(container.querySelector('.travel-pie-heading')).toHaveTextContent('37.5%');
   const empty = getPlannedExpenseBreakdown(calculateTripBudget({ ...budget, expenses: { ...budget.expenses, flightsAndTransport: 0, hotelPerNight: 0, foodDailyPerPax: 0, activities: 0, shoppingMisc: 0 } }));
   expect(empty.every(category => category.percentage === 0)).toBe(true);
+});
+
+it('auto-updates display exchange rate at most once per day and skips manual-only budgets', async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-11-20T10:30:00+08:00'));
+
+  const fetchMock = vi.fn().mockImplementation(() => Promise.resolve({
+    ok: true,
+    json: () => Promise.resolve({ rate: 0.0256, date: '2026-11-20' }),
+  } as Response));
+  vi.stubGlobal('fetch', fetchMock);
+
+  // Yesterday's cached rate is due for a daily update.
+  localStorage.setItem('lifecalc.exchangeRate.JPY', JSON.stringify({
+    currencyCode: 'JPY',
+    rateToMyr: 0.025777,
+    rateDate: '2026-11-19',
+    fetchedAt: '2026-11-19T12:00:00Z',
+    source: 'Bank Negara Malaysia via Frankfurter',
+    stale: false,
+  }));
+  expect(isExchangeRateDueForDailyUpdate('JPY')).toBe(true);
+
+  const onChange = vi.fn();
+  render(<TravelRateControl budget={{ ...DEFAULT_TRAVEL_STATE.budget, currencyCode: 'MYR' }} onChange={onChange} />);
+
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(onChange).toHaveBeenCalled();
+  expect(isExchangeRateDueForDailyUpdate('JPY')).toBe(false);
+
+  // Calling ensureDailyExchangeRate again on the same day does not re-fetch.
+  expect(await ensureDailyExchangeRate('JPY')).toBeNull();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+
+  // Next day triggers one new auto-update when tab becomes visible.
+  vi.setSystemTime(new Date('2026-11-21T08:00:00+08:00'));
+  expect(isExchangeRateDueForDailyUpdate('JPY')).toBe(true);
+  await act(async () => {
+    window.dispatchEvent(new Event('focus'));
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+
+  // Manual exchange rate trips without a separate display currency are not overwritten automatically.
+  cleanup();
+  localStorage.clear();
+  clearDailyExchangeRateAttempts();
+  fetchMock.mockClear();
+  render(
+    <TravelRateControl
+      budget={{ ...DEFAULT_TRAVEL_STATE.budget, currencyCode: 'JPY', exchangeRateMode: 'manual' }}
+      onChange={vi.fn()}
+    />,
+  );
+  await act(async () => {
+    await Promise.resolve();
+  });
+  expect(fetchMock).not.toHaveBeenCalled();
 });

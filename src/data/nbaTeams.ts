@@ -7,4 +7,6 @@ export const NBA_TEAMS = [
   { id: '25', name: 'Oklahoma City Thunder', shortName: 'Thunder', abbreviation: 'OKC' },
   { id: '24', name: 'San Antonio Spurs', shortName: 'Spurs', abbreviation: 'SA' },
   { id: '16', name: 'Minnesota Timberwolves', shortName: 'Wolves', abbreviation: 'MIN' },
+  { id: '9', name: 'Golden State Warriors', shortName: 'Warriors', abbreviation: 'GS' },
+  { id: '10', name: 'Houston Rockets', shortName: 'Rockets', abbreviation: 'HOU' },
 ] as const;

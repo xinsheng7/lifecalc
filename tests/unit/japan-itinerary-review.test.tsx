@@ -100,3 +100,30 @@ it('separates eight city labels when the route also has airport markers', () => 
     expect(left.x < right.x + right.width && left.x + left.width > right.x && left.y < right.y + right.height && left.y + left.height > right.y, `${left.id} overlaps ${right.id}`).toBe(false);
   }
 });
+
+it('filters places by region, previews notes and steps nights directly on the stop card', () => {
+  function Planner() {
+    const [plan, setPlan] = useState<JapanItinerary>({
+      ...itinerary,
+      stops: [{ id: 'a', cityId: 'tokyo', nights: 1, notes: 'Stay near Ueno', highlights: 'Asakusa', arrivalMode: 'Narita Express' }],
+    });
+    return <JapanItineraryPlanner itinerary={plan} budgetNights={6} destinationName="Japan" onChange={setPlan} onSyncBudgetNights={vi.fn()} />;
+  }
+  render(<Planner />);
+
+  // Notes and arrival method preview directly on the stop card.
+  expect(screen.getByText('Stay near Ueno', { selector: '.japan-stop-notes-preview' })).toBeInTheDocument();
+  expect(screen.getByText('Narita Express')).toBeInTheDocument();
+
+  // Inline night stepper updates planned nights immediately.
+  fireEvent.click(screen.getByRole('button', { name: 'Increase nights in Tokyo', exact: true }));
+  expect(screen.getByText('Planned 2 of 6 budgeted nights')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Decrease nights in Tokyo', exact: true }));
+  expect(screen.getByText('Planned 1 of 6 budgeted nights')).toBeInTheDocument();
+
+  // Region filter narrows places when adding stops.
+  fireEvent.click(screen.getByRole('button', { name: '+ Add stop', exact: true }));
+  fireEvent.click(screen.getByRole('group', { name: 'Filter places by region' }).querySelector('button:nth-child(6)')!); // Kyushu
+  expect(screen.getByRole('button', { name: 'Add Fukuoka to itinerary', exact: true })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Add Kyoto to itinerary', exact: true })).not.toBeInTheDocument();
+});

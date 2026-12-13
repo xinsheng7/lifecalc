@@ -5,33 +5,37 @@ import { footballStartsIn } from '../../utils/football';
 
 // Presentation accents for the clubs named in the design; other teams use the shared accent.
 const clubAccents: Record<string, [string, string]> = {
-  '86': ['#d4b15a', 'linear-gradient(to bottom, #ffffff, #d4b15a)'],
-  '83': ['#7198ff', 'linear-gradient(#2463c8 50%, #bd3658 50%)'],
-  '382': ['#6cb4ee', '#6cb4ee'],
+  '86': ['#d4b15a', 'linear-gradient(to bottom, #efe5c8, #d4b15a)'],
+  '83': ['#4c82f7', 'linear-gradient(to bottom, #3b76e6, #c83e62)'],
+  '382': ['#6cb4ee', 'linear-gradient(to bottom, #8fd0ff, #4697db)'],
+  '160': ['#3b82f6', 'linear-gradient(to bottom, #60a5fa, #1d58d8)'],
 };
 export function footballTeamStyle(id?: string): CSSProperties {
   const [accent, stripe] = clubAccents[id ?? ''] ?? ['var(--forest)', 'var(--forest)'];
   return { '--football-team-accent': accent, '--football-team-stripe': stripe } as CSSProperties;
 }
 
-/** Only the small visible countdown updates each second, never the dashboard's match lists. */
+/** Only the small visible countdown updates dynamically, never the dashboard's match lists. */
 export function FootballCountdown({ match, now }: { match: FootballMatch; now: number }) {
   const [tick, setTick] = useState(Date.now);
-  const secondsNeeded = match.state === 'pre' && match.timeConfirmed && Date.parse(match.date) > now && Date.parse(match.date) - now <= 10 * 60_000;
+  const effectiveNow = Math.max(now, tick);
+  const remaining = Date.parse(match.date) - effectiveNow;
+  const active = match.state === 'pre' && match.timeConfirmed && remaining > 0;
+  const intervalMs = remaining <= 10 * 60_000 ? 1000 : 30_000;
   useEffect(() => {
-    if (!secondsNeeded) return;
+    if (!active) return;
     const update = () => {
       if (document.hidden) return;
       const current = Date.now();
       setTick(current);
       if (current >= Date.parse(match.date)) window.clearInterval(timer);
     };
-    const timer = window.setInterval(update, 1000);
+    const timer = window.setInterval(update, intervalMs);
     document.addEventListener('visibilitychange', update);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', update); };
-  }, [secondsNeeded, match.date]);
-  const label = footballStartsIn(match, Math.max(now, tick));
-  return label ? <span className="football-start-label"><span key={label} className="football-countdown-value">{label}</span></span> : null;
+  }, [active, intervalMs, match.date]);
+  const label = footballStartsIn(match, effectiveNow);
+  return label ? <span className="football-start-label" role="timer" aria-live="off" title={`Starts in ${label}`} aria-label={`Starts in ${label}`}><span key={label} className="football-countdown-value">{label}</span></span> : null;
 }
 
 const celebratedWins = new Set<string>();

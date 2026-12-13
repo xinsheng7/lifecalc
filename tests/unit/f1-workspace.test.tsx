@@ -58,13 +58,16 @@ describe('F1 championship workspace', () => {
     expect(screen.getByText('Results awaiting standings update').closest('details')).toHaveAttribute('open');
     expect(screen.getByText(/Their points remain available here/)).toBeVisible();
   });
-  it('uses a common progress scale and keeps eliminated drivers collapsed', () => {
+  it('uses compact standings by default with a segmented toggle and keeps eliminated drivers collapsed', () => {
     render(<F1ChampionshipDashboard {...resources()} now={now} />);
     expect(screen.getByRole('img', { name: /100 earned; up to 50 more available; ceiling 150 on a shared 150-point scale/ })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /90 earned; up to 50 more available; ceiling 140 on a shared 150-point scale/ })).toBeInTheDocument();
     expect(screen.getByText('18 drivers mathematically eliminated').closest('details')).not.toHaveAttribute('open');
-    fireEvent.click(screen.getByRole('button', { name: 'Compact standings' }));
     expect(screen.getByRole('button', { name: 'Compact standings' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Cards' })).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(screen.getByRole('button', { name: 'Cards' }));
+    expect(screen.getByRole('button', { name: 'Cards' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Compact standings' })).toHaveAttribute('aria-pressed', 'false');
   });
   it('explains a zero-point minimum as conditional and keeps requirements separate from presets', () => {
     render(<F1ChampionshipDashboard {...resources()} now={now} />);
@@ -129,5 +132,45 @@ describe('F1 championship workspace', () => {
     expect(onRefresh).toHaveBeenCalledOnce();
     rerender(<F1ChampionshipDashboard {...original} standings={{ ...original.standings, fetchedAt: '2026-10-02T12:30:00Z' }} onRefresh={onRefresh} now={now} />);
     expect(dialog.queryByRole('button', { name: 'Rebuild with new data' })).not.toBeInTheDocument();
+  });
+  it('celebrates a crowned champion when no races remain and respects reduced motion', () => {
+    const common = { fetchedAt: '2026-12-07T00:01:00Z', saved: false };
+    const finished = {
+      standings: { ...common, data: { season: '2026', round: '23', raceName: 'Abu Dhabi Grand Prix', resultDate: '2026-12-06T13:00:00Z', races: [], standings: [
+        { id: 'antonelli', name: 'Andrea Kimi Antonelli', familyName: 'Antonelli', position: '1', points: 442, wins: 10, team: 'Mercedes', teamId: 'mercedes', nationality: 'Italian' },
+        { id: 'verstappen', name: 'Max Verstappen', familyName: 'Verstappen', position: '2', points: 341, wins: 5, team: 'Red Bull Racing', teamId: 'red_bull', nationality: 'Dutch' },
+        { id: 'russell', name: 'George Russell', familyName: 'Russell', position: '3', points: 292, wins: 3, team: 'Mercedes', teamId: 'mercedes', nationality: 'British' },
+      ] } },
+      calendar: { ...common, data: { season: '2026', standings: [], races: [
+        { round: '22', date: '2026-11-29', time: '16:00:00Z', name: 'Qatar Grand Prix', country: 'Qatar', circuit: 'Lusail', winner: { id: 'verstappen', name: 'Max Verstappen', team: 'Red Bull Racing', source: 'Jolpica' } },
+        { round: '23', date: '2026-12-06', time: '13:00:00Z', name: 'Abu Dhabi Grand Prix', country: 'UAE', circuit: 'Yas Marina Circuit', circuitId: 'yas_marina', winner: { id: 'antonelli', name: 'Andrea Kimi Antonelli', team: 'Mercedes', source: 'Jolpica' } },
+      ] } },
+    };
+    const afterSeason = Date.parse('2026-12-07T00:02:00Z');
+    // Reduced motion hides animated confetti while keeping the congratulatory banner and stats.
+    const { container, rerender } = render(<F1ChampionshipDashboard {...finished} now={afterSeason} />);
+    expect(screen.getByText('2026 World Champion')).toBeVisible();
+    expect(screen.getByRole('heading', { name: /Congratulations, Andrea Kimi Antonelli/ })).toBeVisible();
+    expect(screen.getByText('Crowned after all 2 completed rounds')).toBeVisible();
+    expect(screen.getByTestId('title-races')).toHaveTextContent('0');
+    expect(screen.getByTestId('title-points')).toHaveTextContent('0');
+    expect(screen.getByTestId('title-contenders')).toHaveTextContent('1');
+    const summary = within(container.querySelector('.f1-champion-stats') as HTMLElement);
+    expect(summary.getByText('442')).toBeVisible();
+    expect(summary.getByText('10')).toBeVisible();
+    expect(summary.getByText('+101')).toBeVisible();
+    expect(container.querySelector('.f1-celebration-fx')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Replay championship celebration' })).not.toBeInTheDocument();
+
+    // Standard motion renders confetti and allows replaying the celebration burst.
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false })));
+    rerender(<F1ChampionshipDashboard {...finished} now={afterSeason + 1000} />);
+    const fxBefore = container.querySelector('.f1-celebration-fx');
+    expect(fxBefore).toBeInTheDocument();
+    expect(container.querySelectorAll('.f1-confetti').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Replay championship celebration' }));
+    const fxAfter = container.querySelector('.f1-celebration-fx');
+    expect(fxAfter).toBeInTheDocument();
+    expect(fxAfter).not.toBe(fxBefore);
   });
 });

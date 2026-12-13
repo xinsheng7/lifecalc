@@ -4,6 +4,7 @@ import { DEFAULT_FINANCE_STATE } from '../../src/state/defaults';
 
 test.beforeEach(async ({ page }) => {
   const entries: Record<string, string | null> = { 'lifecalc.finance': JSON.stringify({ ...DEFAULT_FINANCE_STATE,
+    includeStock: true,
     holdings: [
       { ...DEFAULT_FINANCE_STATE.holdings[0], name: 'Emergency savings with a very long descriptive account name', balance: 123456789.12 },
       DEFAULT_FINANCE_STATE.holdings[1], DEFAULT_FINANCE_STATE.holdings[2],
@@ -110,9 +111,9 @@ test('cash, financing, discounts and EPF controls retain their calculations', as
   await page.goto('/finance/cash');
   await expect(page.getByLabel('Purchase price', { exact: true })).toHaveValue('17822.4');
   const balanceBefore = await page.locator('.portfolio-header-summary strong').textContent();
-  await page.getByRole('switch', { name: /EPF excluded/ }).click();
+  await page.getByRole('radio', { name: 'Include all' }).check();
   await expect(page.locator('.portfolio-header-summary strong')).not.toHaveText(balanceBefore!);
-  await page.getByRole('switch', { name: /EPF included/ }).click();
+  await page.getByRole('radio', { name: 'Exclude EPF' }).check();
   await expect(page.locator('.portfolio-header-summary strong')).toHaveText(balanceBefore!);
   await page.getByRole('button', { name: /Pay in full/ }).click();
   await page.getByLabel('Purchase price', { exact: true }).fill('2000');
@@ -137,6 +138,44 @@ test('cash, financing, discounts and EPF controls retain their calculations', as
   await page.getByLabel('Commitment Plan Type', { exact: true }).selectOption('custom');
   await page.getByLabel('Down payment', { exact: true }).fill('999999999');
   await expect(page.getByRole('alert')).toContainText('Down payment exceeds available balance');
+});
+
+test('portfolio inclusion choice changes totals and persists at responsive widths', async ({ page }) => {
+  await page.goto('/finance/cash');
+  const balance = page.locator('.portfolio-header-summary strong');
+  await expect(page.getByRole('radio', { name: 'Exclude EPF' })).toBeChecked();
+  await expect(balance).toHaveText('RM123,506,789.12');
+  await page.getByRole('radio', { name: 'Exclude EPF & stocks' }).check();
+  await expect(balance).toHaveText('RM123,491,789.12');
+  await page.reload();
+  await expect(page.getByRole('radio', { name: 'Exclude EPF & stocks' })).toBeChecked();
+  await expect(balance).toHaveText('RM123,491,789.12');
+  await page.getByRole('radio', { name: 'Include all' }).check();
+  await expect(balance).toHaveText('RM123,516,789.12');
+  for (const width of [360, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.getByRole('radio', { name: 'Exclude EPF & stocks' })).toBeVisible();
+    await contained(page, width);
+  }
+});
+
+test('portfolio inclusion controls keep their geometry when the selection changes', async ({ page }) => {
+  await page.goto('/finance/cash');
+  for (const width of [360, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const layouts: Array<{ groupHeight: number; itemWidths: number[]; itemHeights: number[] }> = [];
+    for (const label of ['Exclude EPF', 'Exclude EPF & stocks', 'Include all']) {
+      await page.getByRole('radio', { name: label, exact: true }).check();
+      layouts.push(await page.locator('.holding-inclusion-options').evaluate(element => ({
+        groupHeight: element.getBoundingClientRect().height,
+        itemWidths: [...element.querySelectorAll('label')].map(item => item.getBoundingClientRect().width),
+        itemHeights: [...element.querySelectorAll('label span')].map(item => item.getBoundingClientRect().height),
+      })));
+    }
+    expect(layouts[1]).toEqual(layouts[0]);
+    expect(layouts[2]).toEqual(layouts[0]);
+    await contained(page, width);
+  }
 });
 
 test('simulation stays temporary while explicit tracking persists independently', async ({ page }) => {

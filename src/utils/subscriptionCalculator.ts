@@ -4,6 +4,7 @@ import type {
   SubscriptionCategory,
   SubscriptionItem,
 } from '@/src/types/finance';
+import { getLocalDateIso } from '@/src/utils/formatters';
 
 export const SUBSCRIPTION_CATEGORIES: Array<{ id: SubscriptionCategory; label: string; icon: string }> = [
   { id: 'utilities', label: 'Utilities & Telco', icon: '⚡' },
@@ -104,6 +105,23 @@ export function calculateWorkHoursForSubscription(monthlyCost: number, hourlyRat
   return safeMonthly / safeRate;
 }
 
+/** Active subscriptions whose optional start date has arrived (or was never set). */
+export function startedActiveSubscriptions(items: SubscriptionItem[], today = getLocalDateIso()): SubscriptionItem[] {
+  return items.filter((item) => item.isActive && (!item.startDate || item.startDate <= today));
+}
+
+/** Active subscriptions that should be counted in a forecast month (start month inclusive). */
+export function subscriptionsActiveInMonth(items: SubscriptionItem[], month: string): SubscriptionItem[] {
+  return items.filter((item) => item.isActive && (!item.startDate || item.startDate.slice(0, 7) <= month));
+}
+
+export function subscriptionMonthlyTotalForMonth(items: SubscriptionItem[], month: string): number {
+  return subscriptionsActiveInMonth(items, month).reduce(
+    (sum, item) => sum + calculateMonthlyEquivalent(item.amount, item.billingCycle),
+    0,
+  );
+}
+
 function parseDaysUntilDate(dateIsoString: string): number | null {
   if (!dateIsoString || !/^\d{4}-\d{2}-\d{2}$/.test(dateIsoString)) return null;
   const targetDate = new Date(`${dateIsoString}T00:00:00.000Z`);
@@ -131,7 +149,9 @@ export function calculateSubscriptionTotals(
   weightedYield = 3.8,
   hourlyRate = 30,
 ): SubscriptionCalculation {
-  const activeItems = items.filter((item) => item.isActive);
+  const today = getLocalDateIso();
+  const activeItems = startedActiveSubscriptions(items, today);
+  const scheduledCount = items.filter((item) => item.isActive && !!item.startDate && item.startDate > today).length;
   let monthlyTotal = 0;
   let annualTotal = 0;
 
@@ -179,6 +199,7 @@ export function calculateSubscriptionTotals(
     monthlyTotal,
     annualTotal,
     activeCount: activeItems.length,
+    scheduledCount,
     capitalRequiredToFund,
     workHoursPerMonth,
     categoryBreakdown,

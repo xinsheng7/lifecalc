@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 interface TravelMoneyInputProps {
   id: string;
   label: string;
+  labelClassName?: string;
   value: number;
   currency: string;
   hint: string;
@@ -12,7 +13,7 @@ interface TravelMoneyInputProps {
 const displayAmount = new Intl.NumberFormat('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Formatting is presentation only: focusing always restores the full stored precision. */
-export function TravelMoneyInput({ id, label, value, currency, hint, onChange }: TravelMoneyInputProps) {
+export function TravelMoneyInput({ id, label, labelClassName, value, currency, hint, onChange }: TravelMoneyInputProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const editing = draft !== null;
@@ -26,7 +27,7 @@ export function TravelMoneyInput({ id, label, value, currency, hint, onChange }:
 
   return (
     <div className="input-group travel-money-field">
-      <label className="input-label" htmlFor={id}>{label}</label>
+      <label className={`input-label${labelClassName ? ` ${labelClassName}` : ''}`} htmlFor={id}>{label}</label>
       <span className="input-control">
         <span className="input-affix input-prefix">{currency}</span>
         <input ref={input} id={id} type="text" inputMode="decimal" autoComplete="off"

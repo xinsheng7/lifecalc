@@ -1,0 +1,187 @@
+.badminton-page { --badminton-accent: var(--forest); container: badminton / inline-size; line-height: 1.6; }
+.badminton-page :is(button, a, select, summary) { touch-action: manipulation; }
+.badminton-page.page-shell { padding-top: var(--space-5); }
+body:has(.badminton-page) .app-toolbar { min-height: 52px; padding-block: var(--space-2); }
+.page-shell.badminton-page > header.page-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-4); }
+.badminton-page .page-header > div { display: contents; min-width: 0; }
+.badminton-page .page-header h1 { grid-column: 1; grid-row: 1; font-size: var(--app-title-size, 32px); }
+.badminton-page .page-header > button { grid-column: 2; grid-row: 1; padding-inline: var(--space-3); }
+.badminton-page .page-header > div > p:last-child { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+.badminton-page .badminton-refresh { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; font-weight: 400; cursor: pointer; gap: 8px; }
+.badminton-page .badminton-refresh:disabled { opacity: .6; cursor: wait; }
+.badminton-page .badminton-refresh:hover:not(:disabled) { border-color: var(--forest); background: color-mix(in srgb, var(--forest) 5%, var(--surface)); }
+.badminton-freshness { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-8); color: color-mix(in srgb, var(--ink) 45%, var(--muted)); font-size: 14px; line-height: 1.6; }
+.badminton-timezone { padding: var(--space-1) var(--space-3); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--surface); font-weight: 600; }
+.badminton-notice { display: flex; align-items: center; gap: 12px; margin: 0 0 24px; padding: 10px 14px; border: 1px solid var(--line); border-left: 3px solid var(--coral); border-radius: 12px; background: var(--surface-soft); color: color-mix(in srgb, var(--ink) 80%, var(--muted)); font-size: 13px; line-height: 1.5; }
+.badminton-notice svg { flex-shrink: 0; color: var(--coral); }
+.badminton-section-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 14px; }
+.badminton-heading-group { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.badminton-info-tip { margin: 0; }
+.badminton-info-tip > button { min-width: 36px; min-height: 36px; color: var(--muted); }
+.badminton-section-heading h2 { margin: 0; font-size: 18px; line-height: 1.4; }
+.badminton-section-heading > span { color: var(--muted); font-size: 13px; }
+.badminton-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 16px; margin-bottom: 18px; }
+.badminton-views { display: flex; flex-wrap: wrap; gap: 4px; }
+.badminton-views button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 14px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.badminton-views button[aria-pressed=true] { border-color: var(--line); color: var(--ink); background: var(--surface-soft); font-weight: 650; }
+.badminton-views button:hover { background: var(--soft); color: var(--ink); }
+.badminton-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 6px; background: var(--soft); color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.badminton-filter { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--muted); font-size: 12px; }
+.badminton-filter select { min-width: 0; max-width: 100%; min-height: 44px; padding: 8px 30px 8px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--surface-input, var(--paper)); font: inherit; font-size: 13px; cursor: pointer; }
+.badminton-context { margin: 12px 0 20px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.badminton-tournaments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.badminton-tournament { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--app-panel-radius); background: var(--paper); }
+.badminton-tournament-current { position: relative; border-color: color-mix(in srgb, var(--badminton-accent) 36%, var(--line)); }
+.badminton-tournament-current::before { content: ''; position: absolute; top: 0; left: 16px; right: 16px; height: 2px; border-radius: 0 0 2px 2px; pointer-events: none; background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--badminton-accent) 40%, transparent) 22%, var(--badminton-accent) 50%, color-mix(in srgb, var(--badminton-accent) 40%, transparent) 78%, transparent 100%); background-size: 200% 100%; }
+.badminton-tournament:only-child { grid-column: 1 / -1; }
+.badminton-card-top { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+.badminton-trophy-tile { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; color: var(--badminton-accent); background: var(--surface-tint); }
+.badminton-tournament-title { display: grid; gap: 3px; min-width: 0; }
+.badminton-level { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.badminton-status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-soft); color: var(--muted); font-size: 12px; line-height: 1.4; font-weight: 600; white-space: nowrap; }
+.badminton-status-ongoing { border-color: color-mix(in srgb, var(--badminton-accent) 32%, var(--line)); background: var(--surface-tint); color: var(--badminton-accent); }
+.badminton-status-dot { position: relative; flex-shrink: 0; width: 6px; height: 6px; background: currentColor; border-radius: 50%; }
+.badminton-status-ongoing .badminton-status-dot::after { content: ''; position: absolute; inset: -3px; border: 1.5px solid currentColor; border-radius: 50%; opacity: 0; }
+.badminton-tournament h3 { min-width: 0; margin: 0; font-size: 15px; font-weight: 650; line-height: 1.4; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.badminton-metadata { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; padding-block: 2px; }
+.badminton-metadata p { display: flex; align-items: center; gap: 6px; margin: 0; min-width: 0; font-size: 12px; line-height: 1.6; }
+.badminton-metadata svg { flex-shrink: 0; color: var(--muted); }
+.badminton-metadata p span { overflow-wrap: anywhere; }
+.badminton-card-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 2px; padding-top: 12px; border-top: 1px solid var(--line); }
+.badminton-card-footer .badminton-event-link { min-width: 0; line-height: 1.5; text-align: left; font-size: 12px; font-weight: 500; }
+.badminton-card-footer .badminton-result-toggle { background: var(--surface-tint); border-color: transparent; color: var(--badminton-accent); font-size: 12px; }
+.badminton-card-footer .badminton-event-link > span:first-child { min-width: 0; }
+.badminton-card-footer .badminton-event-link svg { flex: none; }
+.badminton-event-link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; color: var(--badminton-accent, var(--forest)); font-size: 13px; font-weight: 650; text-decoration: none; }
+.badminton-event-link:hover, .badminton-source-link:hover { text-decoration: underline; }
+.badminton-source-link { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; min-height: 44px; color: var(--muted); font-size: 12px; text-decoration: none; }
+.badminton-empty { display: flex; flex-direction: column; align-items: center; padding: 32px 20px; border: 1px solid var(--line); border-radius: var(--app-panel-radius); background: var(--paper); text-align: center; }
+.badminton-empty > svg { color: var(--muted); }
+.badminton-empty h3 { margin: 16px 0 8px; font-size: 17px; line-height: 1.4; }
+.badminton-empty p { max-width: 46ch; margin: 0 0 16px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.badminton-next { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-top: 20px; padding: 20px 0; border-block: 1px solid var(--line); }
+.badminton-next > div { display: grid; gap: 6px; min-width: 0; flex: 1 1 240px; }
+.badminton-next-label { color: var(--muted); font-size: 12px; }
+.badminton-next strong { font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.badminton-next > div > span:last-child { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.badminton-about { margin-top: 24px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.badminton-about summary { display: flex; align-items: center; gap: 8px; width: fit-content; min-height: 44px; cursor: pointer; list-style: none; }
+.badminton-about summary::after { content: '+'; margin-left: 8px; }
+.badminton-about[open] summary::after { content: '−'; }
+.badminton-about summary::-webkit-details-marker { display: none; }
+.badminton-about > div { max-width: 80ch; }
+.badminton-about p { margin: 12px 0; }
+.badminton-about a { color: var(--ink); text-underline-offset: 3px; }
+.badminton-result-toggle { min-height: 44px; }
+.badminton-results { --badminton-secondary: color-mix(in srgb, var(--ink) 45%, var(--muted)); margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
+.badminton-results-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 16px; }
+.badminton-results-title-block { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-width: 0; flex: 1 1 260px; }
+.badminton-results-heading h2 { margin: 0; font-size: 18px; line-height: 1.4; }
+.badminton-results-event-pill { padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-soft); color: var(--ink); font-size: 12px; font-weight: 550; overflow-wrap: anywhere; }
+.badminton-results-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--badminton-secondary); font-size: 12px; line-height: 1.5; }
+.badminton-results-source a { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); font-weight: 550; text-decoration: none; }
+.badminton-results-source a:hover { color: var(--badminton-accent); text-decoration: underline; text-underline-offset: 3px; }
+.badminton-results-feedback:empty { display: none; }
+.badminton-match-navigation { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; }
+.badminton-schedule-next { color: var(--badminton-secondary); font-size: 12px; line-height: 1.5; }
+.badminton-results-empty { color: var(--badminton-secondary); font-size: 13px; line-height: 1.6; margin: 16px 0; }
+.badminton-scheduled-match .badminton-match-side { grid-template-columns: minmax(0, 1fr); }
+.badminton-match-time { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--badminton-secondary); }
+.badminton-match-time > svg { flex: none; }
+.badminton-match-time > div { display: grid; gap: 2px; min-width: 0; }
+.badminton-match-time strong { color: var(--ink); font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.badminton-match-time span { font-size: 12px; line-height: 1.5; }
+.badminton-results-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; margin: 14px 0 12px; }
+.badminton-filter-field { display: inline-flex; align-items: center; min-width: 0; min-height: 42px; padding-left: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-input, var(--paper)); transition: border-color 140ms ease; }
+.badminton-filter-field:hover { border-color: color-mix(in srgb, var(--badminton-accent) 45%, var(--line)); }
+.badminton-filter-field:focus-within { border-color: var(--badminton-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--badminton-accent) 18%, transparent); }
+.badminton-filter-label { flex: none; padding-right: 10px; border-right: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 500; line-height: 1.2; white-space: nowrap; }
+.badminton-select-wrap { position: relative; display: flex; align-items: center; flex: 1; min-width: 0; }
+.badminton-select-wrap select { appearance: none; width: 100%; min-width: 0; min-height: 40px; padding: 0 30px 0 10px; border: 0; border-radius: 0 9px 9px 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.badminton-select-wrap select:focus { outline: none; }
+.badminton-select-wrap option { background: var(--paper); color: var(--ink); }
+.badminton-select-chevron { position: absolute; right: 10px; pointer-events: none; color: var(--muted); }
+.badminton-results-count { margin-left: auto; display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 5px; color: var(--badminton-secondary); font-size: 12px; line-height: 1.4; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.badminton-results-count strong { color: var(--ink); font-weight: 600; }
+.badminton-results-count-day { color: var(--badminton-secondary); font-weight: 500; }
+.badminton-match-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; }
+.badminton-match { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--app-panel-radius); background: var(--paper); }
+.badminton-match-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 12px; color: var(--badminton-secondary); font-size: 12px; line-height: 1.5; }
+.badminton-match-heading > span:last-child { color: var(--ink); }
+.badminton-match-side { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 28px); align-items: center; gap: 8px; padding-block: 8px; }
+.badminton-result-match { --badminton-score-columns: minmax(0, 1fr) repeat(3, 28px) 42px; }
+.badminton-result-match .badminton-match-side { grid-template-columns: var(--badminton-score-columns); }
+.badminton-score-guide { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 16px; margin: 2px 0 14px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.badminton-score-guide-main { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; }
+.badminton-guide-item { display: inline-flex; align-items: center; gap: 7px; }
+.badminton-guide-keys { display: inline-flex; align-items: center; gap: 3px; }
+.badminton-guide-keys kbd { display: inline-flex; align-items: center; justify-content: center; padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-soft); color: var(--ink); font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.badminton-score-example { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 20px; height: 20px; border-radius: 5px; background: var(--badminton-accent); color: var(--paper); font-size: 12px; line-height: 1; font-weight: 750; }
+.badminton-score-guide-status { color: var(--badminton-secondary); font-size: 12px; }
+.badminton-result-match .badminton-player-country { min-height: 22px; }
+.badminton-match-side + .badminton-match-side { border-top: 1px solid var(--line); }
+.badminton-retirement-winner + .badminton-match-side { border-top: 1px solid var(--line); }
+.badminton-retirement-winner { display: flex; align-items: center; margin-bottom: 8px; }
+.badminton-player { display: grid; gap: 4px; min-width: 0; }
+.badminton-player-name { color: var(--ink); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.badminton-player-country { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--badminton-secondary); font-size: 12px; line-height: 1.4; }
+.badminton-nationality { display: inline-flex; align-items: center; gap: 6px; min-height: 16px; }
+.badminton-country-flag { display: block; flex: none; width: 20px; height: 14px; object-fit: contain; }
+.badminton-match-winner .badminton-player-name { font-weight: 650; }
+.badminton-game-score { display: flex; align-items: center; justify-content: center; min-height: 28px; color: var(--ink); font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.badminton-game-won { font-weight: 750; }
+.badminton-games-total { display: flex; align-items: center; justify-content: center; height: 36px; border-left: 1px solid var(--line); color: var(--badminton-secondary); font-size: 16px; line-height: 1.4; font-weight: 500; font-variant-numeric: tabular-nums; }
+.badminton-match-winner .badminton-games-total { border-left: 0; border-radius: 6px; color: var(--paper); background: var(--badminton-accent); font-size: 20px; font-weight: 750; }
+.badminton-winner-label { display: inline-flex; align-items: center; justify-content: center; gap: 4px; max-width: 100%; padding: 2px 4px; border-radius: 4px; font-size: 11px; line-height: 1.5; font-weight: 650; overflow-wrap: anywhere; }
+.badminton-winner-label svg { flex: none; }
+.badminton-winner-label { color: var(--badminton-accent); padding-inline: 0; }
+.badminton-match-court { margin: 8px 0 0; color: var(--badminton-secondary); font-size: 12px; line-height: 1.5; }
+.badminton-results-more { margin-top: 16px; min-height: 44px; }
+@container badminton (max-width: 650px) {
+  .badminton-tournaments { grid-template-columns: minmax(0, 1fr); }
+  .badminton-filter { width: 100%; }
+  .badminton-filter select { flex: 1; }
+  .badminton-tournament { padding: 16px; }
+  .badminton-tournament h3 { font-size: 15px; }
+  .badminton-next .ui-button { min-height: 44px; }
+  .badminton-match-grid { grid-template-columns: minmax(0, 1fr); }
+  .badminton-score-guide { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .badminton-results-controls { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .badminton-filter-field { width: 100%; }
+  .badminton-results-count { margin-left: 0; justify-self: start; white-space: normal; }
+}
+@container badminton (max-width: 440px) {
+  .badminton-card-top { grid-template-columns: 40px minmax(0, 1fr); }
+  .badminton-status { grid-column: 2; justify-self: start; }
+}
+@container badminton (max-width: 340px) {
+  .badminton-views { gap: 2px; width: 100%; }
+  .badminton-views button { flex: 1; padding-inline: 8px; gap: 6px; }
+}
+
+@keyframes badminton-ongoing-sweep {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@keyframes badminton-ongoing-ping {
+  0% { transform: scale(.65); opacity: .75; }
+  75%, 100% { transform: scale(2); opacity: 0; }
+}
+
+@keyframes badminton-trophy-breathe {
+  0%, 100% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--badminton-accent) 22%, transparent); }
+  50% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--badminton-accent) 52%, transparent), 0 0 12px color-mix(in srgb, var(--badminton-accent) 18%, transparent); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .badminton-tournament-current::before {
+    animation: badminton-ongoing-sweep 3.2s linear infinite;
+  }
+  .badminton-status-ongoing .badminton-status-dot::after {
+    animation: badminton-ongoing-ping 2s cubic-bezier(0, 0, .2, 1) infinite;
+  }
+  .badminton-tournament-current .badminton-trophy-tile {
+    animation: badminton-trophy-breathe 3s ease-in-out infinite;
+  }
+}

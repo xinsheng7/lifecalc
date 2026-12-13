@@ -7,12 +7,16 @@ import { localSqlitePlugin } from './src/server/localSqlitePlugin.ts';
 import { f1Plugin } from './src/server/f1Plugin.ts';
 import { footballPlugin } from './src/server/footballPlugin.ts';
 import { nbaPlugin } from './src/server/nbaPlugin.ts';
+import { badmintonPlugin } from './src/server/badmintonPlugin.ts';
+import { stockQuotesPlugin } from './src/server/stockQuotesPlugin.ts';
+import { pokemonGoPlugin } from './src/server/pokemonGoPlugin.ts';
+import { gamingPostsPlugin } from './src/server/gamingPostsPlugin.ts';
 
 export default defineConfig({
   build: { outDir: 'dist/client' },
   optimizeDeps: { entries: ['index.html'] },
   css: { postcss: { plugins: [tailwindcss()] } },
-  plugins: [f1Plugin(), footballPlugin(), nbaPlugin(), localSqlitePlugin(), react(), sites()],
+  plugins: [f1Plugin(), footballPlugin(), nbaPlugin(), badmintonPlugin(), stockQuotesPlugin(), pokemonGoPlugin(), gamingPostsPlugin(), localSqlitePlugin(), react(), sites()],
   server: { host: '127.0.0.1', port: 3000, strictPort: true },
   preview: { host: '127.0.0.1', port: 3000, strictPort: true },
   resolve: {

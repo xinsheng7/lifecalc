@@ -1,3 +1,4 @@
+import { goalInstallmentAt } from './goalInstallments';
 import type { GoalPlanResult, GoalsState, GoalTimelinePoint } from '@/src/types/goals';
 
 interface GoalPlanCosts {
@@ -8,6 +9,7 @@ interface GoalPlanCosts {
   installmentMonths: number;
   /** Actual remaining due dates from Finance; legacy callers can supply only a month count. */
   installmentDueDates?: string[];
+  installmentDueAmounts?: Record<string, number>;
 }
 
 function safeNumber(value: number): number {
@@ -37,13 +39,15 @@ function calendarMonthsUntil(targetDate: Date | null, today: Date): number {
 
 function installmentForMonth(state: GoalsState, costs: GoalPlanCosts, month: number, today: Date): number {
   if (!state.includeInstallments) return 0;
+  const calendarMonth = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + month - 1, 1)).toISOString().slice(0, 7);
+  const itemsTotal = (state.installmentItems ?? []).reduce((sum, item) => sum + goalInstallmentAt(item,calendarMonth), 0);
   if (costs.installmentDueDates) {
     const start = addMonthsClamped(today, month - 1).toISOString().slice(0, 10);
     const end = addMonthsClamped(today, month).toISOString().slice(0, 10);
-    const payments = costs.installmentDueDates.filter(date => (month === 1 ? date >= start : date > start) && date <= end).length;
-    return payments * safeNumber(costs.monthlyInstallment);
+    const payments = costs.installmentDueDates.filter(date => (month === 1 ? date >= start : date > start) && date <= end);
+    return itemsTotal + payments.reduce((sum,date)=>sum+safeNumber(costs.installmentDueAmounts?.[date] ?? costs.monthlyInstallment),0);
   }
-  return month <= Math.max(0, Math.round(costs.installmentMonths)) ? safeNumber(costs.monthlyInstallment) : 0;
+  return itemsTotal + (month <= Math.max(0, Math.round(costs.installmentMonths)) ? safeNumber(costs.monthlyInstallment) : 0);
 }
 
 function formatTimelineLabel(date: Date): string {

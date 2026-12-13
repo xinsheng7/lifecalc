@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { CalendarClock, MapPin } from 'lucide-react';
 import { FootballDialog } from '../football/FootballCommon';
+import { NbaCupBadge } from './NbaCupBadge';
 import { NbaGameTeams } from './NbaGameCard';
 import { NbaGameLeaders } from './NbaGameLeaders';
 import type { NbaGame, NbaSnapshot, NbaTeam } from '../../types/nba';
@@ -32,7 +34,7 @@ function mergeGame(base: NbaGame, detail: NbaGame): NbaGame {
     statistics: { ...extra.statistics, ...Object.fromEntries(Object.entries(team.statistics ?? {}).filter(([, value]) => value !== undefined)) },
     leaders: team.leaders ? Object.fromEntries((['points', 'rebounds', 'assists'] as const).map(stat => [stat, extra.leaders?.[stat]?.length ? extra.leaders[stat] : team.leaders![stat]])) as NbaTeam['leaders'] : extra.leaders,
   });
-  return { ...base, home: merge(base.home, detail.home), away: merge(base.away, detail.away) };
+  return { ...base, nbaCup: detail.nbaCup ?? base.nbaCup, home: merge(base.home, detail.home), away: merge(base.away, detail.away) };
 }
 
 export function NbaGameOverview({ game, snapshot, now, onClose }: { game: NbaGame; snapshot: NbaSnapshot; now: number; onClose: () => void }) {
@@ -60,10 +62,27 @@ export function NbaGameOverview({ game, snapshot, now, onClose }: { game: NbaGam
   const periods = Math.max(4, ...[shown.away, shown.home].flatMap(team => team.periods?.map(entry => entry.period) ?? []));
   const scored = ['in', 'post'].includes(shown.state);
   const stale = nbaIsStale(snapshot, now);
+  const updatedAt = matchedDetail?.fetchedAt ?? snapshot.fetchedAt;
   return <FootballDialog title="Game overview" className="nba-dialog" onClose={onClose}>
     <p className="nba-detail-status">{nbaGameStatus(shown, snapshot, now)} · {nbaSeasonLabel(shown.seasonType)}{shown.season ? ` · ${shown.season}` : ''}</p>
+    {shown.nbaCup ? <p className="nba-cup-detail"><NbaCupBadge label={shown.nbaCup} showLabel /></p> : null}
     <NbaGameTeams game={shown} />
-    <p className="nba-overview-date"><time dateTime={shown.date}>{nbaDate(shown.date)} · {shown.timeConfirmed ? `${nbaTime(shown.date)} MYT` : 'Time TBC'}</time><span>{shown.venue ?? 'Venue not reported'}</span></p>
+    <dl className="nba-overview-date" aria-label="Game details">
+      <div className="nba-overview-meta-item">
+        <span className="nba-overview-meta-icon" aria-hidden="true"><CalendarClock size={16} /></span>
+        <div className="nba-overview-meta-body">
+          <dt>Tip-off</dt>
+          <dd><time dateTime={shown.date}>{nbaDate(shown.date)} · {shown.timeConfirmed ? `${nbaTime(shown.date)} MYT` : 'Time TBC'}</time></dd>
+        </div>
+      </div>
+      <div className="nba-overview-meta-item">
+        <span className="nba-overview-meta-icon" aria-hidden="true"><MapPin size={16} /></span>
+        <div className="nba-overview-meta-body">
+          <dt>Arena</dt>
+          <dd className={shown.venue ? undefined : 'nba-overview-meta-missing'}>{shown.venue ?? 'Venue not reported'}</dd>
+        </div>
+      </div>
+    </dl>
     {scored ? <section className="nba-periods" aria-label="Quarter-by-quarter score">
       <h3>Quarter scores</h3>
       <div className="nba-period-scroll" role="region" aria-label="Quarter scores table" tabIndex={0}><table><thead><tr><th scope="col">Team</th>{Array.from({ length: periods }, (_, index) => <th scope="col" key={index}>{index < 4 ? `Q${index + 1}` : index === 4 ? 'OT' : `${index - 3}OT`}</th>)}<th scope="col">TOT</th></tr></thead><tbody>{[shown.away, shown.home].map(team => <tr key={team.id}><th scope="row">{team.abbreviation}</th>{Array.from({ length: periods }, (_, index) => <td key={index}>{team.periods?.find(entry => entry.period === index + 1)?.score ?? '—'}</td>)}<td><strong>{team.score ?? '—'}</strong></td></tr>)}</tbody></table></div>
@@ -73,9 +92,9 @@ export function NbaGameOverview({ game, snapshot, now, onClose }: { game: NbaGam
     {scored ? <details className="nba-team-statistics"><summary>Team statistics</summary><table aria-label="Team statistics"><thead><tr><th scope="col">Stat</th><th scope="col">{shown.away.abbreviation}</th><th scope="col">{shown.home.abbreviation}</th></tr></thead><tbody>{([
       ['Field goal %', 'fieldGoalPct', true], ['3PT %', 'threePointPct', true], ['Rebounds', 'rebounds', false], ['Turnovers', 'turnovers', false],
     ] as const).map(([label, key, percentage]) => <tr key={key}><th scope="row">{label}</th>{[shown.away, shown.home].map(team => <td key={team.id}>{team.statistics?.[key] !== undefined ? `${team.statistics[key]}${percentage ? '%' : ''}` : '—'}</td>)}</tr>)}</tbody></table></details> : null}
-    <p className="nba-context" role="status">{loading ? 'Loading full box score…' : error ?? (detail ? `Box score retrieved ${nbaDate(detail.fetchedAt)}, ${nbaTime(detail.fetchedAt)} MYT` : '')}</p>
+    {loading || error ? <p className="nba-context" role="status">{loading ? 'Loading full box score…' : error}</p> : null}
     {stale ? <p className="nba-context">Saved provider report. Current game status may have changed.</p> : null}
-    <p className="nba-context">Schedule retrieved {nbaDate(snapshot.fetchedAt)}, {nbaTime(snapshot.fetchedAt)} MYT</p>
+    <p className="nba-context">Updated {nbaDate(updatedAt)}, {nbaTime(updatedAt)} MYT</p>
     {shown.url ? <a className="football-button nba-external" href={shown.url} target="_blank" rel="noreferrer">View full box score ↗</a> : null}
   </FootballDialog>;
 }

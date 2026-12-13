@@ -1,10 +1,16 @@
+import { FootballYellowCardDetails } from './FootballYellowCardDetails';
+import { PlayerViewTransition } from '../common/PlayerViewTransition';
+import { InfoTooltip } from '../common/InfoTooltip';
+import type { FootballMatch } from '../../types/football';
+import { footballCompetition } from '../../data/footballCompetitions';
+import { nextFootballPlayerMatch } from '../../state/footballPlayers';
+import { FootballPlayerList, FootballSavedStatsIcon } from './FootballPlayerList';
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import type { CSSProperties, PointerEvent, Ref } from 'react';
+import type { ReactNode, CSSProperties, PointerEvent, Ref } from 'react';
 import { useFootballPlayers } from '../../hooks/useFootballPlayers';
 import { DEFAULT_FOOTBALL_PLAYERS, isFootballPlayerIdentity, playerContribution, playerMatchSummary, playerScoredRecently } from '../../state/footballPlayers';
 import type { FootballPlayer, FootballPlayerIdentity, FootballPlayerMatch } from '../../types/footballPlayers';
 import { footballCalendarDate, footballDate, footballFriendlyDate, footballTime, mytDay } from '../../utils/football';
-import { FootballPlayerRail } from './FootballPlayerRail';
 import { FootballPlayerMatchTooltip } from './FootballPlayerMatchTooltip';
 import { FootballDialog } from './FootballCommon';
 import { FOOTBALL_PLAYER_PORTRAITS } from '../../data/footballPlayerPortraits';
@@ -118,12 +124,17 @@ function PlayerOrder({ players, onToggle, onReorder }: { players: FootballPlayer
       <strong title={player.name}>{player.name}</strong><PlayerStar player={player} selected onToggle={onToggle} />
     </div>)}{active ? <span className="football-player-drop-slot" aria-hidden="true" style={{ top: active.placeholderTop, height: active.height }} /> : null}</div><p className="football-player-order-status" role="status" aria-live="polite">{announcement}</p></>;
 }
-function PlayerIdentity({ player, now, heading = false }: { player: FootballPlayer; now?: number; heading?: boolean }) {
+function PlayerIdentity({ player, now, heading = false, compact=false, info, onOpen }: { player: FootballPlayer; now?: number; heading?: boolean; compact?:boolean; info?:ReactNode; onOpen?:()=>void }) {
   const selectedPortrait = FOOTBALL_PLAYER_PORTRAITS[player.id];
-  const portrait = selectedPortrait?.supplied || !player.photo ? selectedPortrait : undefined;
-  return <div className="football-player-identity"><PlayerImage key={portrait?.url ?? player.photo} src={portrait?.url ?? player.photo} name={player.name} photo portrait={portrait} />{heading ? <h2 id="football-dialog-title">{player.name}</h2> : <strong className="football-player-name" title={player.name}>{player.name}</strong>}
-    {player.team || player.position ? <span className="football-player-details">{player.team ? <span className="football-player-team" title={player.team.name}><PlayerImage src={player.team.logo} name={player.team.name} /><span>{player.team.name}</span></span> : null}{player.position ? <span className="football-player-position">{player.position}</span> : null}</span> : null}
-    {player.availability || now !== undefined && playerScoredRecently(player, now) ? <span className="football-player-meta">{player.availability ? <span className="football-player-availability">{player.availability}</span> : null}{now !== undefined && playerScoredRecently(player, now) ? <span className="football-player-scored" role="img" aria-label="Scored in the last 24 hours" title="Scored in the last 24 hours">⚽</span> : null}</span> : null}</div>;
+  const portrait = selectedPortrait;
+  if(compact)return <div className="football-player-identity">
+    <button type="button" className="football-player-avatar-open" aria-label={`View ${player.name} profile`} onClick={onOpen}><PlayerImage key={portrait?.url??player.photo} src={portrait?.url??player.photo} name={player.name} photo portrait={portrait}/></button>
+    <div className="football-player-name football-player-name-row" title={player.name}><button type="button" className="football-player-name-button" title={player.name} aria-label={`Open ${player.name} stats`} onClick={onOpen}>{player.name}</button>{info}{player.availability&&<span className="football-player-availability">{player.availability}</span>}{now!==undefined&&playerScoredRecently(player,now)&&<span className="football-player-scored" role="img" aria-label="Scored in a match that started within the last 24 hours" title="Scored in a match that started within the last 24 hours">⚽</span>}</div>
+    <button type="button" className="football-player-details football-player-club-button" aria-label={`View ${player.name} club and player details`} onClick={onOpen}>{player.team&&<span className="football-player-team" title={player.team.name}><PlayerImage src={player.team.logo} name={player.team.name}/><span>{player.team.name}</span></span>}{player.position&&<span className="football-player-position">{player.position}</span>}</button>
+  </div>;
+  return <div className="football-player-identity"><PlayerImage key={portrait?.url ?? player.photo} src={portrait?.url ?? player.photo} name={player.name} photo portrait={portrait} />{heading ? <h2 id="football-dialog-title">{player.name}</h2> : <strong className="football-player-name" title={player.name}><span className="football-player-name-text">{player.name}</span>{compact&&player.availability?<span className="football-player-availability">{player.availability}</span>:null}{compact&&now!==undefined&&playerScoredRecently(player,now)?<span className="football-player-scored" role="img" aria-label="Scored in a match that started within the last 24 hours" title="Scored in a match that started within the last 24 hours"> ⚽</span>:null}</strong>}
+    {player.team || player.position || now !== undefined && playerScoredRecently(player, now) ? <span className="football-player-details">{player.team ? <span className="football-player-team" title={player.team.name}><PlayerImage src={player.team.logo} name={player.team.name} /><span>{player.team.name}</span></span> : null}{player.position ? <span className="football-player-position">{player.position}</span> : null}{!compact && now !== undefined && playerScoredRecently(player, now) ? <span className="football-player-scored" role="img" aria-label="Scored in a match that started within the last 24 hours" title="Scored in a match that started within the last 24 hours">⚽</span> : null}</span> : null}
+    {!compact&&player.availability ? <span className="football-player-meta"><span className="football-player-availability">{player.availability}</span></span> : null}</div>;
 }
 function PlayerForm({ player }: { player: FootballPlayer }) {
   const [active, setActive] = useState<{ match: FootballPlayerMatch; anchor: HTMLButtonElement }>();
@@ -132,7 +143,7 @@ function PlayerForm({ player }: { player: FootballPlayer }) {
   const tooltipId = `football-player-form-${player.id}`;
   return <div className="football-player-recent" onMouseLeave={event => { if (!event.currentTarget.contains(document.activeElement)) close(); }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) close(); }}>
     <span className="football-player-label">Last 5 matches</span>
-    <div className="football-player-form" aria-label="Last 5 league matches, newest on the left">{matches.map(match => <button type="button" className="football-player-dot" key={match.id} data-contribution={playerContribution(match) ? 'yes' : 'no'} aria-label={`${playerMatchSummary(match)} vs ${match.opponent} · ${footballDate(match.date)}`} aria-describedby={active?.match.id === match.id ? tooltipId : undefined} onMouseEnter={event => setActive({ match, anchor: event.currentTarget })} onFocus={event => setActive({ match, anchor: event.currentTarget })} onClick={event => setActive({ match, anchor: event.currentTarget })} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } }} />)}</div>
+    <div className="football-player-form" aria-label="Last 5 club matches, newest on the left">{matches.map(match => <button type="button" className="football-player-dot" key={match.id} data-contribution={playerContribution(match) ? 'yes' : 'no'} aria-label={`${playerMatchSummary(match)} vs ${match.opponent} · ${footballDate(match.date)}`} aria-describedby={active?.match.id === match.id ? tooltipId : undefined} onMouseEnter={event => setActive({ match, anchor: event.currentTarget })} onFocus={event => setActive({ match, anchor: event.currentTarget })} onClick={event => setActive({ match, anchor: event.currentTarget })} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } }} />)}</div>
     {active ? <FootballPlayerMatchTooltip id={tooltipId} match={active.match} team={player.team?.name} anchor={active.anchor} onClose={close} /> : null}
   </div>;
 }
@@ -181,27 +192,58 @@ function PlayerManager({ favorites, onToggle, onReorder }: { favorites: Football
     {options.map(row)}
   </div>;
 }
-export function FootballPlayers({ now, ref }: { now: number; ref?: Ref<{ refresh: () => void }> }) {
+export function FootballPlayers({ now, ref, matches=[], schedulesAvailable=false }: { now: number; matches?:FootballMatch[]; schedulesAvailable?:boolean; ref?: Ref<{ refresh: () => void }> }) {
   const { favorites, players, ready, loading, error, toggle, reorder, refresh } = useFootballPlayers();
   useImperativeHandle(ref, () => ({ refresh }), [refresh]);
+  const [view,setView]=useState<'grid'|'list'>('list');
   const [selection, setSelection] = useState<FootballPlayer | 'edit'>();
   const [initialLoad, setInitialLoad] = useState(true);
   useEffect(() => { if (!loading && ready) { const timer = window.setTimeout(() => setInitialLoad(false), 400); return () => window.clearTimeout(timer); } }, [loading, ready]);
+  const seasons=[...new Set(players.map(player=>player.season).filter(Boolean))];
   const updated = players.map(p => p.fetchedAt).sort()[0];
   const missing = favorites.filter(f => !players.some(p => p.id === f.id));
-  return <section className="football-my-players" aria-labelledby="football-my-players-title" aria-busy={loading || !ready}>
-    <div className="football-section-heading"><div className="football-player-heading-title"><h2 id="football-my-players-title">My Players</h2>{ready ? <span className="football-player-saved-count">{favorites.length} saved</span> : null}</div><button type="button" className="football-button" disabled={!ready} onClick={() => setSelection('edit')}>Edit my players</button></div>
-    {favorites.length ? <p className="football-context football-player-scope">Season totals and recent matches are for each player’s league.</p> : null}
-    {players.some(p => p.matches?.length === 5 && p.matches.every(m => playerContribution(m) !== undefined)) ? <p className="football-player-legend"><span><i data-contribution="yes" aria-hidden="true" />Goal or assist</span><span><i data-contribution="no" aria-hidden="true" />No goals or assists</span><span>Newest on the left</span></p> : null}
+  return <section data-view={view} className="football-my-players" aria-labelledby="football-my-players-title" aria-busy={loading || !ready}>
+    <div className="football-section-heading"><div className="football-player-heading-title"><h2 id="football-my-players-title">My Players</h2>{ready ? <span className="football-player-saved-count">{favorites.length} saved</span> : null}</div><div className="football-player-view-actions"><div className="football-player-view-switch sports-player-view-switch" role="group" aria-label="Player view"><button type="button" aria-pressed={view==='grid'} onClick={()=>setView('grid')}>Grid</button><button type="button" aria-pressed={view==='list'} onClick={()=>setView('list')}>List</button></div><button type="button" className="football-button" disabled={!ready} onClick={() => setSelection('edit')}>Edit my players</button></div></div>
+    {(favorites.length || players.some(p => p.matches?.length === 5 && p.matches.every(m => playerContribution(m) !== undefined))) ? <div className="football-player-subbar">
+      {favorites.length ? <p className="football-context football-player-scope">{seasons.length===1?<><strong>Season {seasons[0]?.replace('-', '–')}</strong> · </>:seasons.length>1?<><strong>Seasons {seasons.join(' / ')}</strong> · </>:null}Season totals are for each player’s league; recent form includes league and European club matches.</p> : null}
+      {players.some(p => p.matches?.length === 5 && p.matches.every(m => playerContribution(m) !== undefined)) ? <p className="football-player-legend"><span><i data-contribution="yes" aria-hidden="true" />Goal or assist</span><span><i data-contribution="no" aria-hidden="true" />No goals or assists</span>{view==='grid'?<span>Newest on the left</span>:null}</p> : null}
+    </div> : null}
     {(error || players.some(p => p.error)) && ready ? <p className="football-notice" role="alert">{error || 'Some player stats could not be updated. Saved stats keep their original update time.'} <button type="button" className="football-button" disabled={loading} onClick={refresh}>Retry player stats</button></p> : null}
-    {favorites.length ? <FootballPlayerRail count={favorites.length}>{favorites.map(favorite => {
+    <PlayerViewTransition view={view}>{favorites.length ? view==='list'?<FootballPlayerList renderNext={player=>{
+      const next=nextFootballPlayerMatch(player,matches,now);
+      if(!next)return <span className="football-player-next-empty">{!schedulesAvailable||!player.team?.id?'Next match unavailable':'No upcoming club match in available schedules'}</span>;
+      const opponent=next.home.id===player.team?.id?next.away.name:next.home.name;
+      return <InfoTooltip className="football-player-next-preview" label={`Next match details for ${player.name}`} prefer="below" trigger={<span className="football-player-next-copy"><strong>vs {opponent}</strong><span>{footballFriendlyDate(next.date,now,next.timeConfirmed)}{next.timeConfirmed?'':' · Time TBC'}</span></span>} explanation={<span className="football-player-next-details">
+        <strong className="football-tip-title">{next.home.name} vs {next.away.name}</strong>
+        <span className="football-tip-tags">
+          <span className="football-tip-pill">{footballCompetition(next.competition)?.name??next.competition}</span>
+          <span className="football-tip-status">{next.status}</span>
+        </span>
+        <span className="football-tip-meta-list">
+          <time className="football-tip-date" dateTime={next.date}>{footballDate(next.date,next.timeConfirmed)}{next.timeConfirmed?'':' · Time TBC'}</time>
+          {next.venue&&<span className="football-tip-sub">{next.venue}</span>}
+          {next.stage&&<span className="football-tip-sub">{next.stage}</span>}
+          {next.note&&<span className="football-tip-sub">{next.note}</span>}
+        </span>
+        <small className="football-tip-disclaimer">Club’s next listed fixture; player appearance is not confirmed.</small>
+      </span>}/>;
+    }} favorites={favorites} players={players} loading={loading} ready={ready} onReorder={reorder} onRetry={refresh} renderIdentity={(player,info)=><PlayerIdentity player={player} now={now} compact info={info} onOpen={()=>setSelection(player)}/>} onRemove={toggle} renderRecent={player=>player.matches?.length===5&&player.matches.every(match=>playerContribution(match)!==undefined)?<PlayerForm player={player}/>:<span className="football-context">{player.matches?.length?`${player.matches.length} matches available in details`:'Recent matches unavailable'}</span>}/>:<div id="football-player-cards" className="football-player-grid" aria-label="My player cards">{favorites.map(favorite => {
       const player = players.find(p => p.id === favorite.id);
       return player ? <PlayerCard key={player.id} player={player} now={now} animate={initialLoad && !loading} onOpen={() => setSelection(player)} onToggle={toggle} /> : loading || !ready ? <div key={favorite.id} className="football-player-card football-player-skeleton" aria-label={`Loading ${favorite.name}`}><span /><span /><span /></div> : <article key={favorite.id} className="football-player-card football-player-unavailable"><strong title={favorite.name}>{favorite.name}</strong><p>Player stats could not be loaded.</p><button type="button" className="football-button" onClick={refresh}>Try again</button><PlayerStar player={favorite} selected onToggle={toggle} /></article>;
-    })}</FootballPlayerRail> : ready ? <p className="football-empty"><button className="football-button" type="button" onClick={() => setSelection('edit')}>Add a player to follow</button></p> : null}
-    {updated ? <p className="football-table-updated">Last updated {mytDay(updated) === mytDay(now) ? footballTime(updated) : footballFriendlyDate(updated, now)} · ESPN{players.some(p => p.cached) || error ? ' · Saved stats' : ''}{missing.length && !loading ? ' · Some players unavailable' : ''}</p> : null}
-    {selection === 'edit' ? <FootballDialog title="Edit my players" onClose={() => setSelection(undefined)}><PlayerManager favorites={favorites} onToggle={toggle} onReorder={reorder} /></FootballDialog> : selection ? <FootballDialog title={selection.name} className="football-player-dialog" header={<PlayerIdentity player={selection} heading />} onClose={() => setSelection(undefined)}><div className="football-player-overview">
-      {selection.matches?.length ? <><h3>Last {selection.matches.length} {selection.matches.length === 1 ? 'match' : 'matches'}{selection.league ? ` · ${selection.league}` : ''}</h3><ol className="football-player-match-list">{selection.matches.map(match => <li key={match.id}><div className="football-player-match-copy"><strong title={match.opponent}>vs {match.opponent}</strong><span className="football-player-match-detail"><time dateTime={match.date}>{footballCalendarDate(match.date, now)}</time>{playerMatchSummary(match) ? <span> · {playerMatchSummary(match)}</span> : null}</span></div>{match.result || match.score ? <span className="football-player-match-result">{match.result ? <span className="football-player-result-badge" data-result={match.result}>{match.result}</span> : null}{match.result && match.score ? ' ' : null}{match.score ? <strong className="football-player-match-score">{match.score}</strong> : null}</span> : null}</li>)}</ol></> : null}
-      {selection.error ? <p className="football-notice">{selection.error}</p> : null}<div className="football-player-footer">{selection.link ? <a href={selection.link} target="_blank" rel="noreferrer">See full stats on ESPN ↗</a> : null}<p className="football-context">Last updated {mytDay(selection.fetchedAt) === mytDay(now) ? footballTime(selection.fetchedAt) : footballFriendlyDate(selection.fetchedAt, now)} · ESPN{selection.cached ? ' · Saved stats' : ''}</p>{!selection.photo && FOOTBALL_PLAYER_PORTRAITS[selection.id]?.sourceUrl ? <a className="football-player-photo-credit" href={FOOTBALL_PLAYER_PORTRAITS[selection.id].sourceUrl} target="_blank" rel="noreferrer">Photo: {FOOTBALL_PLAYER_PORTRAITS[selection.id].source} ↗</a> : null}</div>
+    })}</div> : ready ? <p className="football-empty"><button className="football-button" type="button" onClick={() => setSelection('edit')}>Add a player to follow</button></p> : null}
+    </PlayerViewTransition>
+    {updated ? <p className="football-table-updated">Last updated {mytDay(updated) === mytDay(now) ? footballTime(updated) : footballFriendlyDate(updated, now)} · ESPN{players.some(p => p.cached) || error ? <FootballSavedStatsIcon/> : null}{missing.length && !loading ? ' · Some players unavailable' : ''}</p> : null}
+    {selection === 'edit' ? <FootballDialog title="Edit my players" onClose={() => setSelection(undefined)}><PlayerManager favorites={favorites} onToggle={toggle} onReorder={reorder} /></FootballDialog> : selection ? <FootballDialog title={selection.name} className="football-player-dialog" header={<PlayerIdentity player={selection} heading />} onClose={() => setSelection(undefined)}><div className="football-player-overview"><div className="football-player-dialog-section-head"><h3>Season stats</h3>{selection.league || selection.season ? <span>{[selection.league, selection.season].filter(Boolean).join(' · ')}</span> : selection.team?.name ? <span>{selection.team.name}</span> : null}</div><dl className="football-player-full-stats">
+        <div className="football-player-stats-primary">{([['goals','Goals'],['assists','Assists'],['appearances','Apps']] as const).map(([key,label])=><div className="football-player-stat-tile" data-stat={key} key={key}><dt>{label}</dt><dd>{selection[key]??'—'}</dd></div>)}</div>
+        <div className="football-player-stats-secondary">{([['totalShots','Shots'],['shotsOnTarget','SOT'],['yellowCards','YC']] as const).map(([key,label])=><div className="football-player-stat-tile" data-stat={key} key={key}><dt><span>{label}</span>{key==='shotsOnTarget'&&selection.totalShots!==undefined&&selection.totalShots>0&&selection.shotsOnTarget!==undefined?<span className="football-stat-sub">· {((selection.shotsOnTarget/selection.totalShots)*100).toFixed(1)}%</span>:null}</dt><dd>{selection[key]??'—'}</dd></div>)}</div>
+      </dl>
+      {selection.matches?.length ? (() => {
+        const matchCompetitions = [...new Set(selection.matches.map(m => m.competition).filter((c): c is string => !!c))];
+        const matchScope = matchCompetitions.length > 1 ? 'League & Europe' : (matchCompetitions[0] ?? selection.league);
+        return <><div className="football-player-dialog-section-head"><h3>Last {selection.matches.length} {selection.matches.length === 1 ? 'match' : 'matches'}</h3>{matchScope ? <span>{matchScope}</span> : null}</div><ol className="football-player-match-list">{selection.matches.map(match => <li key={match.id}><div className="football-player-match-copy"><strong title={match.opponent}>vs {match.opponent}</strong><span className="football-player-match-detail"><time dateTime={match.date}>{footballCalendarDate(match.date, now)}</time>{match.competition ? <span> · {match.competition}</span> : null}{playerMatchSummary(match) ? <span> · {playerMatchSummary(match)}</span> : null}</span></div>{match.result || match.score ? <span className="football-player-match-result">{match.result ? <span className="football-player-result-badge" data-result={match.result}>{match.result}</span> : null}{match.result && match.score ? ' ' : null}{match.score ? <strong className="football-player-match-score">{match.score}</strong> : null}</span> : null}</li>)}</ol></>;
+      })() : null}
+      {selection.yellowCards!==undefined&&selection.yellowCards>0?<section className="football-player-yellow-section" aria-label="Yellow-card history"><h3>Yellow-card history</h3><FootballYellowCardDetails player={selection} compact={false} now={now}/></section>:null}
+      {selection.error ? <p className="football-notice">{selection.error}</p> : null}<div className="football-player-footer">{selection.link ? <a href={selection.link} target="_blank" rel="noreferrer">See full stats on ESPN ↗</a> : null}<p className="football-context">Last updated {mytDay(selection.fetchedAt) === mytDay(now) ? footballTime(selection.fetchedAt) : footballFriendlyDate(selection.fetchedAt, now)} · ESPN{selection.cached ? ' · Saved stats' : ''}</p>{FOOTBALL_PLAYER_PORTRAITS[selection.id]?.sourceUrl ? <a className="football-player-photo-credit" href={FOOTBALL_PLAYER_PORTRAITS[selection.id].sourceUrl} target="_blank" rel="noreferrer">Photo: {FOOTBALL_PLAYER_PORTRAITS[selection.id].source} ↗</a> : !FOOTBALL_PLAYER_PORTRAITS[selection.id] && selection.photo?.startsWith('https://r2.thesportsdb.com/') ? <a className="football-player-photo-credit" href="https://www.thesportsdb.com/" target="_blank" rel="noreferrer">Photo: TheSportsDB ↗</a> : null}</div>
     </div></FootballDialog> : null}
   </section>;
 }

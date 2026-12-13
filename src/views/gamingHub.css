@@ -1,0 +1,1730 @@
+.gaming-hub-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.gaming-hub-page .gaming-hub-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin-top: 8px;
+  gap: 8px;
+}
+
+@media (max-width: 760px) {
+  .gaming-hub-page .gaming-hub-header-actions {
+    align-self: stretch;
+    margin-top: 0;
+  }
+}
+
+.gaming-hub-tabs {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.gaming-hub-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gaming-hub-tabs button[aria-current='page'] {
+  background: var(--surface-tint);
+  color: var(--forest);
+}
+
+.gaming-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gaming-toolbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.gaming-card-wrapper {
+  display: grid;
+  gap: 8px;
+}
+
+.gaming-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.gaming-accent-hsr {
+  --game-accent: #6366f1;
+}
+
+.gaming-accent-custom {
+  --game-accent: var(--forest);
+}
+
+.game-update-card.game-accent-hsr {
+  --game-accent: #6366f1;
+  --game-accent-soft: color-mix(in srgb, #6366f1 14%, transparent);
+}
+
+.game-update-card.game-accent-custom {
+  --game-accent: var(--forest);
+  --game-accent-soft: color-mix(in srgb, var(--forest) 14%, transparent);
+}
+
+
+.gaming-spend-panel {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--app-panel-radius, 14px);
+  background: var(--surface);
+}
+
+.gaming-spend-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gaming-spend-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.gaming-spend-head p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.gaming-spend-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.gaming-spend-kpis > div {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-soft);
+}
+
+.gaming-spend-kpis dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.gaming-spend-kpis dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.gaming-pass-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.gaming-pass-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-soft);
+}
+
+.gaming-pass-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.gaming-pass-info small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.gaming-pass-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gaming-pass-end strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gaming-presets-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gaming-status-msg {
+  margin: 0;
+  font-size: 13px;
+  color: var(--forest);
+}
+
+.gaming-pogo-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--app-panel-radius, 14px);
+  background: var(--surface-soft);
+}
+
+.gaming-pogo-banner strong {
+  display: block;
+  font-size: 14px;
+}
+
+.gaming-pogo-banner small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .gaming-spend-kpis {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gaming-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* Official game posts one-line feed */
+.gaming-posts-section {
+  display: grid;
+  gap: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--app-panel-radius, 18px);
+  background: var(--surface);
+  padding: 20px 22px;
+  min-width: 0;
+}
+
+.gaming-posts-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.gaming-posts-heading {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.gaming-posts-heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 690;
+  letter-spacing: -0.03em;
+  line-height: 1.22;
+}
+
+.gaming-posts-source-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.gaming-posts-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.gaming-posts-freshness {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gaming-posts-freshness-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.gaming-posts-freshness-dot.is-live {
+  background: var(--positive);
+}
+
+.gaming-posts-freshness-dot.is-cached {
+  background: var(--muted);
+}
+
+.gaming-posts-refresh-btn {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+
+.gaming-posts-refresh-btn .is-spinning {
+  animation: gaming-spin 0.8s linear infinite;
+}
+
+@keyframes gaming-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.gaming-posts-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.gaming-posts-game-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.gaming-filter-chip {
+  --chip-accent: var(--forest);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 620;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.gaming-filter-chip.is-genshin {
+  --chip-accent: #3d6fd6;
+}
+:root[data-theme='dark'] .gaming-filter-chip.is-genshin {
+  --chip-accent: #82adff;
+}
+
+.gaming-filter-chip.is-zzz {
+  --chip-accent: #c96a1b;
+}
+:root[data-theme='dark'] .gaming-filter-chip.is-zzz {
+  --chip-accent: #f4a44e;
+}
+
+.gaming-filter-chip.is-wuwa {
+  --chip-accent: #1d7a74;
+}
+:root[data-theme='dark'] .gaming-filter-chip.is-wuwa {
+  --chip-accent: #68cfc7;
+}
+
+.gaming-filter-chip.is-hsr {
+  --chip-accent: #5256d8;
+}
+:root[data-theme='dark'] .gaming-filter-chip.is-hsr {
+  --chip-accent: #9b9eff;
+}
+
+.gaming-filter-chip:hover {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--chip-accent) 45%, var(--line));
+}
+
+.gaming-filter-chip.is-active {
+  border-color: color-mix(in srgb, var(--chip-accent) 55%, var(--line));
+  background: color-mix(in srgb, var(--chip-accent) 13%, var(--paper));
+  color: var(--chip-accent);
+}
+
+.gaming-filter-chip:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 2px;
+}
+
+.gaming-filter-count {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+.gaming-posts-secondary-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gaming-posts-cat-select {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 560;
+}
+
+.gaming-posts-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 180px;
+  max-width: 100%;
+}
+
+.gaming-posts-search-icon {
+  position: absolute;
+  left: 10px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.gaming-posts-search {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 30px 6px 30px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.gaming-posts-search::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+.gaming-posts-search-clear {
+  position: absolute;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.gaming-posts-search-clear:hover {
+  color: var(--ink);
+  background: var(--nav-hover);
+}
+
+.gaming-posts-warning {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, #d97706 35%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, #d97706 10%, var(--surface-soft));
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.gaming-posts-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--coral-deep) 35%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--coral-deep) 8%, var(--surface-soft));
+}
+
+.gaming-posts-error p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.gaming-posts-loading {
+  display: grid;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.gaming-posts-skeleton-list {
+  display: grid;
+  gap: 6px;
+}
+
+.gaming-post-skeleton-row {
+  height: 44px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  opacity: 0.65;
+}
+
+/* One-line-by-one-line posts table/list */
+.gaming-posts-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
+  overflow: hidden;
+}
+
+.gaming-post-item + .gaming-post-item {
+  border-top: 1px solid var(--line);
+}
+
+.gaming-post-row {
+  display: grid;
+  grid-template-columns: 74px 60px minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: 10px 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: background 0.14s ease;
+}
+
+.gaming-post-row:hover {
+  background: var(--nav-hover);
+}
+
+.gaming-post-row:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: -2px;
+  background: var(--nav-hover);
+}
+
+.gaming-post-game {
+  --post-accent: var(--forest);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--post-accent) 34%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--post-accent) 12%, var(--paper));
+  color: var(--post-accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.gaming-post-game.is-genshin {
+  --post-accent: #3d6fd6;
+}
+:root[data-theme='dark'] .gaming-post-game.is-genshin {
+  --post-accent: #82adff;
+}
+
+.gaming-post-game.is-zzz {
+  --post-accent: #c96a1b;
+}
+:root[data-theme='dark'] .gaming-post-game.is-zzz {
+  --post-accent: #f4a44e;
+}
+
+.gaming-post-game.is-wuwa {
+  --post-accent: #1d7a74;
+}
+:root[data-theme='dark'] .gaming-post-game.is-wuwa {
+  --post-accent: #68cfc7;
+}
+
+.gaming-post-game.is-hsr {
+  --post-accent: #5256d8;
+}
+:root[data-theme='dark'] .gaming-post-game.is-hsr {
+  --post-accent: #9b9eff;
+}
+
+.gaming-post-cat {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 640;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.gaming-post-cat.is-notice {
+  color: var(--ink);
+}
+
+.gaming-post-cat.is-event {
+  background: color-mix(in srgb, var(--forest) 12%, var(--paper));
+  color: var(--forest);
+}
+
+.gaming-post-title {
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 580;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gaming-post-row:hover .gaming-post-title {
+  color: var(--forest);
+}
+
+.gaming-post-date {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.gaming-post-ext {
+  color: var(--muted);
+  opacity: 0.72;
+  flex: 0 0 auto;
+}
+
+.gaming-post-row:hover .gaming-post-ext {
+  color: var(--forest);
+  opacity: 1;
+}
+
+.gaming-posts-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.gaming-posts-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gaming-posts-empty .ui-empty-state {
+  margin: 0;
+}
+
+/* HoYoverse Monthly Pass status & renewal tracker */
+.gaming-pass-tracker-panel {
+  position: relative;
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--app-panel-radius, 14px);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.gaming-pass-tracker-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.gaming-pass-tracker-heading {
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.gaming-pass-tracker-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.gaming-pass-tracker-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.gaming-pass-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gaming-pass-mode-pill.is-live {
+  background: color-mix(in srgb, var(--forest) 12%, var(--surface-soft));
+  border-color: color-mix(in srgb, var(--forest) 32%, var(--line));
+  color: var(--forest);
+}
+
+.gaming-pass-mode-pill.is-simulated {
+  background: color-mix(in srgb, #d97706 14%, var(--surface-soft));
+  border-color: color-mix(in srgb, #d97706 38%, var(--line));
+  color: #b45309;
+}
+
+:root[data-theme='dark'] .gaming-pass-mode-pill.is-simulated {
+  color: #fbbf24;
+}
+
+.gaming-pass-preview-anchor {
+  position: relative;
+}
+
+.gaming-pass-preview-trigger.is-active {
+  border-color: color-mix(in srgb, #d97706 45%, var(--line));
+  background: color-mix(in srgb, #d97706 12%, var(--surface-soft));
+  color: #b45309;
+}
+
+:root[data-theme='dark'] .gaming-pass-preview-trigger.is-active {
+  color: #fbbf24;
+}
+
+.gaming-pass-preview-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: min(320px, calc(100vw - 40px));
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+}
+
+.gaming-pass-preview-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gaming-pass-preview-pop-head strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.gaming-pass-preview-fields {
+  display: grid;
+  gap: 10px;
+}
+
+.gaming-pass-query-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.gaming-pass-query-field label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.gaming-pass-query-field :is(input[type='date'], select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-input, var(--surface-soft));
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.gaming-pass-query-field select:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.gaming-pass-query-hint {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.gaming-pass-preview-pop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.gaming-pass-preview-pop-actions .ui-button {
+  min-height: 34px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+}
+
+.gaming-pass-sim-banner {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, #d97706 35%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, #d97706 10%, var(--surface-soft));
+  font-size: 12.5px;
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.gaming-pass-tracker-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.gaming-pass-tracker-grid.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.gaming-pass-tracker-grid.is-multi {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+.gaming-pass-tracker-card {
+  --game-accent: var(--forest);
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  align-content: start;
+}
+
+.gaming-pass-tracker-card.game-accent-genshin {
+  --game-accent: #3d6fd6;
+}
+:root[data-theme='dark'] .gaming-pass-tracker-card.game-accent-genshin {
+  --game-accent: #82adff;
+}
+
+.gaming-pass-tracker-card.game-accent-zzz {
+  --game-accent: #d97706;
+}
+:root[data-theme='dark'] .gaming-pass-tracker-card.game-accent-zzz {
+  --game-accent: #f59e0b;
+}
+
+.gaming-pass-tracker-card.game-accent-wuwa {
+  --game-accent: #1d7a74;
+}
+:root[data-theme='dark'] .gaming-pass-tracker-card.game-accent-wuwa {
+  --game-accent: #68cfc7;
+}
+
+.gaming-pass-tracker-card.game-accent-hsr {
+  --game-accent: #5256d8;
+}
+:root[data-theme='dark'] .gaming-pass-tracker-card.game-accent-hsr {
+  --game-accent: #9b9eff;
+}
+
+.gaming-pass-tracker-card.game-accent-custom {
+  --game-accent: var(--forest);
+}
+
+.gaming-pass-tracker-grid.is-single .gaming-pass-tracker-card {
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
+}
+
+.gaming-pass-tracker-grid.is-multi .gaming-pass-tracker-card {
+  grid-template-rows: auto auto 1fr;
+  height: 100%;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
+.gaming-pass-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gaming-pass-card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.gaming-pass-card-title h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.gaming-pass-subtitle-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.gaming-pass-card-title small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.gaming-pass-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.gaming-pass-edit-btn {
+  min-height: 34px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+}
+
+.gaming-pass-info-popover {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.gaming-pass-info-popover p {
+  margin: 0;
+}
+
+.gaming-pass-info-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 7px 9px;
+  border: 1px solid color-mix(in srgb, #d97706 30%, var(--line));
+  border-radius: 8px;
+  background: color-mix(in srgb, #d97706 10%, var(--surface-soft));
+  font-size: 11.5px;
+}
+
+.gaming-pass-info-warning svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #b45309;
+}
+
+:root[data-theme='dark'] .gaming-pass-info-warning svg {
+  color: #fbbf24;
+}
+
+/* Game-themed Hero gauge & countdown */
+.gaming-pass-hero-panel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 18px 24px;
+  padding: 18px 20px;
+  border: 1px solid color-mix(in srgb, var(--game-accent) 26%, var(--line));
+  border-radius: 14px;
+  background:
+    radial-gradient(280px 180px at 14% 50%, color-mix(in srgb, var(--game-accent) 16%, transparent), transparent 72%),
+    radial-gradient(240px 140px at 88% 12%, color-mix(in srgb, var(--game-accent) 10%, transparent), transparent 70%),
+    color-mix(in srgb, var(--game-accent) 6%, var(--surface-soft));
+}
+
+.gaming-pass-tracker-grid.is-multi .gaming-pass-hero-panel {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  text-align: center;
+  gap: 14px;
+}
+
+.gaming-pass-ring-column {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.gaming-pass-ring-wrap {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.gaming-pass-ring-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.gaming-pass-ring-bg {
+  stroke: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.gaming-pass-ring-arc {
+  transition: stroke-dashoffset 0.35s ease, stroke 0.2s ease;
+}
+
+.gaming-pass-ring-arc.is-ready {
+  stroke: var(--forest);
+}
+
+.gaming-pass-ring-arc.is-locked {
+  stroke: #d97706;
+}
+
+:root[data-theme='dark'] .gaming-pass-ring-arc.is-locked {
+  stroke: #f59e0b;
+}
+
+.gaming-pass-ring-arc.is-expiring {
+  stroke: var(--coral-deep);
+}
+
+:root[data-theme='dark'] .gaming-pass-ring-arc.is-expiring {
+  stroke: #f87171;
+}
+
+.gaming-pass-ring-excess {
+  stroke: #92400e;
+  transition: stroke-dasharray 0.35s ease, stroke 0.2s ease;
+}
+
+:root[data-theme='dark'] .gaming-pass-ring-excess {
+  stroke: #b45309;
+}
+
+.gaming-pass-ring-excess-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, #b45309 34%, var(--line));
+  background: color-mix(in srgb, #b45309 12%, var(--surface-soft));
+  color: #92400e;
+  font-size: 11px;
+  font-weight: 680;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-theme='dark'] .gaming-pass-ring-excess-indicator {
+  border-color: color-mix(in srgb, #f59e0b 26%, var(--line));
+  background: color-mix(in srgb, #b45309 22%, var(--surface-soft));
+  color: #fcd34d;
+}
+
+.gaming-pass-ring-excess-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #92400e;
+  flex-shrink: 0;
+}
+
+:root[data-theme='dark'] .gaming-pass-ring-excess-swatch {
+  background: #b45309;
+  box-shadow: 0 0 0 1px color-mix(in srgb, #fbbf24 45%, transparent);
+}
+
+.gaming-pass-ring-threshold-halo {
+  stroke: var(--paper);
+  stroke-width: 5;
+  stroke-linecap: butt;
+  opacity: 0.96;
+}
+
+.gaming-pass-ring-threshold {
+  stroke: var(--ink);
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  opacity: 1;
+}
+
+.gaming-pass-ring-threshold-label {
+  fill: var(--ink);
+  opacity: 0.92;
+  font-size: 10.5px;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+}
+
+.gaming-pass-ring-center {
+  position: absolute;
+  inset: 0;
+  padding: 0 28px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.gaming-pass-ring-center strong {
+  font-size: 29px;
+  font-weight: 780;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.gaming-pass-ring-center span {
+  margin-top: 3px;
+  font-size: 11.5px;
+  font-weight: 620;
+  color: color-mix(in srgb, var(--ink) 80%, var(--muted));
+}
+
+.gaming-pass-ring-center small {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 560;
+  color: color-mix(in srgb, var(--ink) 74%, var(--muted));
+  opacity: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.gaming-pass-hero-details {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  width: 100%;
+}
+
+/* Membership timeline inside Hero right panel */
+.gaming-pass-timeline {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 10%, var(--line));
+}
+
+.gaming-pass-tl-track {
+  position: relative;
+  height: 14px;
+}
+
+.gaming-pass-tl-track::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+
+.gaming-pass-tl-seg.is-locked {
+  position: absolute;
+  left: 5px;
+  width: calc(var(--tl-mid, 28%) - 5px);
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: color-mix(in srgb, #d97706 80%, transparent);
+}
+
+:root[data-theme='dark'] .gaming-pass-tl-seg.is-locked {
+  background: color-mix(in srgb, #f59e0b 82%, transparent);
+}
+
+.gaming-pass-tl-dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+}
+
+.gaming-pass-tl-dot.is-start {
+  left: 5px;
+  background: var(--ink);
+  border: 2px solid var(--paper);
+}
+
+.gaming-pass-hero-panel.is-locked .gaming-pass-tl-dot.is-start {
+  background: #d97706;
+}
+
+:root[data-theme='dark'] .gaming-pass-hero-panel.is-locked .gaming-pass-tl-dot.is-start {
+  background: #f59e0b;
+}
+
+.gaming-pass-hero-panel.is-ready .gaming-pass-tl-dot.is-start {
+  background: var(--forest);
+}
+
+.gaming-pass-hero-panel.is-expiring .gaming-pass-tl-dot.is-start {
+  background: var(--coral-deep);
+}
+
+:root[data-theme='dark'] .gaming-pass-hero-panel.is-expiring .gaming-pass-tl-dot.is-start {
+  background: #f87171;
+}
+
+.gaming-pass-tl-dot.is-mid {
+  left: var(--tl-mid, 28%);
+  background: var(--paper);
+  border: 2px solid #d97706;
+}
+
+:root[data-theme='dark'] .gaming-pass-tl-dot.is-mid {
+  border-color: #f59e0b;
+}
+
+.gaming-pass-tl-dot.is-end {
+  left: calc(100% - 5px);
+  background: var(--paper);
+  border: 2px solid color-mix(in srgb, var(--ink) 45%, transparent);
+}
+
+.gaming-pass-tl-labels {
+  display: grid;
+  gap: 8px 12px;
+  text-align: left;
+}
+
+.gaming-pass-tl-labels.is-three {
+  grid-template-columns: minmax(64px, 0.9fr) minmax(96px, 1.3fr) minmax(96px, 1fr);
+}
+
+.gaming-pass-tl-labels.is-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.gaming-pass-tl-node {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gaming-pass-tl-node.is-end {
+  text-align: right;
+}
+
+.gaming-pass-tl-node strong {
+  font-size: 12.5px;
+  font-weight: 680;
+  color: var(--ink);
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.gaming-pass-tl-node span {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.gaming-pass-hero-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.gaming-pass-tracker-grid.is-multi .gaming-pass-hero-status-row {
+  justify-content: center;
+}
+
+.gaming-pass-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 680;
+  white-space: nowrap;
+}
+
+.gaming-pass-status-badge.is-ready {
+  background: color-mix(in srgb, var(--forest) 16%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--forest) 34%, transparent);
+  color: var(--forest);
+}
+
+.gaming-pass-status-badge.is-locked {
+  background: color-mix(in srgb, #d97706 16%, var(--paper));
+  border: 1px solid color-mix(in srgb, #d97706 34%, transparent);
+  color: #b45309;
+}
+
+:root[data-theme='dark'] .gaming-pass-status-badge.is-locked {
+  color: #fbbf24;
+}
+
+.gaming-pass-status-badge.is-expiring {
+  background: color-mix(in srgb, var(--coral-deep) 16%, var(--paper));
+  border: 1px solid color-mix(in srgb, var(--coral-deep) 36%, transparent);
+  color: var(--coral-deep);
+}
+
+:root[data-theme='dark'] .gaming-pass-status-badge.is-expiring {
+  color: #f87171;
+}
+
+.gaming-pass-hero-headline-block {
+  display: grid;
+  gap: 4px;
+}
+
+.gaming-pass-hero-headline {
+  font-size: clamp(20px, 2.2vw, 25px);
+  font-weight: 750;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.gaming-pass-hero-subcopy {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.gaming-pass-hero-subcopy strong {
+  color: var(--ink);
+  font-weight: 660;
+}
+
+.gaming-pass-hero-footer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+}
+
+.gaming-pass-tracker-grid.is-multi .gaming-pass-hero-footer-meta {
+  justify-content: center;
+}
+
+.gaming-pass-reset-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 560;
+}
+
+.gaming-pass-hero-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.gaming-pass-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  overflow: hidden;
+}
+
+.gaming-pass-metrics.is-cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.gaming-pass-tracker-grid.is-multi .gaming-pass-metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: var(--paper);
+}
+
+.gaming-pass-metrics > div {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  min-width: 0;
+  align-content: start;
+}
+
+.gaming-pass-tracker-grid.is-single .gaming-pass-metrics > div + div {
+  border-left: 1px solid var(--line);
+}
+
+.gaming-pass-tracker-grid.is-multi .gaming-pass-metrics > div:nth-child(even) {
+  border-left: 1px solid var(--line);
+}
+
+.gaming-pass-tracker-grid.is-multi .gaming-pass-metrics > div:nth-child(n + 3) {
+  border-top: 1px solid var(--line);
+}
+
+.gaming-pass-metrics dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.gaming-pass-metrics dd {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+
+.gaming-pass-metrics dd.gaming-pass-metric-muted {
+  color: var(--muted);
+  font-weight: 620;
+}
+
+.gaming-pass-inline-link {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  justify-self: start;
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--forest);
+  cursor: pointer;
+}
+
+.gaming-pass-inline-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.gaming-pass-inline-link:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.gaming-pass-metrics small {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+.gaming-pass-inline-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.gaming-pass-rules {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.gaming-pass-rules summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 4px 0;
+}
+
+.gaming-pass-rules ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .gaming-pass-tracker-grid.is-single .gaming-pass-metrics.is-cols-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gaming-pass-tracker-grid.is-single .gaming-pass-metrics.is-cols-4 > div + div {
+    border-left: 0;
+  }
+
+  .gaming-pass-tracker-grid.is-single .gaming-pass-metrics.is-cols-4 > div:nth-child(even) {
+    border-left: 1px solid var(--line);
+  }
+
+  .gaming-pass-tracker-grid.is-single .gaming-pass-metrics.is-cols-4 > div:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+
+  .gaming-pass-tracker-grid.is-multi {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .gaming-pass-tracker-panel {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .gaming-pass-hero-panel {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+    gap: 14px;
+  }
+
+  .gaming-pass-hero-status-row,
+  .gaming-pass-hero-footer-meta {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 600px) {
+  .gaming-pass-preview-anchor {
+    position: static;
+  }
+
+  .gaming-pass-preview-popover {
+    left: 16px;
+    right: 16px;
+    top: 72px;
+    width: auto;
+  }
+}
+
+@media (max-width: 520px) {
+  .gaming-pass-ring-column {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.gaming-pass-ring-wrap {
+    width: 176px;
+    height: 176px;
+  }
+
+  .gaming-pass-tl-labels.is-three {
+    grid-template-columns: minmax(52px, 0.8fr) minmax(80px, 1.2fr) minmax(84px, 1fr);
+    gap: 6px 8px;
+  }
+
+  .gaming-pass-card-head {
+    flex-wrap: wrap;
+  }
+
+  .gaming-pass-tracker-grid.is-single .gaming-pass-metrics,
+  .gaming-pass-tracker-grid.is-multi .gaming-pass-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gaming-pass-tracker-grid .gaming-pass-metrics > div {
+    border-left: 0 !important;
+  }
+
+  .gaming-pass-tracker-grid .gaming-pass-metrics > div + div {
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 720px) {
+  .gaming-posts-section {
+    padding: 16px;
+  }
+
+  .gaming-posts-secondary-controls {
+    width: 100%;
+  }
+
+  .gaming-posts-search-wrap {
+    flex: 1 1 180px;
+  }
+
+  .gaming-post-row {
+    grid-template-columns: auto auto minmax(0, 1fr) 16px;
+    grid-template-rows: auto auto;
+    gap: 6px 8px;
+    padding: 12px 14px;
+  }
+
+  .gaming-post-game {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .gaming-post-cat {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .gaming-post-date {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .gaming-post-ext {
+    grid-column: 4;
+    grid-row: 1;
+  }
+
+  .gaming-post-title {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gaming-posts-refresh-btn .is-spinning {
+    animation: none;
+  }
+
+  .gaming-filter-chip,
+  .gaming-post-row,
+  .gaming-pass-ring-arc,
+  .gaming-pass-ring-excess {
+    transition: none;
+  }
+}

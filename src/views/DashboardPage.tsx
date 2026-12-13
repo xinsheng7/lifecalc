@@ -4,43 +4,59 @@ import { EMPTY_LISTS, LISTS_KEY, normalizeLists } from '@/src/state/lists';
 
 import { useMemo, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { NumberInput } from '@/src/components/common/NumberInput';
+import { Download, MoreHorizontal, Trash2, Upload } from 'lucide-react';
 import { PageHeader } from '@/src/components/common/PageHeader';
 import { LoadingLabel } from '@/src/components/common/LoadingIndicator';
+import { GameUpdatesSection } from '@/src/components/dashboard/GameUpdatesSection';
+import { NextGamesDashboardCard } from '@/src/components/dashboard/NextGamesDashboardCard';
+import { WorkDashboardCard } from '@/src/components/dashboard/WorkDashboardCard';
 import { F1DashboardCard } from '@/src/components/f1/F1DashboardCard';
 import { useLocalStorage } from '@/src/hooks/useLocalStorage';
-import { saveStorageBatch } from '@/src/state/storageClient';
+import { saveStorageBatch, usesLocalSqlite } from '@/src/state/storageClient';
 import { DEFAULT_PARKING_STATE, normalizeParkingState, PARKING_STORAGE_KEY } from '@/src/state/parking';
 import { DEFAULT_FAVORITE_TEAMS, DEFAULT_FAVORITE_COMPETITIONS, FOOTBALL_TEAMS_KEY, FOOTBALL_COMPETITIONS_KEY, normalizeFavoriteTeams, normalizeFavoriteCompetitions } from '@/src/state/footballFavorites';
 import { DEFAULT_FOOTBALL_PLAYERS, FOOTBALL_PLAYERS_KEY, normalizeFootballPlayers } from '@/src/state/footballPlayers';
 import { DEFAULT_POKEMON_GO_BAG, normalizePokemonGoBag, POKEMON_GO_BAG_KEY } from '@/src/state/pokemonGoBag';
+import { EMPTY_STOCKS, normalizeStocks } from '@/src/state/stocks';
+import { EMPTY_PORTFOLIO, normalizeStockPortfolio } from '@/src/state/stockPortfolio';
+import { DEFAULT_SALARY_STATE, normalizeSalaryState, SALARY_STORAGE_KEY } from '@/src/state/salary';
+import { DEFAULT_TAX_TRACKER_STATE, normalizeTaxTrackerState, TAX_TRACKER_KEY } from '@/src/state/taxTracker';
+import { DEFAULT_GAMING_HUB_STATE, GAMING_HUB_KEY, normalizeGamingHubState } from '@/src/state/gamingHub';
+import { BUCKET_LIST_KEY, DEFAULT_BUCKET_LIST_STATE, normalizeBucketListState } from '@/src/utils/bucketList';
+import {
+  BILLING_CYCLES_KEY,
+  DEFAULT_BILLING_CYCLE_SETTINGS,
+  EMPTY_PAYMENT_CHECKER_ENTRIES,
+  normalizeBillingCycleSettings,
+  normalizePaymentCheckerEntries,
+  PAYMENT_CHECKER_KEY,
+} from '@/src/utils/purchasePaymentTimeline';
+import { NBA_TEAMS_KEY, normalizeNbaTeams } from '@/src/hooks/useNbaTeams';
+import { NBA_TEAMS } from '@/src/data/nbaTeams';
+import type { NbaPlayerIdentity } from '@/src/types/nbaPlayers';
 import {
   DEFAULT_COMMUTE_STATE,
   DEFAULT_FINANCE_STATE,
   DEFAULT_GOALS_STATE,
   DEFAULT_TRAVEL_STATE,
   DEFAULT_WORK_LOG_STATE,
-  normalizeCommuteState,
   normalizeFinanceState,
   normalizeGoalsState,
   normalizeTravelState,
   normalizeWorkLogState,
 } from '@/src/state/defaults';
 import {
-  createCommuteScenarioCollection,
   createTravelScenarioCollection,
-  normalizeCommuteScenarioCollection,
   normalizeTravelScenarioCollection,
 } from '@/src/state/scenarios';
 import {
   createBackupFilename,
   createLifeCalcBackup,
+  NBA_PLAYERS_KEY,
   parseLifeCalcBackupText,
+  STOCK_PORTFOLIO_KEY,
+  STOCKS_STORAGE_KEY,
 } from '@/src/utils/backup';
-import {
-  calculateCommuteComparison,
-  calculateRouteCashCost,
-} from '@/src/utils/commuteCalculator';
 import { formatCurrency } from '@/src/utils/formatters';
 import { calculateEmergencyRunway } from '@/src/utils/runwayCalculator';
 import { calculateSubscriptionTotals } from '@/src/utils/subscriptionCalculator';
@@ -49,14 +65,13 @@ import {
   calculatePortfolioBalance,
   calculatePortfolioDailyInterest,
   calculatePortfolioFutureValue,
-  calculatePortfolioPurchaseOpportunityCost,
   calculateWeightedAnnualRate,
   getLiquidHoldings,
   getTrackedCommitment,
 } from '@/src/utils/yieldCalculator';
 
 interface DashboardPageProps {
-  onNavigate: (page: 'commute' | 'finance' | 'travel' | 'goals' | 'f1', section?: string) => void;
+  onNavigate: (page: 'finance' | 'travel' | 'goals' | 'work' | 'f1' | 'nba' | 'football' | 'gaming', section?: string) => void;
 }
 
 type BackupStatus = {
@@ -85,7 +100,10 @@ function MiniSparkline({ values, label }: { values: number[]; label: string }) {
       <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <polyline points={points} fill="none" vectorEffect="non-scaling-stroke" />
       </svg>
-      <small>Today <span>In 6 months</span></small>
+      <span className="mini-sparkline-scale">
+        <span><small>Today</small><strong>{formatCurrency(values[0])}</strong></span>
+        <span><small>In 6 months</small><strong>{formatCurrency(values[values.length - 1])}</strong></span>
+      </span>
     </span>
   );
 }
@@ -106,12 +124,17 @@ function setLastExportString(dateIso: string) {
   }
 }
 
+const DEFAULT_NBA_TEAM_IDS = NBA_TEAMS.map(t => t.id);
+const DEFAULT_NBA_PLAYERS: NbaPlayerIdentity[] = [];
+const normalizeBackupNbaPlayers = (value: unknown): NbaPlayerIdentity[] =>
+  Array.isArray(value)
+    ? value.filter(
+        (p): p is NbaPlayerIdentity =>
+          Boolean(p) && typeof p === 'object' && typeof (p as NbaPlayerIdentity).id === 'string' && typeof (p as NbaPlayerIdentity).name === 'string',
+      )
+    : DEFAULT_NBA_PLAYERS;
+
 export function DashboardPage({ onNavigate }: DashboardPageProps) {
-  const [legacyCommute] = useLocalStorage(
-    'lifecalc.commute',
-    DEFAULT_COMMUTE_STATE,
-    normalizeCommuteState,
-  );
   const [finance] = useLocalStorage(
     'lifecalc.finance',
     DEFAULT_FINANCE_STATE,
@@ -132,21 +155,12 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
     DEFAULT_TRAVEL_STATE,
     normalizeTravelState,
   );
-  const initialCommuteScenarios = useMemo(() => createCommuteScenarioCollection(legacyCommute), [legacyCommute]);
-  const [commuteScenarios] = useLocalStorage(
-    'lifecalc.commuteScenarios',
-    initialCommuteScenarios,
-    normalizeCommuteScenarioCollection,
-  );
   const initialTravelScenarios = useMemo(() => createTravelScenarioCollection(legacyTravel), [legacyTravel]);
   const [travelScenarios] = useLocalStorage(
     'lifecalc.travelScenarios',
     initialTravelScenarios,
     normalizeTravelScenarioCollection,
   );
-  const commute = commuteScenarios.items.find((item) => item.id === commuteScenarios.activeId)?.state
-    ?? commuteScenarios.items[0]?.state
-    ?? legacyCommute;
   const travel = travelScenarios.items.find((item) => item.id === travelScenarios.activeId)?.state
     ?? travelScenarios.items[0]?.state
     ?? legacyTravel;
@@ -157,10 +171,18 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
   const [footballPlayers] = useLocalStorage(FOOTBALL_PLAYERS_KEY, DEFAULT_FOOTBALL_PLAYERS, normalizeFootballPlayers);
   const [lists] = useLocalStorage(LISTS_KEY, EMPTY_LISTS, normalizeLists);
   const [pokemonGoBag] = useLocalStorage(POKEMON_GO_BAG_KEY, DEFAULT_POKEMON_GO_BAG, normalizePokemonGoBag);
+  const [stocks] = useLocalStorage(STOCKS_STORAGE_KEY, EMPTY_STOCKS, normalizeStocks);
+  const [stockPortfolio] = useLocalStorage(STOCK_PORTFOLIO_KEY, EMPTY_PORTFOLIO, normalizeStockPortfolio);
+  const [salaryRecords] = useLocalStorage(SALARY_STORAGE_KEY, DEFAULT_SALARY_STATE, normalizeSalaryState);
+  const [taxTracker] = useLocalStorage(TAX_TRACKER_KEY, DEFAULT_TAX_TRACKER_STATE, normalizeTaxTrackerState);
+  const [gamingHub] = useLocalStorage(GAMING_HUB_KEY, DEFAULT_GAMING_HUB_STATE, normalizeGamingHubState);
+  const [bucketList] = useLocalStorage(BUCKET_LIST_KEY, DEFAULT_BUCKET_LIST_STATE, normalizeBucketListState);
+  const [billingCycles] = useLocalStorage(BILLING_CYCLES_KEY, DEFAULT_BILLING_CYCLE_SETTINGS, normalizeBillingCycleSettings);
+  const [paymentChecker] = useLocalStorage(PAYMENT_CHECKER_KEY, EMPTY_PAYMENT_CHECKER_ENTRIES, normalizePaymentCheckerEntries);
+  const [nbaFavoriteTeams] = useLocalStorage(NBA_TEAMS_KEY, DEFAULT_NBA_TEAM_IDS, normalizeNbaTeams);
+  const [nbaFavoritePlayers] = useLocalStorage(NBA_PLAYERS_KEY, DEFAULT_NBA_PLAYERS, normalizeBackupNbaPlayers);
 
-  const [purchaseAmount, setPurchaseAmount] = useState(0);
-  const [fuelPriceOverride, setFuelPrice] = useState<number | null>(null);
-  const fuelPrice = fuelPriceOverride ?? commute.settings.fuelPricePerLiter;
+  const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [lastExported, setLastExported] = useState<string | null>(getLastExportString);
   const [backupStatus, setBackupStatus] = useState<BackupStatus>({
@@ -177,25 +199,10 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
     calculatePortfolioFutureValue(liquidHoldings, month * 365 / 12, month)
   ));
 
-  const routeACalculation = calculateRouteCashCost(commute.routeA, commute.settings.fuelPricePerLiter);
-  const routeBCalculation = calculateRouteCashCost(commute.routeB, commute.settings.fuelPricePerLiter);
-  const comparison = calculateCommuteComparison(commute.routeA, commute.routeB, commute.settings);
-  const tripsPerMonth = commute.settings.officeDaysPerMonth * commute.settings.tripsPerDay;
-  const overviewRoute = comparison.fasterRoute
-    ?? (routeACalculation.totalCashCost <= routeBCalculation.totalCashCost ? commute.routeA : commute.routeB);
-  const overviewCalculation = comparison.fasterCalculation
-    ?? (routeACalculation.totalCashCost <= routeBCalculation.totalCashCost ? routeACalculation : routeBCalculation);
-  const routeAName = commute.routeA.name.trim() || 'Route A';
-  const routeBName = commute.routeB.name.trim() || 'Route B';
-  const overviewRouteName = overviewRoute === commute.routeB ? routeBName : routeAName;
-  const monthlyCommuteCost = overviewCalculation.totalCashCost * tripsPerMonth;
-  const dailyCommuteCost = overviewCalculation.totalCashCost * commute.settings.tripsPerDay;
-  const commuteCoveredPercent = dailyCommuteCost > 0 ? (dailyEarnings / dailyCommuteCost) * 100 : 0;
-
   const subCalculation = calculateSubscriptionTotals(
     finance.subscriptions,
     weightedYield,
-    commute.settings.hourlyTimeValue ?? 30,
+    DEFAULT_COMMUTE_STATE.settings.hourlyTimeValue ?? 30,
   );
   const dueSoonRenewals = subCalculation.upcomingRenewals.filter(({ daysUntil }) => daysUntil <= 30);
   const runwayCalculation = calculateEmergencyRunway(
@@ -208,54 +215,109 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
   const travelCalculation = calculateTripBudget(travel.budget);
   const travelYieldDays = dailyEarnings > 0 ? Math.ceil(travelCalculation.totalTripCostMyr / dailyEarnings) : 0;
 
-  const purchaseOpportunity = calculatePortfolioPurchaseOpportunityCost(liquidHoldings, purchaseAmount, 365);
-  const cashAfterPurchase = Math.max(0, liquidCash - purchaseAmount);
-  const purchaseExcess = Math.max(0, purchaseAmount - liquidCash);
+  const localFolderBackupEnabled = usesLocalSqlite();
 
-  const whatIfRouteCalculation = calculateRouteCashCost(overviewRoute, fuelPrice);
-  const whatIfMonthlyCost = whatIfRouteCalculation.totalCashCost * tripsPerMonth;
-  const fuelMonthlyDifference = whatIfMonthlyCost - monthlyCommuteCost;
-  const fuelDifferenceLabel = Math.abs(fuelMonthlyDifference) < 0.005
-    ? 'No monthly change'
-    : `${formatCurrency(Math.abs(fuelMonthlyDifference))} ${fuelMonthlyDifference > 0 ? 'more' : 'less'} / month`;
+  const prepareBackupExport = () => {
+    const now = new Date();
+    const backup = createLifeCalcBackup(
+      DEFAULT_COMMUTE_STATE,
+      finance,
+      workLog,
+      travel,
+      now,
+      undefined,
+      travelScenarios,
+      goals,
+      parking,
+      footballTeams,
+      footballCompetitions,
+      footballPlayers,
+      pokemonGoBag,
+      lists,
+      {
+        stocks,
+        stockPortfolio,
+        salaryRecords,
+        taxTracker,
+        gamingHub,
+        bucketList,
+        billingCycles,
+        paymentChecker,
+        nbaFavoriteTeams,
+        nbaFavoritePlayers,
+      },
+    );
+    const filename = createBackupFilename(now);
+    const jsonText = JSON.stringify(backup, null, 2);
+    if (new Blob([jsonText], { type: 'application/json' }).size > MAX_BACKUP_BYTES) {
+      setBackupStatus({ tone: 'error', message: 'Your data is larger than the 5 MB backup limit.' });
+      return null;
+    }
+    return { filename, jsonText, now };
+  };
 
-  const handleExport = () => {
+  const downloadBackupFile = (filename: string, jsonText: string) => {
+    const blob = new Blob([jsonText], { type: 'application/json' });
+    const objectUrl = URL.createObjectURL(blob);
+    const downloadLink = document.createElement('a');
+    downloadLink.href = objectUrl;
+    downloadLink.download = filename;
+    document.body.appendChild(downloadLink);
+    downloadLink.click();
+    downloadLink.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+  };
+
+  const recordExportSuccess = (now: Date, message: string) => {
+    const iso = now.toISOString();
+    setLastExportString(iso);
+    setLastExported(iso);
+    setBackupStatus({ tone: 'success', message });
+  };
+
+  const handleExport = async () => {
+    setIsExporting(true);
     try {
-      const now = new Date();
-      const backup = createLifeCalcBackup(
-        commute,
-        finance,
-        workLog,
-        travel,
-        now,
-        commuteScenarios,
-        travelScenarios,
-        goals,
-        parking,
-        footballTeams,
-        footballCompetitions,
-        footballPlayers,
-        pokemonGoBag,
-        lists,
-      );
-      const filename = createBackupFilename(now);
-      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-      if (blob.size > MAX_BACKUP_BYTES) {
-        setBackupStatus({ tone: 'error', message: 'Your data is larger than the 5 MB backup limit.' });
-        return;
+      const prepared = prepareBackupExport();
+      if (!prepared) return;
+
+      if (localFolderBackupEnabled) {
+        try {
+          const response = await fetch('/api/storage/backups', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              filename: prepared.filename,
+              content: prepared.jsonText,
+            }),
+          });
+          if (response.ok) {
+            recordExportSuccess(
+              prepared.now,
+              `Saved ${prepared.filename} to data/backups/json/`,
+            );
+            return;
+          }
+        } catch {
+          // Fall back to standard browser download when local backup route is unavailable.
+        }
       }
-      const objectUrl = URL.createObjectURL(blob);
-      const downloadLink = document.createElement('a');
-      downloadLink.href = objectUrl;
-      downloadLink.download = filename;
-      document.body.appendChild(downloadLink);
-      downloadLink.click();
-      downloadLink.remove();
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
-      const iso = now.toISOString();
-      setLastExportString(iso);
-      setLastExported(iso);
-      setBackupStatus({ tone: 'success', message: `Exported ${filename}` });
+
+      downloadBackupFile(prepared.filename, prepared.jsonText);
+      recordExportSuccess(prepared.now, `Exported ${prepared.filename}`);
+    } catch {
+      setBackupStatus({ tone: 'error', message: 'LifeCalc could not create the backup file.' });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleDownloadCopy = () => {
+    try {
+      const prepared = prepareBackupExport();
+      if (!prepared) return;
+      downloadBackupFile(prepared.filename, prepared.jsonText);
+      recordExportSuccess(prepared.now, `Exported ${prepared.filename}`);
     } catch {
       setBackupStatus({ tone: 'error', message: 'LifeCalc could not create the backup file.' });
     }
@@ -276,7 +338,8 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
     try {
       const parsed = parseLifeCalcBackupText(await file.text());
       const confirmed = window.confirm(
-        'Import this backup? Your saved commute, finance, travel, goals, work log, and included parking records, football favorites and Pokémon GO bag will be updated.',
+        'Import this backup? Your saved finance (transactions, salary, tax receipts, bucket list), stocks, travel, goals, work log, gaming hub, parking records, sports favorites, and Pokémon GO bag will be updated.'
+        + (finance.ledger && !parsed.finance.ledger ? ' This backup predates transaction tracking. It will replace the current ledger with the older finance state.' : ''),
       );
       if (!confirmed) return;
 
@@ -297,9 +360,17 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
         ...(parsed.footballPlayers !== null ? { [FOOTBALL_PLAYERS_KEY]: parsed.footballPlayers } : {}),
         ...(parsed.lists !== null ? { [LISTS_KEY]: parsed.lists } : {}),
         ...(parsed.pokemonGoBag !== null ? { [POKEMON_GO_BAG_KEY]: parsed.pokemonGoBag } : {}),
+        ...(parsed.stocks !== null ? { [STOCKS_STORAGE_KEY]: parsed.stocks } : {}),
+        ...(parsed.stockPortfolio !== null ? { [STOCK_PORTFOLIO_KEY]: parsed.stockPortfolio } : {}),
+        ...(parsed.salaryRecords !== null ? { [SALARY_STORAGE_KEY]: parsed.salaryRecords } : {}),
+        ...(parsed.taxTracker !== null ? { [TAX_TRACKER_KEY]: parsed.taxTracker } : {}),
+        ...(parsed.gamingHub !== null ? { [GAMING_HUB_KEY]: parsed.gamingHub } : {}),
+        ...(parsed.bucketList !== null ? { [BUCKET_LIST_KEY]: parsed.bucketList } : {}),
+        ...(parsed.billingCycles !== null ? { [BILLING_CYCLES_KEY]: parsed.billingCycles } : {}),
+        ...(parsed.paymentChecker !== null ? { [PAYMENT_CHECKER_KEY]: parsed.paymentChecker } : {}),
+        ...(parsed.nbaFavoriteTeams !== null ? { [NBA_TEAMS_KEY]: parsed.nbaFavoriteTeams } : {}),
+        ...(parsed.nbaFavoritePlayers !== null ? { [NBA_PLAYERS_KEY]: parsed.nbaFavoritePlayers } : {}),
       });
-      setFuelPrice(parsed.commute.settings.fuelPricePerLiter);
-      setPurchaseAmount(0);
       setBackupStatus(persisted
         ? { tone: 'success', message: `Imported ${file.name}.` }
         : { tone: 'neutral', message: `Import is not confirmed saved. Check the storage notice; any queued changes will retry automatically.` });
@@ -328,11 +399,20 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
         [PARKING_STORAGE_KEY]: null,
         [FOOTBALL_TEAMS_KEY]: null,
         [FOOTBALL_COMPETITIONS_KEY]: null,
+        [FOOTBALL_PLAYERS_KEY]: null,
         [POKEMON_GO_BAG_KEY]: null,
         [LISTS_KEY]: null,
+        [STOCKS_STORAGE_KEY]: null,
+        [STOCK_PORTFOLIO_KEY]: null,
+        [SALARY_STORAGE_KEY]: null,
+        [TAX_TRACKER_KEY]: null,
+        [GAMING_HUB_KEY]: null,
+        [BUCKET_LIST_KEY]: null,
+        [BILLING_CYCLES_KEY]: null,
+        [PAYMENT_CHECKER_KEY]: null,
+        [NBA_TEAMS_KEY]: null,
+        [NBA_PLAYERS_KEY]: null,
       });
-      setFuelPrice(DEFAULT_COMMUTE_STATE.settings.fuelPricePerLiter);
-      setPurchaseAmount(0);
       if (persisted) {
         try { window.localStorage.removeItem(LAST_EXPORT_KEY); } catch { /* Non-essential metadata. */ }
         setLastExported(null);
@@ -351,9 +431,6 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
         eyebrow="LifeCalc home"
         title="Your everyday overview."
         description="A little clarity for whatever comes next."
-        control={(
-          <a className="dashboard-try-link" href="#quick-what-if-title">Try a quick what-if <span aria-hidden="true">↗</span></a>
-        )}
       />
 
       <dl className="dashboard-kpis" aria-label="Key numbers">
@@ -362,22 +439,16 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
         <div><dt>Current trip budget</dt><dd>{formatCurrency(travelCalculation.totalTripCostMyr)}</dd><small>{travel.budget.destinationName || 'Your active trip'} · estimated total</small></div>
       </dl>
 
-      <section className="dashboard-synergy-card dashboard-synergy-featured" aria-labelledby="dashboard-synergy-title">
-        <div className="synergy-main">
-          <p className="eyebrow" id="dashboard-synergy-title">Lifestyle trade-offs</p>
-          <div className="synergy-coverage"><strong>{dailyCommuteCost > 0 ? `${commuteCoveredPercent.toFixed(0)}%` : '—'}</strong><h2>{dailyCommuteCost > 0 ? 'of your daily commute covered by cash yield' : 'No daily commute cost to cover'}</h2></div>
-          {dailyCommuteCost > 0 ? <progress className="synergy-progress" max={100} value={Math.min(100, Math.max(0, commuteCoveredPercent))} aria-label="Daily commute covered by yield" aria-valuetext={`${commuteCoveredPercent.toFixed(1)}% coverage${commuteCoveredPercent > 100 ? ', commute fully covered' : ''}`} /> : null}
-          <details className="dashboard-assumptions">
-            <summary>How this is calculated</summary>
-            <p>Daily liquid cash yield ÷ daily commute cost × 100. Using {overviewRouteName}, {commute.settings.tripsPerDay} {commute.settings.tripsPerDay === 1 ? 'trip' : 'trips'} per office day at {formatCurrency(commute.settings.fuelPricePerLiter)}/L. The bar fills at 100%; the percentage includes any surplus. Yield is an estimate at your current rates.</p>
-          </details>
-        </div>
-        <dl className="synergy-stats">
-          <div><dt>Daily yield</dt><dd className="positive-value">+{formatCurrency(dailyEarnings)}</dd></div>
-          <div><dt>Daily commute</dt><dd>{formatCurrency(dailyCommuteCost)}</dd></div>
-          {dailyCommuteCost > 0 && dailyEarnings >= dailyCommuteCost ? <div><dt>Daily surplus</dt><dd className="positive-value">+{formatCurrency(dailyEarnings - dailyCommuteCost)}</dd></div> : null}
-        </dl>
-      </section>
+      {dueSoonRenewals.length > 0 ? (
+        <section className="dashboard-renewal-strip" aria-labelledby="dashboard-renewals-title">
+          <div>
+
+            <h2 id="dashboard-renewals-title">{dueSoonRenewals.length} {dueSoonRenewals.length === 1 ? 'commitment' : 'commitments'} due or overdue</h2>
+            <p>Next 30 days · {dueSoonRenewals.slice(0, 3).map(({ item, daysUntil }) => `${item.name} (${daysUntil < 0 ? `${Math.abs(daysUntil)}d overdue` : `${daysUntil}d`})`).join(' · ')}</p>
+          </div>
+          <button type="button" onClick={() => onNavigate('finance', 'subscriptions')}>Review renewals</button>
+        </section>
+      ) : null}
 
       <div className="dashboard-module-grid">
         <section className="dashboard-module-card dashboard-finance-card" aria-labelledby="dashboard-finance-title">
@@ -405,7 +476,7 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
           </div>
         </section>
 
-        <F1DashboardCard onOpen={(tab) => onNavigate('f1', tab)} />
+
 
         <section className="dashboard-module-card dashboard-travel-card" aria-labelledby="dashboard-travel-title">
           <div className="dashboard-module-heading">
@@ -422,86 +493,97 @@ export function DashboardPage({ onNavigate }: DashboardPageProps) {
               <dd className="stat-value">{formatCurrency(travelCalculation.costPerPersonMyr)}</dd>
             </div> : null}
             <div className="dashboard-stat-row">
-              <dt><span>Yield funding</span><small>from liquid cash</small></dt>
+              <dt><span>Yield to fund trip</span><small>{dailyEarnings > 0 ? `At +${formatCurrency(dailyEarnings)}/day cash yield` : 'Add yield in Finance to estimate'}</small></dt>
               <dd className="stat-value">{dailyEarnings > 0 ? `${travelYieldDays.toLocaleString()} days` : '—'}</dd>
             </div>
           </dl>
-          <details className="dashboard-assumptions"><summary>About yield funding</summary><p>Estimated trip budget ÷ current daily liquid cash yield, rounded up. Assumes a constant yield with no compounding or withdrawals; the same yield cannot fund both travel and commuting at once.{dailyEarnings <= 0 ? ' Add a yield-bearing cash account in Finance to estimate funding time.' : ''}</p></details>
+          <details className="dashboard-assumptions"><summary>About yield funding</summary><p>Estimated trip budget ÷ current daily liquid cash yield, rounded up. Assumes a constant yield with no compounding or withdrawals.{dailyEarnings <= 0 ? ' Add a yield-bearing cash account in Finance to estimate funding time.' : ''}</p></details>
         </section>
 
-      <section className="dashboard-what-if-card" aria-labelledby="quick-what-if-title">
-        <div className="dashboard-card-heading">
-          <div><p className="eyebrow">Quick what-if <span className="what-if-badge">Sandbox</span></p><h2 id="quick-what-if-title" tabIndex={-1}>Try a different number.</h2></div>
-        </div>
-        <p className="what-if-reassurance">Explore a purchase or fuel price. Your saved plans stay unchanged.</p>
-
-        <div className="quick-what-if-grid">
-          <article className="what-if-panel">
-            <NumberInput
-              id="dashboard-purchase-amount"
-              label="Purchase amount"
-              value={purchaseAmount}
-              onChange={setPurchaseAmount}
-              prefix="RM"
-              step={100}
-            />
-            <dl className="what-if-results">
-              <div><dt>{purchaseExcess > 0 ? 'Above liquid cash' : 'Cash left'}</dt><dd className={purchaseExcess > 0 ? 'what-if-warning-value' : ''}>{formatCurrency(purchaseExcess > 0 ? purchaseExcess : cashAfterPurchase)}</dd></div>
-              <div><dt>1-year interest forgone</dt><dd>{purchaseExcess > 0 || liquidCash === 0 ? '—' : formatCurrency(purchaseOpportunity.lostInterest)}</dd></div>
-            </dl>
-          </article>
-
-          <article className="what-if-panel">
-            <NumberInput
-              id="dashboard-fuel-price"
-              label="Fuel price"
-              value={fuelPrice}
-              onChange={setFuelPrice}
-              prefix="RM"
-              suffix="/ L"
-              step={0.01}
-            />
-            <dl className="what-if-results">
-              <div><dt>Change from today</dt><dd>{tripsPerMonth > 0 ? fuelDifferenceLabel : `${formatCurrency(whatIfRouteCalculation.totalCashCost)} / trip`}</dd></div>
-              <div><dt>{overviewRouteName} monthly cost</dt><dd>{formatCurrency(whatIfMonthlyCost)}</dd></div>
-            </dl>
-          </article>
-        </div>
-      </section>
+        <NextGamesDashboardCard
+          onOpenNba={() => onNavigate('nba')}
+          onOpenFootball={() => onNavigate('football')}
+        />
+        <F1DashboardCard onOpen={(tab) => onNavigate('f1', tab)} />
       </div>
 
-      {dueSoonRenewals.length > 0 ? (
-        <section className="dashboard-renewal-strip" aria-labelledby="dashboard-renewals-title">
-          <div>
-            <p className="eyebrow">Renewals needing attention</p>
-            <h2 id="dashboard-renewals-title">{dueSoonRenewals.length} {dueSoonRenewals.length === 1 ? 'commitment' : 'commitments'} due or overdue</h2>
-            <p>Next 30 days · {dueSoonRenewals.slice(0, 3).map(({ item, daysUntil }) => `${item.name} (${daysUntil < 0 ? `${Math.abs(daysUntil)}d overdue` : `${daysUntil}d`})`).join(' · ')}</p>
-          </div>
-          <button type="button" onClick={() => onNavigate('finance', 'subscriptions')}>Review renewals</button>
-        </section>
-      ) : null}
+      <WorkDashboardCard workLog={workLog} onOpen={() => onNavigate('work')} />
+
+      <GameUpdatesSection onOpenGamingHub={() => onNavigate('gaming')} />
 
       <section className="dashboard-backup-card" aria-labelledby="backup-title">
-        <div className="dashboard-backup-copy">
-          <p className="eyebrow">Your data</p>
-          <h2 id="backup-title">Backup & restore</h2>
-          <p>Export your calculators, goal plan, travel budget, work log, and parking records into one JSON file. Importing or resetting always asks before replacing anything.</p>
+        <div className="dashboard-backup-header">
+          <div className="dashboard-backup-heading">
+            <p className="dashboard-backup-eyebrow">Local data</p>
+            <h2 id="backup-title">Backup &amp; restore</h2>
+          </div>
+
+          <div className="backup-actions">
+            <button
+              className="backup-button backup-button-primary"
+              type="button"
+              disabled={isExporting || isImporting}
+              aria-busy={isExporting}
+              onClick={() => void handleExport()}
+            >
+              <Download size={14} strokeWidth={2.2} aria-hidden="true" />
+              <span>Export data</span>
+            </button>
+            <details className="backup-more">
+              <summary aria-label="More backup actions">
+                <MoreHorizontal size={16} strokeWidth={2.2} aria-hidden="true" />
+              </summary>
+              <div className="backup-more-menu">
+                <button
+                  className="backup-button"
+                  type="button"
+                  disabled={isExporting || isImporting}
+                  onClick={handleDownloadCopy}
+                >
+                  <Download size={14} strokeWidth={2.1} aria-hidden="true" />
+                  <span>Download JSON copy</span>
+                </button>
+                <button
+                  className="backup-button"
+                  type="button"
+                  disabled={isExporting || isImporting}
+                  aria-busy={isImporting}
+                  onClick={() => importInputRef.current?.click()}
+                >
+                  <Upload size={14} strokeWidth={2.1} aria-hidden="true" />
+                  <span>{isImporting ? <LoadingLabel>Working…</LoadingLabel> : 'Import data'}</span>
+                </button>
+                <button
+                  className="backup-button backup-button-danger"
+                  type="button"
+                  disabled={isExporting || isImporting}
+                  onClick={handleReset}
+                >
+                  <Trash2 size={14} strokeWidth={2.1} aria-hidden="true" />
+                  <span>Reset all data</span>
+                </button>
+              </div>
+            </details>
+            <input ref={importInputRef} type="file" accept=".json,application/json" hidden onChange={handleImport} />
+          </div>
+        </div>
+
+        <p className="dashboard-backup-description">
+          {localFolderBackupEnabled
+            ? 'Export all saved LifeCalc records into data/backups/json/ as a JSON file. Importing or resetting always asks before replacing anything.'
+            : 'Export all saved LifeCalc records into one JSON file. Importing or resetting always asks before replacing anything.'}
+        </p>
+
+        <div className="dashboard-backup-footer">
+          <p className={`backup-status backup-status-${backupStatus.tone}`} aria-live="polite">
+            {backupStatus.message}
+          </p>
           {lastExported ? (
-            <small className="last-backup-badge">Last exported: {new Date(lastExported).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })}</small>
+            <span className="last-backup-badge">
+              Last exported: {new Date(lastExported).toLocaleDateString('en-MY', { day: 'numeric', month: 'short', year: 'numeric' })}
+            </span>
           ) : null}
         </div>
-        <div className="backup-actions">
-          <button className="backup-button backup-button-primary" type="button" onClick={handleExport}>Export data</button>
-          <details className="backup-more">
-            <summary aria-label="More backup actions">•••</summary>
-            <div className="backup-more-menu">
-              <button className="backup-button" type="button" disabled={isImporting} aria-busy={isImporting} onClick={() => importInputRef.current?.click()}>{isImporting ? <LoadingLabel>Working…</LoadingLabel> : 'Import data'}</button>
-              <button className="backup-button backup-button-danger" type="button" disabled={isImporting} onClick={handleReset}>Reset all data</button>
-            </div>
-          </details>
-          <input ref={importInputRef} type="file" accept=".json,application/json" hidden onChange={handleImport} />
-        </div>
-        <p className={`backup-status backup-status-${backupStatus.tone}`} aria-live="polite">{backupStatus.message}</p>
       </section>
     </div>
   );

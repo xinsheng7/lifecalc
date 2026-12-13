@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { TravelMoneyInput } from '@/src/components/travel/TravelMoneyInput';
+import { TripAirportCard } from '@/src/components/travel/TripAirportCard';
 import { TripBudgetCard } from '@/src/components/travel/TripBudgetCard';
 import { DEFAULT_TRAVEL_STATE } from '@/src/state/defaults';
 import { calculateTripBudget } from '@/src/utils/travelCalculator';
@@ -46,13 +47,51 @@ it('keeps MYR trip cost and transport equivalent when changing entry or destinat
       <TripBudgetCard budget={budget} calculation={calculation} onChange={setBudget} /></>;
   }
   render(<Planner />);
-  fireEvent.click(screen.getByText(/Currency settings/, { selector: 'summary > span' }));
+
+  // Trip details and Currency settings both open as popout dialogs.
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /Trip details/i }));
+  expect(screen.getByRole('dialog', { name: 'Trip details' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Destination')).toHaveValue('Tokyo, Japan');
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: /Currency settings/i }));
+  expect(screen.getByRole('dialog', { name: 'Currency settings' })).toBeInTheDocument();
   const before = screen.getByTestId('total').textContent;
   fireEvent.click(screen.getByRole('button', { name: 'Ringgit (RM)' }));
   expect(screen.getByTestId('total')).toHaveTextContent(before!);
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+
+  fireEvent.click(screen.getByRole('button', { name: /Flights & accommodation/i }));
   expect(screen.getByLabelText('Hotel / Accommodation (per night)')).toHaveValue('496.00');
   expect(screen.getByLabelText('Flights & long-distance transit')).toHaveValue('3,200.00');
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+
+  fireEvent.click(screen.getByRole('button', { name: /Currency settings/i }));
   fireEvent.change(screen.getByLabelText('Expense currency'), { target: { value: 'MYR' } });
   expect(screen.getByTestId('total')).toHaveTextContent(before!);
   expect(screen.queryByRole('group', { name: 'Currency entry mode' })).not.toBeInTheDocument();
+});
+
+it('opens Your flight route as a popout dialog and keeps summary copy grouped beside the action button', () => {
+  function RouteCard() {
+    const [itinerary, setItinerary] = useState(DEFAULT_TRAVEL_STATE.itinerary);
+    return <TripAirportCard itinerary={itinerary} onChange={setItinerary} />;
+  }
+  const { container } = render(<RouteCard />);
+
+  const summary = container.querySelector('.budget-flight-summary');
+  expect(summary?.querySelector('.budget-flight-copy .travel-itinerary-note')).toHaveTextContent('Route details do not change your budget.');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Add route' }));
+  expect(screen.getByRole('dialog', { name: 'Your flight route' })).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Departure airport'), { target: { value: 'KUL' } });
+  fireEvent.change(screen.getByLabelText('Arrival airport'), { target: { value: 'NRT' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Edit route' })).toBeInTheDocument();
+  expect(container.querySelector('.budget-flight-title')).toHaveTextContent('KUL → Tokyo');
 });

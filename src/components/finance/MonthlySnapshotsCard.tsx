@@ -1,3 +1,5 @@
+import { Pencil, Trash2 } from 'lucide-react';
+import { AppDrawer, DrawerActions } from '@/src/components/common/AppDrawer';
 import { useState } from 'react';
 import { ScrollRegion } from '@/src/components/common/ScrollRegion';
 import type { FormEvent } from 'react';
@@ -67,6 +69,7 @@ export function MonthlySnapshotsCard({ holdings, snapshots, onChange }: Props) {
   const [contributions, setContributions] = useState('');
   const [notes, setNotes] = useState('');
   const [editingMonth, setEditingMonth] = useState<string | null>(null);
+  const [editorOpen,setEditorOpen]=useState(false);
   const [deleted, setDeleted] = useState<FinancialSnapshot | null>(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -119,6 +122,7 @@ export function MonthlySnapshotsCard({ holdings, snapshots, onChange }: Props) {
           .sort((a, b) => a.month.localeCompare(b.month));
       });
       setEditingMonth(month);
+      if(persisted)setEditorOpen(false);
       setStatus(persisted ? `${formatSnapshotMonth(month)} snapshot saved.` : 'Save is not confirmed. Check the storage notice before closing LifeCalc.');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The snapshot could not be saved. Your form is still available; retry saving.');
@@ -128,6 +132,7 @@ export function MonthlySnapshotsCard({ holdings, snapshots, onChange }: Props) {
   };
 
   const edit = (snapshot: FinancialSnapshot) => {
+    setEditorOpen(true);
     setEditingMonth(snapshot.month);
     setMonth(snapshot.month);
     setBalances({ cash: snapshot.cash, fixedDeposits: snapshot.fixedDeposits, stocks: snapshot.stocks, epf: snapshot.epf, liabilities: snapshot.liabilities });
@@ -136,7 +141,7 @@ export function MonthlySnapshotsCard({ holdings, snapshots, onChange }: Props) {
       ? '' : String(snapshot.netContributions));
     setNotes(snapshot.notes);
     setError('');
-    setStatus(`Editing ${formatSnapshotMonth(snapshot.month)}. Update the form above.`);
+    setStatus(`Editing ${formatSnapshotMonth(snapshot.month)}. Update the drawer.`);
     document.getElementById('snapshot-editor-title')?.focus();
   };
 
@@ -190,12 +195,8 @@ export function MonthlySnapshotsCard({ holdings, snapshots, onChange }: Props) {
         ) : <div className="snapshot-empty"><strong>Start with your first month.</strong><p>Save your balances below to establish a baseline. Your next snapshot will show what changed.</p></div>}
       </section>
 
-      <section className="snapshot-card" aria-labelledby="snapshot-editor-title">
-        <div className="card-heading-row">
-          <div><p className="eyebrow">Record actual balances</p><h2 id="snapshot-editor-title" tabIndex={-1}>{editingMonth ? `Edit ${formatSnapshotMonth(editingMonth)}` : 'Save a monthly snapshot'}</h2></div>
-          {editingMonth ? <button className="snapshot-button" type="button" disabled={busy} onClick={startNew}>New snapshot</button> : null}
-        </div>
-        <form onSubmit={(event) => { void save(event); }}>
+      <button type="button" className="ui-button ui-secondary" onClick={()=>{startNew();setEditorOpen(true);}}>+ Add snapshot</button>
+      <AppDrawer open={editorOpen} title={editingMonth?'Edit snapshot':'Add snapshot'} onClose={()=>setEditorOpen(false)} onSubmit={event=>void save(event)} busy={busy} className="finance-page" footer={<DrawerActions onCancel={()=>setEditorOpen(false)} busy={busy} label={editingMonth?'Save changes':'Save snapshot'}/>}>
           <fieldset disabled={busy} className="snapshot-fieldset">
             <div className="snapshot-form-toolbar">
               <div className="input-group"><label className="input-label" htmlFor="snapshot-month">Snapshot month</label><span className="input-control"><input id="snapshot-month" type="month" required min="0001-01" max={getSnapshotMonth()} disabled={editingMonth !== null} value={month} onChange={(event) => setMonth(event.target.value)} /></span></div>
@@ -212,12 +213,8 @@ export function MonthlySnapshotsCard({ holdings, snapshots, onChange }: Props) {
             </div>
             <p className="snapshot-help">Include new savings and employee/employer EPF contributions; subtract money spent or withdrawn from tracked assets, including debt repayments. Exclude interest, dividends, market gains and transfers between tracked accounts. If months are skipped, enter the total since the previous recorded snapshot.</p>
             <div className="input-group"><label className="input-label" htmlFor="snapshot-notes">Snapshot notes</label><textarea id="snapshot-notes" className="snapshot-notes" rows={2} maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Optional: bonus, withdrawal, updated stock valuation…" /></div>
-            <div className="snapshot-save-row"><span>Preview net worth <strong>{formatCurrency(previewAssets - balances.liabilities)}</strong></span><button type="submit" className="snapshot-button snapshot-button-primary">{busy ? 'Saving…' : editingMonth ? 'Save changes' : 'Save snapshot'}</button></div>
-          </fieldset>
-        </form>
-        {error ? <p role="alert" className="snapshot-error">{error}</p> : null}
-        <p role="status" className="snapshot-status" aria-live="polite">{status}</p>
-      </section>
+            <div className="snapshot-save-row"><span>Preview net worth <strong>{formatCurrency(previewAssets - balances.liabilities)}</strong></span></div>
+          </fieldset>{error&&<p role="alert" className="snapshot-error">{error}</p>}</AppDrawer><p role="status" className="snapshot-status">{status}</p>
 
       {rows.length > 0 ? <section className="snapshot-card" aria-labelledby="snapshot-history-title">
         <div className="card-heading-row"><div><p className="eyebrow">Month by month</p><h2 id="snapshot-history-title">Snapshot history</h2></div></div>
@@ -227,7 +224,7 @@ export function MonthlySnapshotsCard({ holdings, snapshots, onChange }: Props) {
             <caption className="sr-only">Monthly assets, liabilities, net worth and changes in RM</caption>
             <thead><tr><th scope="col">Month / actions</th><th scope="col">Cash</th><th scope="col">FD</th><th scope="col">Stocks</th><th scope="col">EPF</th><th scope="col">Liabilities</th><th scope="col">Net worth</th><th scope="col">Change</th><th scope="col">Net added</th><th scope="col">Est. return / other</th></tr></thead>
             <tbody>{[...rows].reverse().map((row) => <tr key={row.snapshot.month}>
-              <th scope="row">{formatSnapshotMonth(row.snapshot.month)}{row.snapshot.notes ? <small>{row.snapshot.notes}</small> : null}<div className="snapshot-row-actions"><button type="button" disabled={busy} onClick={() => edit(row.snapshot)} aria-label={`Edit ${formatSnapshotMonth(row.snapshot.month)} snapshot`}>Edit</button><button type="button" disabled={busy} onClick={() => { void remove(row.snapshot); }} aria-label={`Delete ${formatSnapshotMonth(row.snapshot.month)} snapshot`}>Delete</button></div></th>
+              <th scope="row">{formatSnapshotMonth(row.snapshot.month)}{row.snapshot.notes ? <small>{row.snapshot.notes}</small> : null}<div className="snapshot-row-actions"><button type="button" disabled={busy} onClick={() => edit(row.snapshot)} aria-label={`Edit ${formatSnapshotMonth(row.snapshot.month)} snapshot`}><Pencil size={16} aria-hidden="true"/></button><button type="button" disabled={busy} onClick={() => { void remove(row.snapshot); }} aria-label={`Delete ${formatSnapshotMonth(row.snapshot.month)} snapshot`}><Trash2 size={16} aria-hidden="true"/></button></div></th>
               <td>{formatCurrency(row.snapshot.cash)}</td><td>{formatCurrency(row.snapshot.fixedDeposits)}</td><td>{formatCurrency(row.snapshot.stocks)}</td><td>{formatCurrency(row.snapshot.epf)}</td><td>{formatCurrency(row.snapshot.liabilities)}</td>
               <td><strong>{formatCurrency(snapshotAssets(row.snapshot) - row.snapshot.liabilities)}</strong></td><td>{signedCurrency(row.netWorthChange)}</td><td>{signedCurrency(row.netContributions)}</td><td>{signedCurrency(row.estimatedReturn)}</td>
             </tr>)}</tbody>

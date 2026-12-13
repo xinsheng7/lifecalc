@@ -1,6 +1,7 @@
 import { LoadingImage } from '../common/LoadingIndicator';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { openModalWithScrollLock } from '@/src/utils/scrollLock';
+import { useDialogBackdropDismiss } from '@/src/utils/dialogBackdrop';
 import tracks from '@/src/data/f1Tracks.json';
 import { trackFacts } from '@/src/data/f1TrackFacts';
 import { F1Icon } from './F1Icon';
@@ -10,7 +11,7 @@ import { F1TrackWinners } from './F1TrackWinners';
 export function F1TrackOutline({ id, name }: { id?: string; name: string }) {
   const [failed, setFailed] = useState(false);
   const src = (tracks as Record<string, string>)[id ?? '']?.replace('/tracks/', '/tracks_outline/');
-  return src && !failed ? <LoadingImage className="f1-summary-track" src={src} alt={`${name} track layout`} width={128} height={80} loading="lazy" decoding="async" onError={() => setFailed(true)} /> : null;
+  return src && !failed ? <LoadingImage className="f1-summary-track" src={src} alt={`${name} track layout`} width={136} height={72} loading="lazy" decoding="async" onError={() => setFailed(true)} /> : null;
 }
 
 export function F1TrackImage({ id, name, tooltipSide = 'left' }: { id?: string; name: string; tooltipSide?: 'left' | 'right' }) {
@@ -21,6 +22,7 @@ export function F1TrackImage({ id, name, tooltipSide = 'left' }: { id?: string; 
   const triggerRef = useRef<HTMLButtonElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const backdropDismiss = useDialogBackdropDismiss(() => dialogRef.current?.close());
   const bodyRef = useRef<HTMLDivElement>(null);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const titleId = useId();
@@ -79,7 +81,7 @@ export function F1TrackImage({ id, name, tooltipSide = 'left' }: { id?: string; 
     return () => { dialog?.close(); unlock(); };
   }, [open]);
 
-  if (!src || failed) return <span className="f1-track-image"><span className="f1-track-unavailable"><F1Icon name="flag" /><small>Layout unavailable</small></span></span>;
+  if (!src || failed) return <span className="f1-track-image"><span className="f1-track-unavailable"><F1Icon name="circuit" /><small>Layout unavailable</small></span></span>;
   return <>
     <button ref={triggerRef} type="button" className="f1-track-image f1-track-button" aria-label={`Explore ${name} circuit`} aria-haspopup="dialog" aria-describedby={preview && !open ? tooltipId : undefined}
       onPointerEnter={event => { keepPreview(); if (event.pointerType === 'mouse' && matchMedia('(hover: hover)').matches) setPreview(true); }}
@@ -93,11 +95,7 @@ export function F1TrackImage({ id, name, tooltipSide = 'left' }: { id?: string; 
       {facts ? <small>{facts.length} · First F1 GP {facts.debut}</small> : null}<span>Click for circuit details</span>
       </div>
     </div>
-    <dialog ref={dialogRef} className={`f1-track-preview${enlarged ? ' f1-track-enlarged' : ' f1-track-details'}`} aria-labelledby={titleId} onClose={() => setOpen(false)} onClick={event => {
-      if (event.target !== event.currentTarget) return;
-      const bounds = event.currentTarget.getBoundingClientRect();
-      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) event.currentTarget.close();
-    }}>
+    <dialog ref={dialogRef} className={`f1-track-preview${enlarged ? ' f1-track-enlarged' : ' f1-track-details'}`} aria-labelledby={titleId} onClose={() => setOpen(false)} {...backdropDismiss}>
       <div className="f1-track-preview-heading"><div><small>{enlarged ? 'Circuit layout' : 'Explore the circuit'}</small><h2 id={titleId}>{name}</h2></div><button type="button" aria-label="Close track preview" autoFocus onClick={() => dialogRef.current?.close()}><F1Icon name="close" /></button></div>
       <div ref={bodyRef} className="f1-track-modal-body scrollbar-subtle" role="region" aria-label={enlarged ? 'Enlarged circuit layout' : 'Circuit information'} tabIndex={0}>
         {open ? enlarged ? <>

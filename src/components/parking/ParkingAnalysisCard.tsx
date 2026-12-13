@@ -24,6 +24,7 @@ export function ParkingAnalysisCard({ analysis: a, firstDate, now = new Date(), 
   const maxDay = Math.max(1, ...a.dayOfWeekStats.map(d => d.count));
   const maxTime = Math.max(1, ...a.timeOfDayStats.map(t => t.count));
   const unknown = a.timeOfDayStats.find(t => t.period === 'unknown')?.count ?? 0;
+  const workDayNames = a.dayOfWeekStats.filter(day => day.isWorkDay).map(day => day.shortName).join(', ');
   const elapsedMinutes = firstDate ? Math.max(0, Math.floor((now.getTime() - Date.parse(firstDate)) / 60_000)) : 0;
   const elapsed = `${Math.floor(elapsedMinutes / 1440)} days ${Math.floor(elapsedMinutes % 1440 / 60)} hours ${elapsedMinutes % 60} minutes`;
   const select = (filter: ParkingFilter) => onSelectFilter(activeFilter?.type === filter.type && activeFilter.value === filter.value ? null : filter);
@@ -32,8 +33,10 @@ export function ParkingAnalysisCard({ analysis: a, firstDate, now = new Date(), 
   return <div className="parking-analysis-layout">
     {activeFilter && <div className="parking-filter-notice"><span>Analysis filter: {activeFilter.label}</span><button type="button" aria-label="Clear active filter" onClick={() => onSelectFilter(null)}>Clear filter</button></div>}
     <section className="parking-analysis-summary" aria-label="Analysis summary">
-      <dl><div><dt>Tracking period</dt><dd>{firstDate ? dateLabel(new Date(firstDate)) : '—'} – {dateLabel(now)}</dd><small>{a.trackedDays} calendar days · inclusive</small></div>
-        <div><dt>Estimated office days</dt><dd>{w.totalOfficeDays}</dd><small>Based on your weekly schedule</small></div></dl>
+      <dl><div><dt>Tracking period</dt><dd>{firstDate ? dateLabel(new Date(firstDate)) : '—'} – {dateLabel(now)}</dd><small>{a.trackedDays} calendar {a.trackedDays === 1 ? 'day' : 'days'} · inclusive</small></div>
+        <div><dt>Total recorded fines</dt><dd>{formatCurrency(a.totalAmount)}</dd><small>From first saman through today ({a.totalRecords} {a.totalRecords === 1 ? 'ticket' : 'tickets'})</small></div>
+        <div className="parking-daily-average"><dt>Average / working day</dt><dd>{a.trackedWorkDays > 0 ? `${formatCurrency(a.averagePerWorkDay)} / day` : '—'}</dd><small>{a.trackedWorkDays > 0 ? `${formatCurrency(a.totalAmount)} ÷ ${a.trackedWorkDays} working ${a.trackedWorkDays === 1 ? 'day' : 'days'}${workDayNames ? ` (${workDayNames})` : ''}` : 'Select office days below'}</small></div>
+        <div><dt>Estimated office days</dt><dd>{w.totalOfficeDays}</dd><small>{workDayNames ? `Weekly schedule: ${workDayNames}` : 'No office days selected'}</small></div></dl>
       <p>Totals above cover all {a.totalRecords} recorded tickets. Charts describe recorded history, not the probability of future tickets.</p>
     </section>
     <div className="parking-data-grid">

@@ -16,7 +16,7 @@ describe('Football overview and freshness', () => {
     expect(footballFreshness({ ...data, error: 'Failed', cached: true }, now)).toBe('Cached');
     expect(footballFreshness(undefined, now)).toBe('Unavailable');
     expect(footballFreshness({ ...data, fetchedAt: undefined }, now)).toBe('Unavailable');
-    expect(footballFreshnessDetail(data, now)).toContain('12 Oct 2026, 06:00 pm');
+    expect(footballFreshnessDetail(data, now)).toContain('Mon, 12 Oct 2026, 6:00 pm');
     expect(footballFreshnessDetail(data, now, fixture, true)).toBe('Updated · checked 6:00 pm');
     expect(footballFreshnessDetail({ ...data, fetchedAt: '2026-10-11T10:00Z' }, now, fixture, true)).toContain('11 Oct 2026');
   });

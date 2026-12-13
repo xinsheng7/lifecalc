@@ -1,17 +1,33 @@
 import { useRef, useState } from 'react';
+import { Backpack, CalendarRange } from 'lucide-react';
 import { PageHeader } from '@/src/components/common/PageHeader';
+import { PokemonGoTimeline } from '@/src/components/pokemon-go/PokemonGoTimeline';
 import { POKEMON_GO_ITEM_GROUPS, POKEMON_GO_ITEMS_SOURCE } from '@/src/data/pokemonGoItems';
 import { POKEMON_GO_BAG_RULES_SOURCE, POKEMON_GO_NO_SPACE_ITEMS } from '@/src/data/pokemonGoBagRules';
 import { useLocalStorage } from '@/src/hooks/useLocalStorage';
 import { calculatePokemonGoBagSummary, DEFAULT_POKEMON_GO_BAG, formatPokemonGoBag, normalizePokemonGoBag, POKEMON_GO_BAG_KEY } from '@/src/state/pokemonGoBag';
 import './pokemonGo.css';
 
+export type PokemonGoPageTab = 'bag' | 'rotations';
+
+interface PokemonGoPageProps {
+  activeTab?: PokemonGoPageTab;
+  onTabChange?: (tab: PokemonGoPageTab) => void;
+}
+
 const countFormatter = new Intl.NumberFormat('en-MY');
 const noSpaceNames = POKEMON_GO_ITEM_GROUPS.flatMap(group => group.items.map(([id, name]) => ({ id, name })))
   .filter(({ id }) => (POKEMON_GO_NO_SPACE_ITEMS as readonly string[]).includes(id))
   .map(({ name }) => name).join(', ');
 
-export function PokemonGoPage() {
+export function PokemonGoPage({ activeTab, onTabChange }: PokemonGoPageProps = {}) {
+  const [localTab, setLocalTab] = useState<PokemonGoPageTab>(activeTab ?? 'rotations');
+  const currentTab = activeTab ?? localTab;
+  const switchTab = (next: PokemonGoPageTab) => {
+    setLocalTab(next);
+    onTabChange?.(next);
+  };
+
   const [bag, setBag] = useLocalStorage(POKEMON_GO_BAG_KEY, DEFAULT_POKEMON_GO_BAG, normalizePokemonGoBag);
   const [copiedText, setCopiedText] = useState<string | null>(null);
   const [manualCopy, setManualCopy] = useState(false);
@@ -46,8 +62,35 @@ export function PokemonGoPage() {
 
   return (
     <div className="page-shell pokemon-go-page">
-      <PageHeader eyebrow="Pokémon GO" title="Item bag" accent="green"
-        description="Set your bag size, then enter quantities and copy the list to share." />
+      <PageHeader
+        eyebrow={currentTab === 'rotations' ? 'Live schedule' : 'Pokémon GO'}
+        title={currentTab === 'rotations' ? 'Pokémon GO' : 'Item bag'}
+        accent="green"
+        description={currentTab === 'rotations'
+          ? '5-Star Raids, Mega Raids, and Max Spots at a glance.'
+          : 'Set your bag size, then enter quantities and copy the list to share.'}
+        control={
+          <nav className="pokemon-section-tabs" aria-label="Pokémon GO views">
+            <button
+              type="button"
+              aria-current={currentTab === 'rotations' ? 'page' : undefined}
+              onClick={() => switchTab('rotations')}
+            >
+              <CalendarRange size={15} aria-hidden="true" />
+              <span>Raids &amp; Max</span>
+            </button>
+            <button
+              type="button"
+              aria-current={currentTab === 'bag' ? 'page' : undefined}
+              onClick={() => switchTab('bag')}
+            >
+              <Backpack size={15} aria-hidden="true" />
+              <span>Item bag</span>
+            </button>
+          </nav>
+        }
+      />
+      {currentTab === 'rotations' ? <PokemonGoTimeline /> : <>
       <section className="pokemon-bag-setup" aria-label="Bag summary">
         <div className="input-group pokemon-bag-size">
         <label className="input-label" htmlFor="pokemon-bag-size">Bag size</label>
@@ -134,6 +177,7 @@ export function PokemonGoPage() {
         <a href={POKEMON_GO_ITEMS_SOURCE} target="_blank" rel="noreferrer">Item reference: Pokémon GO Wiki ↗</a>
         {copyButton}
       </footer>
+      </>}
     </div>
   );
 }

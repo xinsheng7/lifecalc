@@ -1,11 +1,12 @@
 import { LoadingLabel } from '../common/LoadingIndicator';
+import type { CSSProperties } from 'react';
 import { useEffect, useState } from 'react';
 import { footballCompetition } from '../../data/footballCompetitions';
 import { FOOTBALL_DIRECTORY_KEY, isFootballTeamDirectory } from '../../state/footballFavorites';
-import type { FootballClub, FootballMatch, FootballTeamDirectory } from '../../types/football';
-import { footballFriendlyDate } from '../../utils/football';
-import { FootballLogo } from './FootballCommon';
-import { footballTeamStyle } from './FootballMotion';
+import type { FootballClub, FootballCompetitionData, FootballMatch, FootballTeamDirectory } from '../../types/football';
+import { footballDataDetails, footballFreshnessWarning, footballMatchIsStale, footballMatchStatus } from '../../utils/football';
+import { FootballKickoffTime, FootballLogo, FootballMatchTeams } from './FootballCommon';
+import { FootballCountdown, footballTeamStyle } from './FootballMotion';
 
 const recentStarClicks = new Map<string, number>();
 export function FootballStar({ selected, name, disabled, onClick }: { selected: boolean; name: string; disabled?: boolean; onClick: () => void }) {
@@ -17,33 +18,151 @@ export function FootballStar({ selected, name, disabled, onClick }: { selected: 
   }}><span key={clicks} className={clicks ? 'football-star-feedback' : undefined} onAnimationEnd={() => recentStarClicks.delete(name)} aria-hidden="true">{selected ? '★' : '☆'}</span></button>;
 }
 
-export function MyFootballTeams({ teams, ready, nextMatches, now, loading, onManage, onOpen, onToggle }: {
-  teams: FootballClub[]; ready: boolean; nextMatches: Map<string, FootballMatch>; now: number; loading: boolean;
-  onManage: () => void; onOpen: (team: FootballClub) => void; onToggle: (team: FootballClub) => void;
+export function MyFootballTeams({
+  teams,
+  ready,
+  nextMatches,
+  data,
+  now,
+  loading,
+  available,
+  incomplete,
+  hasAnyMatches,
+  totalMatches,
+  favoriteTeamIds,
+  onManage,
+  onViewAll,
+  onOpenTeam,
+  onOpenMatch,
+  onToggle,
+}: {
+  teams: FootballClub[];
+  ready: boolean;
+  nextMatches: Map<string, FootballMatch>;
+  data: Map<string, FootballCompetitionData>;
+  now: number;
+  loading: boolean;
+  available: boolean;
+  incomplete: boolean;
+  hasAnyMatches: boolean;
+  totalMatches: number;
+  favoriteTeamIds: ReadonlySet<string>;
+  onManage: () => void;
+  onViewAll: () => void;
+  onOpenTeam: (team: FootballClub) => void;
+  onOpenMatch: (match: FootballMatch) => void;
+  onToggle: (team: FootballClub) => void;
 }) {
-  return <section className="football-my-teams" aria-labelledby="football-my-teams-title">
-    <div className="football-section-heading"><h2 id="football-my-teams-title">My Teams</h2><button className="football-button" type="button" onClick={onManage} disabled={!ready}>Edit my teams</button></div>
+  return <section className="football-my-teams" aria-labelledby="football-my-teams-title" aria-busy={loading}>
+    <div className="football-section-heading">
+      <h2 id="football-my-teams-title">My Teams</h2>
+      <div className="football-section-actions">
+        <button className="football-button" type="button" onClick={onManage} disabled={!ready}>Edit my teams</button>
+        {available && totalMatches > 0 ? (
+          <button type="button" className="football-button" aria-label="View all My Matches" onClick={onViewAll}>View all →</button>
+        ) : null}
+      </div>
+    </div>
     {!ready ? <p className="football-context"><LoadingLabel>Loading saved favorites…</LoadingLabel></p> : null}
-    <div className="football-my-team-grid">{teams.map(team => {
-      const next = nextMatches.get(team.id);
-      const startsIn = next ? Date.parse(next.date) - now : undefined;
-      const soon = !!next?.timeConfirmed && startsIn !== undefined && startsIn > 0 && startsIn <= 86_400_000;
-      const opponent = next?.home.id === team.id ? next.away : next?.home;
-      const tooltipId = `football-next-${team.id}`;
-      return <article className="football-my-team" key={team.id} style={footballTeamStyle(team.id)}>
-        <button type="button" className="football-my-team-open" onClick={() => onOpen(team)} aria-label={`Open ${team.name} fixtures`} aria-describedby={next ? tooltipId : undefined}>
-          <span className="football-team-identity"><FootballLogo src={team.logo} name={team.name} /><span className="football-my-team-copy">
-            <strong>{team.name}</strong>
-            <span className="football-team-next">{next ? <><span className="football-team-next-label">Next:</span>{' '}<time className="football-team-next-time" dateTime={next.date} data-soon={soon || undefined}>{footballFriendlyDate(next.date, now, next.timeConfirmed)}</time></> : loading ? <LoadingLabel>Checking next match…</LoadingLabel> : 'Next match not listed'}</span>
-          </span></span>
-        </button><FootballStar name={team.name} selected disabled={!ready} onClick={() => onToggle(team)} />
-        {next ? <span className="football-team-next-details" role="tooltip" id={tooltipId}>
-          <strong className="football-team-next-opponent">vs {opponent?.name} · <span>{next.home.id === team.id ? 'Home match' : 'Away match'}</span></strong>
-          <span className="football-team-next-league">{footballCompetition(next.competition)?.name.replace(/^(UEFA|FIFA) /, '')}{!next.timeConfirmed ? ' · Time not set' : ''}</span>
-        </span> : null}
+    {teams.length ? <div className="football-my-team-grid" data-team-count={teams.length}>{teams.map(team => {
+      const match = nextMatches.get(team.id);
+      const matchData = match ? data.get(match.competition) : undefined;
+      const stale = match ? footballMatchIsStale(matchData, now, match) : false;
+      const warning = match ? footballFreshnessWarning(matchData, now, match) : undefined;
+      const leagueName = match ? footballCompetition(match.competition)?.name : undefined;
+      const untilStart = match ? Date.parse(match.date) - now : undefined;
+      const soon = !!match && !stale && match.state === 'pre' && match.timeConfirmed && untilStart !== undefined && untilStart > 0 && untilStart <= 86_400_000;
+      const live = !!match && match.state === 'in' && !stale;
+      const upcomingCountdown = !!match && !stale && match.state === 'pre' && match.timeConfirmed && untilStart !== undefined && untilStart > 0;
+      const isHome = match ? match.home.id === team.id : false;
+      const opponent = match ? (isHome ? match.away : match.home) : undefined;
+      const hasScores = !!match && match.state !== 'pre' && match.home.score !== undefined && match.away.score !== undefined;
+      const style = {
+        ...footballTeamStyle(team.id),
+        ...(untilStart !== undefined ? { '--football-pulse-duration': untilStart <= 3600_000 ? '3s' : '4s' } : {}),
+      } as CSSProperties;
+      return <article
+        className={`football-my-team football-match-favorite${soon ? ' football-match-soon' : ''}${live ? ' football-match-live' : ''}`}
+        key={team.id}
+        style={style}
+      >
+        <div className="football-my-team-head">
+          <button
+            type="button"
+            className="football-my-team-open"
+            onClick={() => onOpenTeam(team)}
+            aria-label={`Open ${team.name} fixtures`}
+            title={`View ${team.name} fixtures and results`}
+          >
+            <span className="football-team-identity">
+              <FootballLogo src={team.logo} name={team.name} />
+              <strong className="football-my-team-name">{team.name}</strong>
+            </span>
+          </button>
+          <FootballStar name={team.name} selected disabled={!ready} onClick={() => onToggle(team)} />
+        </div>
+        {match ? (
+          <button
+            type="button"
+            className="football-my-team-match"
+            data-match-id={match.id}
+            onClick={() => onOpenMatch(match)}
+            aria-label={`Open ${match.home.name} vs ${match.away.name}, ${footballMatchStatus(match, stale, now)}`}
+          >
+            <span className="football-match-meta">
+              <span title={leagueName}>{leagueName}</span>
+              <span className="football-match-state">
+                {upcomingCountdown ? (
+                  <FootballCountdown match={match} now={now} />
+                ) : (
+                  <span className={live ? 'football-status football-status-live' : 'football-status'}>
+                    {footballMatchStatus(match, stale, now)}
+                  </span>
+                )}
+              </span>
+            </span>
+            {hasScores ? (
+              <FootballMatchTeams match={match} favoriteTeamIds={favoriteTeamIds} />
+            ) : opponent ? (
+              <span className="football-team football-my-team-opponent">
+                <span className="football-my-team-vs">vs</span>
+                <FootballLogo src={opponent.logo} name={opponent.name} />
+                <span className="football-team-name">{opponent.name}</span>
+                <span className="football-venue-tag">{isHome ? 'Home' : 'Away'}</span>
+              </span>
+            ) : null}
+            {match.home.penalties !== undefined && match.away.penalties !== undefined ? (
+              <span className="football-preview-note">Penalties: {match.home.penalties}–{match.away.penalties}</span>
+            ) : null}
+            <span className="football-match-footer">
+              <span className="football-match-time">
+                <FootballKickoffTime match={match} now={now} soon={soon} />
+              </span>
+              <span className="football-my-team-arrow" aria-hidden="true">→</span>
+            </span>
+            {warning ? (
+              <span className="football-match-freshness" data-freshness={warning} title={footballDataDetails(matchData, now, match)}>
+                {warning} · details →
+              </span>
+            ) : null}
+          </button>
+        ) : (
+          <div className="football-my-team-match-empty">
+            {!available
+              ? loading
+                ? <LoadingLabel>Checking next match…</LoadingLabel>
+                : 'Schedule unavailable'
+              : !hasAnyMatches
+                ? 'No upcoming match listed'
+                : incomplete
+                  ? 'Upcoming fixtures could not be fully verified.'
+                  : 'No upcoming match in the next 30 days.'}
+          </div>
+        )}
       </article>;
-    })}</div>
+    })}</div> : null}
     {!teams.length ? <p className="football-empty">No favorite teams yet. Use Edit my teams to find a club or national team.</p> : null}
+    {available && teams.length && !hasAnyMatches ? <p className="football-empty">No fixtures returned for the last 7 days or next 30 days.{incomplete ? ' Some schedules are unavailable.' : ' Future fixtures may not yet be published.'}</p> : null}
   </section>;
 }
 

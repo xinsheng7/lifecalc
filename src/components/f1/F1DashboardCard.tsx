@@ -10,8 +10,10 @@ import { f1TeamStyle } from '@/src/utils/f1TeamTheme';
 
 type ResourceState = { resource?: F1Resource; loading: boolean; error?: string };
 const RESOURCES: F1ResourceTab[] = ['calendar', 'drivers', 'teams'];
+const DATE_SHORT = new Intl.DateTimeFormat('en-MY', { day: 'numeric', month: 'short', timeZone: 'Asia/Kuala_Lumpur' });
 const DATE = new Intl.DateTimeFormat('en-MY', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kuala_Lumpur' });
 const TIME = new Intl.DateTimeFormat('en-MY', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kuala_Lumpur' });
+const YEAR = new Intl.DateTimeFormat('en-CA', { year: 'numeric', timeZone: 'Asia/Kuala_Lumpur' });
 
 export function F1DashboardCard({ onOpen }: { onOpen: (tab: F1ResourceTab) => void }) {
   const [now, setNow] = useState(Date.now);
@@ -71,7 +73,25 @@ export function F1DashboardCard({ onOpen }: { onOpen: (tab: F1ResourceTab) => vo
   return <section className="dashboard-module-card dashboard-f1-card" aria-labelledby="dashboard-f1-title">
     <div className="dashboard-module-heading">
       <div className="module-title-wrap">
-        <p>Formula 1</p>
+        <div className="dashboard-f1-eyebrow-row">
+          <p>Formula 1 · MYT</p>
+          <button type="button" className={`dashboard-f1-status${hasWarning ? ' dashboard-f1-status-warning' : ''}`} title={refreshDescription} aria-label="F1 data status" aria-expanded={showStatus} aria-controls="dashboard-f1-data-status" onClick={() => setShowStatus((previous) => !previous)}>
+            {checking ? <LoadingSpinner /> : <i className="dashboard-f1-status-dot" aria-hidden="true" />}<span>{hasWarning ? 'Limited' : checking ? 'Checking' : oldestCheck ? 'Data connected' : 'Unavailable'}</span>{hasWarning ? <small> · cached</small> : null}
+          </button>
+          <div id="dashboard-f1-data-status" className="dashboard-f1-status-popover" hidden={!showStatus}>
+            <p>{refreshDescription}</p>
+            <p>Data availability does not confirm a race is running. Race windows follow the published schedule.</p>
+            {RESOURCES.map((id) => {
+              const state = resources[id];
+              const warning = state.error ?? state.resource?.data.warning;
+              return warning || state.resource?.saved ? <div key={id}>
+                <strong>{id === 'calendar' ? 'Calendar' : id === 'drivers' ? 'Drivers' : 'Teams'}</strong>
+                {state.resource && (state.error || state.resource.saved) ? <small>Saved data</small> : null}
+                {warning ? <p className="dashboard-f1-warning">{warning}</p> : null}
+              </div> : null;
+            })}
+          </div>
+        </div>
         <h2 id="dashboard-f1-title">Your F1 snapshot</h2>
       </div>
       <button type="button" aria-label="Open F1 details" onClick={() => onOpen('drivers')}>View details <span aria-hidden="true">→</span></button>
@@ -79,28 +99,12 @@ export function F1DashboardCard({ onOpen }: { onOpen: (tab: F1ResourceTab) => vo
     <div className="dashboard-f1-next-race">
       <div className="dashboard-f1-race-label">
         <span className="dashboard-f1-label">{inSession ? 'Scheduled race window' : 'Next Grand Prix'} · {season}</span>
-        <button type="button" className={`dashboard-f1-status${hasWarning ? ' dashboard-f1-status-warning' : ''}`} title={refreshDescription} aria-label="F1 data status" aria-expanded={showStatus} aria-controls="dashboard-f1-data-status" onClick={() => setShowStatus((previous) => !previous)}>
-          {checking ? <LoadingSpinner /> : <span aria-hidden="true" />}{hasWarning ? 'Limited' : checking ? 'Checking' : oldestCheck ? 'Data connected' : 'Unavailable'}
-        </button>
-        <div id="dashboard-f1-data-status" className="dashboard-f1-status-popover" hidden={!showStatus}>
-          <p>{refreshDescription}</p>
-          <p>Data availability does not confirm a race is running. Race windows follow the published schedule.</p>
-          {RESOURCES.map((id) => {
-            const state = resources[id];
-            const warning = state.error ?? state.resource?.data.warning;
-            return warning || state.resource?.saved ? <div key={id}>
-              <strong>{id === 'calendar' ? 'Calendar' : id === 'drivers' ? 'Drivers' : 'Teams'}</strong>
-              {state.resource && (state.error || state.resource.saved) ? <small>Saved data</small> : null}
-              {warning ? <p className="dashboard-f1-warning">{warning}</p> : null}
-            </div> : null;
-          })}
-        </div>
       </div>
       {nextRace && raceDate ? <>
         <button type="button" className="dashboard-f1-race-name" onClick={() => onOpen('calendar')}>
           <F1CountryFlag country={nextRace.country} />{nextRace.name}
         </button>
-        <span className="dashboard-f1-race-date">{DATE.format(raceDate)} · {nextRace.time ? `${TIME.format(raceDate)} MYT` : 'Time TBC'}</span>
+        <span className="dashboard-f1-race-date">{(YEAR.format(raceDate) === YEAR.format(now) ? DATE_SHORT : DATE).format(raceDate)} · {nextRace.time ? TIME.format(raceDate) : 'Time TBC'}</span>
         {inSession ? <small className="dashboard-f1-event-state">Within the scheduled session · track activity unconfirmed</small> : <F1Countdown key={`${season}-${nextRace.round}`} race={nextRace} onStartReached={setNow} compact />}
       </> : <strong className="dashboard-f1-empty">{calendar.loading ? <LoadingLabel>Loading race calendar…</LoadingLabel> : calendar.error && !calendar.resource ? 'Calendar unavailable' : races.length ? 'No upcoming races' : 'No races published yet'}</strong>}
     </div>

@@ -17,6 +17,33 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/storage/**', route => route.fulfill({ json: { initialized: true, keyCount: 0, found: false, value: null } }));
 });
 
+test('football header keeps the title, refresh action and freshness readable at all widths', async ({ page }) => {
+  await page.route('**/api/football', route => route.fulfill({ json: snapshot() }));
+  await page.goto('/football');
+  const header = page.locator('.football-page > .page-header');
+  const title = header.getByRole('heading', { name: 'Football now' });
+  const refresh = header.getByRole('button', { name: '↻ Refresh' });
+  await expect(page.locator('.football-timezone')).toHaveText('MYT · UTC+8');
+  await expect(page.locator('.football-freshness')).toContainText('Last updated');
+  await expect(page.locator('.football-data-details summary')).toHaveText('Details');
+  for (const width of [360, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const bounds = await header.evaluate(element => {
+      const title = element.querySelector('h1')!.getBoundingClientRect();
+      const button = element.querySelector('button')!.getBoundingClientRect();
+      const parent = element.getBoundingClientRect();
+      return { title: title.toJSON(), button: button.toJSON(), parent: parent.toJSON(), scrollWidth: element.scrollWidth, clientWidth: element.clientWidth };
+    });
+    expect(bounds.scrollWidth).toBeLessThanOrEqual(bounds.clientWidth);
+    expect(bounds.title.right).toBeLessThanOrEqual(bounds.button.left);
+    expect(bounds.button.right).toBeLessThanOrEqual(bounds.parent.right + 1);
+    expect(Math.abs((bounds.title.top + bounds.title.bottom) / 2 - (bounds.button.top + bounds.button.bottom) / 2)).toBeLessThan(2);
+    await expect(title).toBeVisible();
+    await expect(refresh).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});
+
 test('failed refresh keeps data age and status stable through loading, navigation and reload', async ({ page }) => {
   let mode = 'success', calls = 0, release!: () => void;
   const waiting = new Promise<void>(resolve => { release = resolve; });
@@ -34,7 +61,7 @@ test('failed refresh keeps data age and status stable through loading, navigatio
   await expect(page.locator('.football-data-details')).toContainText('Updated · 10 competitions');
   await expect(page.locator('.football-my-matches .football-match')).toHaveCount(3);
   release();
-  await expect(page.getByRole('alert')).toContainText('Showing the last available snapshot');
+  await expect(page.locator('.football-page > .football-notice[role="alert"]')).toContainText('Showing the last available snapshot');
   await expect(page.locator('.football-data-details')).toContainText('Cached · 10 competitions');
   expect(await page.locator('.football-freshness').innerText()).toContain(update.split('Last updated')[1]);
   await expect(page.locator('.football-match-freshness')).toHaveCount(0);
@@ -42,10 +69,10 @@ test('failed refresh keeps data age and status stable through loading, navigatio
   await expect(page.locator('.football-data-details')).toContainText('Refresh attempt: 12 Oct 2026, 06:00 pm');
   await expect(page.locator('.football-data-details')).toContainText('Validation: passed');
   await page.reload();
-  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.locator('.football-page > .football-notice[role="alert"]')).toBeVisible();
   await expect(page.locator('.football-data-details')).toContainText('Cached · 10 competitions');
   expect(calls).toBe(2);
-  await page.goto('/commute'); await page.goto('/football');
+  await page.goto('/goals'); await page.goto('/football');
   await expect(page.locator('.football-data-details')).toContainText('Cached · 10 competitions');
   expect(calls).toBe(2);
 });

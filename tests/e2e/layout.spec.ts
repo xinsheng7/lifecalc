@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { DEFAULT_FINANCE_STATE } from '../../src/state/defaults';
 
-const routes = ['/', '/commute', '/finance/cash', '/finance/runway', '/finance/subscriptions',
+const routes = ['/', '/finance/cash', '/finance/runway', '/finance/subscriptions',
   '/finance/snapshots', '/travel/budget', '/travel/transport', '/goals', '/parking-saman', '/work', '/missing-page'];
 
 test.beforeEach(async ({ page }) => {
@@ -78,7 +78,12 @@ for (const theme of ['light', 'dark'] as const) {
         await test.step(`${width}px ${route}`, async () => {
           await page.goto(route);
           await expect(page.locator('h1')).toBeVisible();
-          if (route === '/work') await expect(page.getByRole('heading', { name: /Release with a longer name/ })).toBeVisible();
+          if (route === '/work') {
+            await expect(page.getByRole('tab', { name: /Public Holidays/ })).toHaveAttribute('aria-selected', 'true');
+            await expectContained(page);
+            await page.getByRole('tab', { name: /Work Log/ }).click();
+            await expect(page.getByRole('heading', { name: /Release with a longer name/ })).toBeVisible();
+          }
           await expectContained(page);
           if (route === '/parking-saman') {
             await page.getByRole('tab', { name: /Analysis/ }).click();
@@ -193,8 +198,8 @@ test('compact ledger handles long names, large balances, accessible actions and 
     });
     expect(quickAddOverlap).toBe(false);
   }
-  await page.getByRole('button', { name: 'Quick add', exact: true }).click();
-  await page.getByRole('menuitem', { name: /Add subscription/ }).click();
+  await page.getByRole('button', { name: 'Quick actions', exact: true }).click();
+  await page.getByRole('menuitem', { name: /Manage subscriptions/ }).click();
   await expect(page).toHaveURL(/\/finance\/subscriptions/);
 });
 

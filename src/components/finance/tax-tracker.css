@@ -1,0 +1,376 @@
+.tax-tracker-workspace {
+  display: grid;
+  gap: 20px;
+}
+
+.tax-toolbar-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--app-panel-radius, 14px);
+  background: var(--surface);
+}
+
+.tax-year-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.tax-year-pills {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-soft);
+}
+
+.tax-year-pill {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tax-year-pill[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--forest);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--forest) 35%, var(--line));
+}
+
+.tax-deadline-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.tax-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tax-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.tax-kpis .finance-kpi strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tax-kpis .finance-kpi[data-tone='positive'] strong {
+  color: var(--forest);
+}
+
+.tax-kpis .finance-kpi[data-tone='negative'] strong {
+  color: var(--coral-deep);
+}
+
+.tax-income-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--app-panel-radius, 14px);
+  background: var(--surface-soft);
+}
+
+.tax-income-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 0;
+}
+
+.tax-income-facts > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tax-income-facts dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tax-income-facts dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tax-source-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--forest) 12%, var(--surface));
+  color: var(--forest);
+}
+
+.tax-categories-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 12px;
+}
+
+.tax-category-card {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
+  min-width: 0;
+  align-content: start;
+}
+
+.tax-category-card.is-full {
+  border-color: color-mix(in srgb, var(--forest) 45%, var(--line));
+}
+
+.tax-category-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tax-category-title {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tax-category-title h3 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.tax-category-title small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.tax-category-add {
+  flex: none;
+  min-height: 34px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+.tax-category-amounts {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tax-category-amounts strong {
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.tax-category-amounts span {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.tax-progress-track {
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  overflow: hidden;
+}
+
+.tax-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--forest);
+  transition: width 0.2s ease;
+}
+
+.tax-category-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tax-category-saved {
+  color: var(--forest);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tax-category-auto-note {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tax-receipts-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.tax-receipts-controls input,
+.tax-receipts-controls select {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-input, var(--paper));
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.tax-receipts-controls input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.tax-receipt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tax-receipt-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tax-receipt-cat-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tax-receipt-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.tax-receipt-end strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tax-status-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--forest);
+}
+
+.tax-methodology {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tax-methodology summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tax-methodology p {
+  margin: 8px 0 0;
+  line-height: 1.55;
+}
+
+.tax-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+@media (max-width: 960px) {
+  .tax-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tax-kpis .finance-kpi:nth-child(2) {
+    border-right: 0;
+  }
+  .tax-kpis .finance-kpi:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 560px) {
+  .tax-kpis {
+    grid-template-columns: 1fr;
+  }
+  .tax-kpis .finance-kpi {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .tax-kpis .finance-kpi:last-child {
+    border-bottom: 0;
+  }
+  .tax-receipt-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .tax-receipt-end {
+    justify-content: space-between;
+  }
+}

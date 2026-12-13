@@ -46,7 +46,7 @@ test('plain copy, countdowns, results and league explanations work without dupli
   await expect(page.locator('.football-my-team .football-team-next').first()).toContainText('Next:');
   const upcoming = page.locator('.football-my-matches .football-match').filter({ has: page.locator('time[aria-label="Tomorrow 3:00 am"]') });
   await expect(upcoming.locator('time')).toHaveText('Tomorrow 3:00 am');
-  await expect(upcoming).toContainText('Starts in 11 hours');
+  await expect(upcoming).toContainText('0 d 11 h');
   await expect(upcoming.getByRole('img', { name: 'Late night' })).toBeVisible();
   await expect(upcoming.locator('.football-score')).toHaveCount(0);
   await upcoming.click();

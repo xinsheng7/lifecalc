@@ -1,5 +1,6 @@
 import { useLayoutEffect, useId, useMemo, useRef, useState } from 'react';
 import { openModalWithScrollLock } from '@/src/utils/scrollLock';
+import { useDialogBackdropDismiss } from '@/src/utils/dialogBackdrop';
 import type { TitleRace } from '@/src/utils/f1TitleRace';
 import { changeScenarioPosition, countbackScenario, evaluateScenario, eventPoints, makeScenario, personalPointsTargets, scenarioDrivers, GRAND_PRIX_POINTS, SPRINT_POINTS, type ScenarioPositions } from '@/src/utils/f1WdcScenarios';
 import { f1TeamStyle } from '@/src/utils/f1TeamTheme';
@@ -21,6 +22,7 @@ interface Props {
 }
 export function F1WdcScenarioDialog({ title, driverId, basis, checkedAt, provisional, onClose, onRefresh, refreshing = false, latestBasis, refreshProvisional, snapshotChanged = false, canRebuild = true, onRebuild }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null), configRef = useRef<HTMLElement>(null), resultsRef = useRef<HTMLElement>(null), workspaceRef = useRef<HTMLDivElement>(null), headingId = useId(), sectionId = useId();
+  const backdropDismiss = useDialogBackdropDismiss(() => dialogRef.current?.close());
   const [moreContent, setMoreContent] = useState({ config: false, results: false, workspace: false });
   const scrollFrame = useRef(0);
   const drivers = useMemo(() => scenarioDrivers(title), [title]);
@@ -103,11 +105,7 @@ export function F1WdcScenarioDialog({ title, driverId, basis, checkedAt, provisi
       for (const element of Object.values(regions)) element.removeEventListener('scroll', measure);
     };
   }, []);
-  return <dialog ref={dialogRef} className="f1-team-dialog f1-wdc-dialog f1-team-themed" style={f1TeamStyle(driver.team, driver.teamId)} aria-labelledby={headingId} onClose={() => { if (!dialogRef.current?.open) onClose(); }} onClick={event => {
-    if (event.target !== event.currentTarget) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialogRef.current?.close();
-  }}>
+  return <dialog ref={dialogRef} className="f1-team-dialog f1-wdc-dialog f1-team-themed" style={f1TeamStyle(driver.team, driver.teamId)} aria-labelledby={headingId} onClose={() => { if (!dialogRef.current?.open) onClose(); }} {...backdropDismiss}>
     <header className="f1-profile-heading"><div><span className="f1-profile-eyebrow">WDC simulator workspace · Hypothetical results</span><h2 id={headingId}><span aria-hidden="true"><F1Media type="driver" id={driver.id} name={driver.name} eager /></span><span className="f1-profile-title">{driver.name} · Road to WDC</span></h2></div><button type="button" className="f1-profile-close" aria-label="Close WDC scenarios" autoFocus onClick={() => dialogRef.current?.close()}><F1Icon name="close" /></button></header>
     <div className="f1-wdc-snapshot">
       <details className="f1-wdc-data-details"><summary><F1Icon name="clock" />{snapshotChanged ? 'Updated data available · snapshot retained' : provisional ? 'Provisional snapshot · data details' : 'Stable snapshot · data details'}{checkedAt ? <small className="f1-wdc-check-time">Checked <time dateTime={checkedAt}>{checkFormat.format(new Date(checkedAt))} MYT</time></small> : null}</summary><div className="scrollbar-hidden" tabIndex={0} role="region" aria-label="Snapshot data details"><p className="f1-wdc-basis">{basis}. Results keep this snapshot until you explicitly rebuild.</p>{provisional ? <p>Standings or calendar may be delayed. Unincorporated session points remain available; these scenarios are provisional.</p> : null}{checked || snapshotChanged ? <p>{latestBasis}{refreshProvisional ? ' · Latest check is still provisional or using saved data.' : ''}</p> : null}{snapshotChanged && !canRebuild ? <p>The selected driver is no longer a contender in the new snapshot. Close this workspace to review the updated championship.</p> : null}</div></details>
@@ -122,7 +120,7 @@ export function F1WdcScenarioDialog({ title, driverId, basis, checkedAt, provisi
           <div className="f1-title-section-heading"><h3>Build a title scenario</h3><span>{title.grandsPrix} GPs · {title.sprints} sprints</span></div>
           <div className="f1-wdc-presets" role="group" aria-label="Scenario presets">
             <button type="button" className="f1-button" aria-pressed={preset === 'maximum'} onClick={() => load('maximum', maxPath)}><F1Icon name="trophy" />Win All</button>
-            <button type="button" className="f1-button" aria-pressed={preset === 'minimum'} disabled={!lowest} onClick={() => lowest && load('minimum', lowest.positions)}><F1Icon name="flag" />Minimum Required</button>
+            <button type="button" className="f1-button" aria-pressed={preset === 'minimum'} disabled={!lowest} onClick={() => lowest && load('minimum', lowest.positions)}><F1Icon name="target" />Minimum Required</button>
             <button type="button" className="f1-button" aria-pressed={preset === 'pressure'} onClick={() => load('pressure', maxPath, true)}><F1Icon name="driver" />Rivals Score Too</button>
             {tiedExample ? <button type="button" className="f1-button" aria-pressed={preset === 'countback'} onClick={() => applyPreset('countback', tiedExample)}>Win on Countback</button> : null}
             <button type="button" className="f1-button" aria-pressed={preset === 'custom'} onClick={() => { setPreset('custom'); setExpandedEvent(title.events[0]?.id); }}>Custom Results</button>

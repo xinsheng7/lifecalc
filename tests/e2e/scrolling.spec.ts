@@ -188,10 +188,10 @@ test('system contrast preferences restore native scrollbars while focus and nati
 test('menus remain inside short viewports and keyboard focus reveals their last action', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 320 });
   await page.goto('/finance/cash');
-  await page.getByRole('button', { name: 'Quick add', exact: true }).click();
+  await page.getByRole('button', { name: 'Quick actions', exact: true }).click();
   const quick = page.getByRole('menu', { name: 'Quick actions' });
   await page.keyboard.press('End');
-  await expect(quick.getByRole('menuitem', { name: 'Plan a trip' })).toBeFocused();
+  await expect(quick.getByRole('menuitem', { name: 'Open trip budget' })).toBeFocused();
   let box = await quick.boundingBox();
   expect(box!.y).toBeGreaterThanOrEqual(0);
   expect(box!.y + box!.height).toBeLessThanOrEqual(320);

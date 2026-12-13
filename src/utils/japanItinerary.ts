@@ -1,5 +1,6 @@
-import { CITY_BY_ID, EMPTY_JAPAN_ITINERARY } from '@/src/data/japanTravel';
+import { CITY_BY_ID, EMPTY_JAPAN_ITINERARY, JAPAN_AIRPORTS } from '@/src/data/japanTravel';
 import type { ItineraryStop, JapanItinerary, JourneyEstimate } from '@/src/types/travel';
+import { normalizeSavedTravelPlaces } from '@/src/utils/travelPlaces';
 
 export function normalizeJapanItinerary(value: unknown): JapanItinerary {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return { ...EMPTY_JAPAN_ITINERARY, stops: [] };
@@ -16,6 +17,7 @@ export function normalizeJapanItinerary(value: unknown): JapanItinerary {
       ...(typeof stop.highlights === 'string' ? { highlights: stop.highlights } : {}),
       ...(typeof stop.arrivalMode === 'string' ? { arrivalMode: stop.arrivalMode } : {}),
       ...(typeof stop.estimatedNightlyStayMyr === 'number' && Number.isFinite(stop.estimatedNightlyStayMyr) && stop.estimatedNightlyStayMyr >= 0 ? { estimatedNightlyStayMyr: stop.estimatedNightlyStayMyr } : {}),
+      ...(Array.isArray(stop.places) ? { places: normalizeSavedTravelPlaces(stop.places) } : {}),
     }];
   }) : [];
   const estimates = raw.journeyEstimates && typeof raw.journeyEstimates === 'object' && !Array.isArray(raw.journeyEstimates)
@@ -121,4 +123,22 @@ export function suggestJapanJourney(from: string, to: string): JapanJourney {
 export function transitDirectionsUrl(from: string, to: string) {
   const query = new URLSearchParams({ api: '1', origin: from, destination: to, travelmode: 'transit' });
   return `https://www.google.com/maps/dir/?${query}`;
+}
+
+export function placeSearchGoogleMapsUrl(query: string) {
+  return `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query })}`;
+}
+
+export function fullRouteDirectionsUrl(stops: { cityId: string }[], arrivalAirport?: string, exitAirport?: string): string | null {
+  const arrival = JAPAN_AIRPORTS.find(airport => airport.code === arrivalAirport);
+  const exit = JAPAN_AIRPORTS.find(airport => airport.code === exitAirport);
+  const points = [
+    ...(arrival ? [`${arrival.name} Airport Japan`] : []),
+    ...stops.flatMap(stop => Object.hasOwn(CITY_BY_ID, stop.cityId) ? [`${CITY_BY_ID[stop.cityId].name} Japan`] : []),
+    ...(exit ? [`${exit.name} Airport Japan`] : []),
+  ];
+  const deduped = points.filter((point, index) => index === 0 || point !== points[index - 1]);
+  if (deduped.length < 2) return null;
+  if (deduped.length === 2) return transitDirectionsUrl(deduped[0], deduped[1]);
+  return `https://www.google.com/maps/dir/${deduped.map(point => encodeURIComponent(point)).join('/')}`;
 }

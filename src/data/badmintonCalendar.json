@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "fetchedAt": "2026-11-14T16:24:12.018Z",
+  "windowStart": "2026-10-01",
+  "windowEnd": "2026-12-31",
+  "tournaments": [
+    {
+      "id": "5594",
+      "name": "Clash Of Clans Arctic Open 2026 Powered By YONEX",
+      "level": "Super 500",
+      "startDate": "2026-10-06",
+      "endDate": "2026-10-11",
+      "location": "Vantaa, Finland",
+      "url": "https://bwfworldtour.bwfbadminton.com/tournament/5594/clash-of-clans-arctic-open-2026-powered-by-yonex/overview/",
+      "sourceUrl": "https://www.badminton.or.jp/tournament?category%5B0%5D=all&year=2026&month=10&page=1",
+      "verifiedAt": "2026-11-14T16:24:12.018Z"
+    },
+    {
+      "id": "5210",
+      "name": "VICTOR Denmark Open 2026",
+      "level": "Super 750",
+      "startDate": "2026-10-13",
+      "endDate": "2026-10-18",
+      "location": "Odense, Denmark",
+      "url": "https://bwfworldtour.bwfbadminton.com/tournament/5210/victor-denmark-open-2026/overview/",
+      "sourceUrl": "https://www.badminton.or.jp/tournament?category%5B0%5D=all&year=2026&month=10&page=2",
+      "verifiedAt": "2026-11-14T16:24:12.018Z"
+    },
+    {
+      "id": "5272",
+      "name": "YONEX French Open 2026",
+      "level": "Super 750",
+      "startDate": "2026-10-20",
+      "endDate": "2026-10-25",
+      "location": "Tremblay-en-France, France",
+      "url": "https://bwfworldtour.bwfbadminton.com/tournament/5272/yonex-french-open-2026/overview/",
+      "sourceUrl": "https://www.badminton.or.jp/tournament?category%5B0%5D=all&year=2026&month=10&page=2",
+      "verifiedAt": "2026-11-14T16:24:12.018Z"
+    },
+    {
+      "id": "5273",
+      "name": "HYLO Open 2026",
+      "level": "Super 500",
+      "startDate": "2026-10-27",
+      "endDate": "2026-11-01",
+      "location": "Saarbrücken, Germany",
+      "url": "https://bwfworldtour.bwfbadminton.com/tournament/5273/hylo-open-2026/overview/",
+      "sourceUrl": "https://www.badminton.or.jp/tournament?category%5B0%5D=all&year=2026&month=11&page=1",
+      "verifiedAt": "2026-11-14T16:24:12.018Z"
+    },
+    {
+      "id": "5597",
+      "name": "Yeosu VICTOR Korea Open 2026",
+      "level": "Super 500",
+      "startDate": "2026-11-03",
+      "endDate": "2026-11-08",
+      "location": "Yeosu, South Korea",
+      "url": "https://bwfworldtour.bwfbadminton.com/tournament/5597/yeosu-victor-korea-open-2026/overview/",
+      "sourceUrl": "https://www.badminton.or.jp/tournament?category%5B0%5D=all&year=2026&month=11&page=1",
+      "verifiedAt": "2026-11-14T16:24:12.018Z"
+    },
+    {
+      "id": "5216",
+      "name": "Kumamoto Masters Japan 2026",
+      "level": "Super 500",
+      "startDate": "2026-11-10",
+      "endDate": "2026-11-15",
+      "location": "Kumamoto, Japan",
+      "url": "https://bwfworldtour.bwfbadminton.com/tournament/5216/kumamoto-masters-japan-2026/overview/",
+      "sourceUrl": "https://www.badminton.or.jp/tournament?category%5B0%5D=all&year=2026&month=11&page=2",
+      "verifiedAt": "2026-11-14T16:24:12.018Z"
+    },
+    {
+      "id": "5218",
+      "name": "Li Ning Hong Kong Open 2026",
+      "level": "Super 500",
+      "startDate": "2026-11-17",
+      "endDate": "2026-11-22",
+      "location": "Hong Kong, China",
+      "url": "https://bwfworldtour.bwfbadminton.com/tournament/5218/li-ning-hong-kong-open-2026/overview/",
+      "sourceUrl": "https://www.badminton.or.jp/tournament?category%5B0%5D=all&year=2026&month=11&page=2",
+      "verifiedAt": "2026-11-14T16:24:12.018Z"
+    },
+    {
+      "id": "5274",
+      "name": "Syed Modi India International 2026",
+      "level": "Super 300",
+      "startDate": "2026-11-24",
+      "endDate": "2026-11-29",
+      "location": "Lucknow, India",
+      "url": "https://bwfworldtour.bwfbadminton.com/tournament/5274/syed-modi-india-international-2026/overview/",
+      "sourceUrl": "https://www.badminton.or.jp/tournament?category%5B0%5D=all&year=2026&month=11&page=2",
+      "verifiedAt": "2026-11-14T16:24:12.018Z"
+    },
+    {
+      "id": "finals-2026",
+      "name": "HSBC BWF World Tour Finals 2026",
+      "level": "World Tour Finals",
+      "startDate": "2026-12-09",
+      "endDate": "2026-12-13",
+      "location": "Hangzhou, China",
+      "url": "https://bwfworldtourfinals.bwfbadminton.com/",
+      "sourceUrl": "https://www.yonexifb.com/uk/the-event/the-hsbc-bwf-world-tour",
+      "verifiedAt": "2026-11-14T16:24:12.018Z"
+    }
+  ],
+  "cached": true
+}

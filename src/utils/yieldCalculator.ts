@@ -24,6 +24,11 @@ export const PROJECTION_PERIODS: ReadonlyArray<{
   { value: '1year', label: '1 Year', shortLabel: '1Y', days: 365, months: 12 },
   { value: '3years', label: '3 Years', shortLabel: '3Y', days: 1095, months: 36 },
   { value: '5years', label: '5 Years', shortLabel: '5Y', days: 1825, months: 60 },
+  { value: '10years', label: '10 Years', shortLabel: '10Y', days: 3650, months: 120 },
+  { value: '20years', label: '20 Years', shortLabel: '20Y', days: 7300, months: 240 },
+  { value: '30years', label: '30 Years', shortLabel: '30Y', days: 10950, months: 360 },
+  { value: '40years', label: '40 Years', shortLabel: '40Y', days: 14600, months: 480 },
+  { value: '50years', label: '50 Years', shortLabel: '50Y', days: 18250, months: 600 },
 ];
 
 function safeAmount(value: number): number {
@@ -34,8 +39,10 @@ function annualRateDecimal(annualRatePercent: number): number {
   return safeAmount(annualRatePercent) / 100;
 }
 
-export function getIncludedHoldings(holdings: CashHolding[], includeEpf: boolean): CashHolding[] {
-  return includeEpf ? holdings : holdings.filter((holding) => !holding.isEpf);
+export function getIncludedHoldings(holdings: CashHolding[], includeEpf: boolean, includeStock = true): CashHolding[] {
+  return includeEpf && includeStock
+    ? holdings
+    : holdings.filter(holding => (includeEpf || !holding.isEpf) && (includeStock || !holding.isStock));
 }
 
 export function isFixedDeposit(holding: CashHolding): boolean {
@@ -87,7 +94,49 @@ export function getFixedDepositDates(holding: CashHolding, today = new Date()) {
   const asOf = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
   const placement = parseIsoDateOrToday(holding.placementDate, asOf);
   const maturity = addCalendarMonthsClamped(placement, holding.fixedDepositTenureMonths ?? 0);
-  return { asOf, placement, maturity, daysUntilMaturity: Math.round((maturity.getTime() - asOf.getTime()) / 86_400_000) };
+  const daysUntilMaturity = Math.round((maturity.getTime() - asOf.getTime()) / 86_400_000);
+  let remainingMonths = 0;
+  let remainingDays = 0;
+  if (daysUntilMaturity > 0) {
+    remainingMonths = (maturity.getUTCFullYear() - asOf.getUTCFullYear()) * 12 + (maturity.getUTCMonth() - asOf.getUTCMonth());
+    let anchor = addCalendarMonthsClamped(asOf, remainingMonths);
+    if (anchor.getTime() > maturity.getTime()) {
+      remainingMonths -= 1;
+      anchor = addCalendarMonthsClamped(asOf, remainingMonths);
+    }
+    remainingDays = Math.max(0, Math.round((maturity.getTime() - anchor.getTime()) / 86_400_000));
+  }
+  return { asOf, placement, maturity, daysUntilMaturity, remainingMonths, remainingDays };
+}
+
+const fdMaturityDateFormatter = new Intl.DateTimeFormat('en-MY', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** Compact countdown pill + full maturity date label for fixed deposit rows. */
+export function formatFixedDepositMaturityBadge(holding: CashHolding, today = new Date()) {
+  if (!isFixedDeposit(holding)) return null;
+  const fdDates = getFixedDepositDates(holding, today);
+  const formatted = fdMaturityDateFormatter.format(fdDates.maturity);
+  const shortLabel = fdDates.daysUntilMaturity < 0
+    ? 'Matured'
+    : fdDates.daysUntilMaturity === 0
+      ? 'Today'
+      : `${fdDates.remainingMonths}m ${fdDates.remainingDays}d`;
+  const tooltip = fdDates.daysUntilMaturity < 0
+    ? `Matured ${formatted}`
+    : fdDates.daysUntilMaturity === 0
+      ? `Matures today · ${formatted}`
+      : `${holding.placementDate ? 'Matures' : 'Est. matures'} ${formatted}`;
+  return {
+    ...fdDates,
+    shortLabel,
+    tooltip,
+    isMaturedOrDue: fdDates.daysUntilMaturity <= 0,
+  };
 }
 
 export function calculateHoldingFutureValue(holding: CashHolding, days: number, exactMonths?: number, today = new Date()): number {
@@ -260,8 +309,8 @@ export function getProjectionPeriod(period: ProjectionPeriod) {
     ?? PROJECTION_PERIODS[0];
 }
 
-export function calculatePortfolioAllocation(holdings: CashHolding[], includeEpf: boolean): PortfolioAllocation {
-  const included = getIncludedHoldings(holdings, includeEpf);
+export function calculatePortfolioAllocation(holdings: CashHolding[], includeEpf: boolean, includeStock = true): PortfolioAllocation {
+  const included = getIncludedHoldings(holdings, includeEpf, includeStock);
   let flexibleBalance = 0;
   let fixedDepositBalance = 0;
   let stockBalance = 0;

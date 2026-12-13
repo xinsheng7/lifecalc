@@ -1,10 +1,12 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { dirname, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { Connect, Plugin, PreviewServer, ViteDevServer } from 'vite';
 
 const MAX_REQUEST_BYTES = 10 * 1024 * 1024;
+const MAX_BACKUP_FILE_BYTES = 5 * 1024 * 1024;
+const BACKUP_FILENAME_PATTERN = /^lifecalc-backup-\d{4}-\d{2}-\d{2}\.json$/;
 const STORAGE_PREFIX = 'lifecalc.';
 
 interface StoredRow {
@@ -189,7 +191,46 @@ function sendJson(response: ServerResponse, statusCode: number, payload: unknown
   response.end(JSON.stringify(payload));
 }
 
-function createApiMiddleware(storage: SqliteStorage): Connect.NextHandleFunction {
+export function saveLocalBackupFile(
+  backupDir: string,
+  filename: string,
+  content: string,
+): { filename: string; path: string; directory: string } {
+  if (typeof filename !== 'string' || !BACKUP_FILENAME_PATTERN.test(filename)) {
+    throw new Error('Invalid backup filename.');
+  }
+  if (typeof content !== 'string' || !content.trim()) {
+    throw new Error('Invalid backup payload.');
+  }
+  if (Buffer.byteLength(content, 'utf8') > MAX_BACKUP_FILE_BYTES) {
+    throw new Error('Backup file is too large.');
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(content);
+  } catch {
+    throw new Error('Invalid LifeCalc backup JSON.');
+  }
+  if (
+    !parsed ||
+    typeof parsed !== 'object' ||
+    Array.isArray(parsed) ||
+    (parsed as { format?: unknown }).format !== 'lifecalc-backup'
+  ) {
+    throw new Error('Invalid LifeCalc backup JSON.');
+  }
+
+  const resolvedDir = resolve(backupDir);
+  mkdirSync(resolvedDir, { recursive: true });
+  const targetPath = join(resolvedDir, filename);
+  const tempPath = join(resolvedDir, `${filename}.${process.pid}.${Date.now()}.tmp`);
+  writeFileSync(tempPath, content, 'utf8');
+  renameSync(tempPath, targetPath);
+  return { filename, path: targetPath, directory: resolvedDir };
+}
+
+function createApiMiddleware(storage: SqliteStorage, backupDir: string): Connect.NextHandleFunction {
   return async (request, response, next) => {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1');
     if (!url.pathname.startsWith('/api/storage')) {
@@ -226,6 +267,23 @@ function createApiMiddleware(storage: SqliteStorage): Connect.NextHandleFunction
         }
         storage.importEntries(body.entries as Record<string, string>, body.deletedKeys);
         sendJson(response, 200, storage.status());
+        return;
+      }
+
+      if (url.pathname === '/api/storage/backups' && request.method === 'POST') {
+        const body = await readJsonBody(request) as { filename?: unknown; content?: unknown };
+        if (typeof body.filename !== 'string' || typeof body.content !== 'string') {
+          sendJson(response, 400, { error: 'Backup filename and JSON content are required.' });
+          return;
+        }
+        const saved = saveLocalBackupFile(backupDir, body.filename, body.content);
+        sendJson(response, 200, {
+          saved: true,
+          filename: saved.filename,
+          path: saved.path,
+          directory: saved.directory,
+          relativePath: `data/backups/json/${saved.filename}`,
+        });
         return;
       }
 
@@ -271,8 +329,9 @@ function createApiMiddleware(storage: SqliteStorage): Connect.NextHandleFunction
 
 function attachSqliteApi(server: ViteDevServer | PreviewServer) {
   const databasePath = process.env.LIFECALC_DB_PATH ?? resolve(process.cwd(), 'data', 'lifecalc.db');
+  const backupDir = process.env.LIFECALC_BACKUP_DIR ?? resolve(dirname(databasePath), 'backups', 'json');
   const storage = createSqliteStorage(databasePath);
-  server.middlewares.use(createApiMiddleware(storage));
+  server.middlewares.use(createApiMiddleware(storage, backupDir));
   server.httpServer?.once('close', () => storage.close());
 }
 

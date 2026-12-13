@@ -70,7 +70,7 @@ test('F1 routes, keyboard tabs, season changes and mobile navigation work', asyn
   await expect(page.locator('.f1-race-winner')).toContainText('Lando Norris');
   await expect(page.locator('.f1-race-winner').getByRole('img', { name: 'Lando Norris portrait' })).toBeVisible();
   await expect(page.locator('.f1-race-result-stats dd')).toHaveText(['58', '1:23:06.801']);
-  await expect(page.locator('.f1-race-time')).toContainText('Completed');
+  await expect(page.locator('.f1-race-time')).not.toContainText('Completed');
   await expect(page.locator('.f1-race-time')).toContainText('12:00 pm MYT');
   await page.goBack();
   await expect(page).toHaveURL(/\/f1\/teams/);
@@ -386,7 +386,7 @@ test('scheduled live race gets a moving outline at start and stops when results 
   expect(await race.evaluate(el => getComputedStyle(el, '::before').animationName)).toBe('none');
   finished = true;
   await page.getByRole('button', { name: 'Refresh F1 data', exact: true }).click();
-  await expect(race.locator('.f1-race-time')).toContainText('Completed');
+  await expect(race.locator('.f1-race-time')).not.toContainText('Completed');
   await expect(page.locator('.f1-race-live')).toHaveCount(0);
   await expect(race.locator('.f1-race-winner')).toContainText('Lando Norris');
 });

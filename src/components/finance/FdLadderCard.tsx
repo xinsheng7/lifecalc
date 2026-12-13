@@ -1,3 +1,4 @@
+import { WorkflowButton } from '@/src/components/finance/FinanceWorkflowContext';
 import type { FdLadderItem } from '@/src/types/finance';
 import { formatCurrency } from '@/src/utils/formatters';
 
@@ -41,7 +42,7 @@ export function FdLadderCard({ ladderItems, onNavigateToHoldings }: FdLadderCard
                 <div className="fd-node-content">
                   <div className="fd-node-header">
                     <div>
-                      <h3>{item.name}</h3>
+<h3>{item.name}</h3><WorkflowButton request={{kind:'fd_mature',sourceId:item.holdingId}} disabled={item.principal<=0}>Receive maturity</WorkflowButton>
                       <p className="fd-node-meta">
                         {item.tenureMonths}-month tenure @ {item.annualRatePercent.toFixed(2)}% p.a. · Placed: {item.placementDate}
                       </p>

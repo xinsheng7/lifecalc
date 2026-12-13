@@ -1,4 +1,46 @@
-export type TravelTab = 'budget' | 'transport' | 'itinerary';
+export type TravelTab = 'budget' | 'transport' | 'itinerary' | 'tracker';
+
+export type TravelChecklistCategory = 'documents' | 'bookings' | 'money' | 'packing' | 'other';
+
+export interface TravelChecklistItem {
+  id: string;
+  label: string;
+  category: TravelChecklistCategory;
+  done: boolean;
+}
+
+export type TravelExpenseCategory = 'transport' | 'stay' | 'food' | 'activities' | 'shopping';
+
+export interface TravelActualExpense {
+  id: string;
+  date: string;
+  category: TravelExpenseCategory;
+  title: string;
+  amount: number;
+  currency: CurrencyCode;
+  amountMyr: number;
+  note?: string;
+}
+
+export interface GeneralItineraryStop {
+  id: string;
+  placeName: string;
+  nights: number;
+  activities: string;
+  notes: string;
+  estimatedCostMyr?: number;
+}
+
+/** Only the place identifier and the user's own planning fields (plus optional OSM coordinates) are persisted. */
+export interface SavedTravelPlace {
+  id: string;
+  placeId: string;
+  label: string;
+  dayOffset?: number; // Relative to this destination's first day; omitted = unscheduled.
+  lat?: number;
+  lon?: number;
+  query?: string;
+}
 
 export interface ItineraryStop {
   id: string;
@@ -8,6 +50,7 @@ export interface ItineraryStop {
   highlights?: string;
   arrivalMode?: string;
   estimatedNightlyStayMyr?: number;
+  places?: SavedTravelPlace[];
 }
 
 export interface JourneyEstimate {
@@ -75,6 +118,8 @@ export interface TravelBudgetState {
   inputMode: 'FOREIGN' | 'MYR'; // whether daily/hotel expenses are typed in foreign currency or directly in MYR
   expenses: TripExpenses;
   monthsUntilTrip: number;
+  startDate?: string;
+  endDate?: string;
 }
 
 export interface DriveRouteOption {
@@ -115,6 +160,9 @@ export interface TravelState {
   budget: TravelBudgetState;
   transport: RegionalTransportState;
   itinerary?: JapanItinerary; // Optional for pre-itinerary saved trips and backups.
+  checklist?: TravelChecklistItem[];
+  actualExpenses?: TravelActualExpense[];
+  customStops?: GeneralItineraryStop[];
 }
 
 export interface CategoryBreakdown {

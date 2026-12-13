@@ -1,3 +1,4 @@
+import { MoreHorizontal, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -67,7 +68,7 @@ export function HoldingRowActions({ name, canMoveUp, canMoveDown, canRemove, onM
           if (position) return close();
           setPosition(menuPosition(trigger.current!.getBoundingClientRect(), 3 + conversions.length));
         }}>
-        <span aria-hidden="true">⋯</span>
+        <MoreHorizontal size={18} aria-hidden="true"/>
       </button>
       {position && createPortal(
         <div ref={menu} className="holding-row-menu scrollbar-subtle" role="menu" tabIndex={-1} aria-label={`Actions for ${name}`} style={position}
@@ -79,15 +80,15 @@ export function HoldingRowActions({ name, canMoveUp, canMoveDown, canRemove, onM
             const next = event.key === 'ArrowDown' ? (index + 1) % buttons.length : event.key === 'ArrowUp' ? (index + buttons.length - 1) % buttons.length : event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : null;
             if (next !== null) { event.preventDefault(); buttons[next]?.focus(); }
           }}>
-          <button type="button" role="menuitem" disabled={!canMoveUp} aria-label={`Move ${name} up`} onClick={() => { onMove('up'); close(true); }}>Move up <span aria-hidden="true">↑</span></button>
-          <button type="button" role="menuitem" disabled={!canMoveDown} aria-label={`Move ${name} down`} onClick={() => { onMove('down'); close(true); }}>Move down <span aria-hidden="true">↓</span></button>
+          <button type="button" role="menuitem" disabled={!canMoveUp} aria-label={`Move ${name} up`} onClick={() => { onMove('up'); close(true); }}>Move up <ArrowUp size={16} aria-hidden="true"/></button>
+          <button type="button" role="menuitem" disabled={!canMoveDown} aria-label={`Move ${name} down`} onClick={() => { onMove('down'); close(true); }}>Move down <ArrowDown size={16} aria-hidden="true"/></button>
           {conversions.map(action => <button key={action.label} type="button" role="menuitem" onClick={() => { action.onSelect(); close(true); }}>{action.label}</button>)}
           <button type="button" role="menuitem" className="holding-menu-remove" disabled={!canRemove} aria-label={`Remove ${name}`} onClick={() => {
             const row = trigger.current?.closest('tr, .holding-account');
             const next = (row?.nextElementSibling ?? row?.previousElementSibling)?.querySelector<HTMLButtonElement>('.compact-actions-trigger')
               ?? row?.closest('.cash-holdings-card')?.querySelector<HTMLButtonElement>('.view-mode-btn');
             close(); onRemove(); next?.focus();
-          }}>Delete account <span aria-hidden="true">×</span></button>
+          }}>Delete account <Trash2 size={16} aria-hidden="true"/></button>
         </div>, document.body,
       )}
     </>

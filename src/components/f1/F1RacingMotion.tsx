@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type CSSProperties, type RefObject } from 'react';
 
 const motionQuery = '(prefers-reduced-motion: reduce)';
 function subscribeMotion(callback: () => void) {
@@ -118,4 +118,55 @@ export function useF1RankMotion(container: RefObject<HTMLElement | null>, signat
     previous.current = next;
     return () => animations.forEach(animation => animation.cancel());
   }, [container, signature, reduced]);
+}
+
+const CELEBRATION_PIECES = [
+  { x: 6, dx: -18, dy: 118, rot: -260, delay: 40, dur: 2550, w: 6, h: 12, tone: 'gold', shape: 'ribbon' },
+  { x: 11, dx: 24, dy: 132, rot: 290, delay: 110, dur: 2780, w: 7, h: 7, tone: 'team', shape: 'square' },
+  { x: 16, dx: -26, dy: 112, rot: -310, delay: 0, dur: 2420, w: 5, h: 11, tone: 'champagne', shape: 'ribbon' },
+  { x: 21, dx: 18, dy: 140, rot: 220, delay: 180, dur: 2920, w: 5, h: 5, tone: 'silver', shape: 'dot' },
+  { x: 26, dx: -14, dy: 126, rot: 340, delay: 70, dur: 2650, w: 6, h: 13, tone: 'team', shape: 'ribbon' },
+  { x: 31, dx: 30, dy: 138, rot: -240, delay: 240, dur: 2860, w: 7, h: 7, tone: 'gold', shape: 'square' },
+  { x: 36, dx: -22, dy: 118, rot: 270, delay: 30, dur: 2520, w: 5, h: 10, tone: 'champagne', shape: 'ribbon' },
+  { x: 41, dx: 16, dy: 146, rot: -290, delay: 150, dur: 3040, w: 6, h: 12, tone: 'team', shape: 'ribbon' },
+  { x: 46, dx: -28, dy: 128, rot: 320, delay: 290, dur: 2740, w: 5, h: 5, tone: 'gold', shape: 'dot' },
+  { x: 51, dx: 20, dy: 136, rot: -210, delay: 60, dur: 2680, w: 6, h: 12, tone: 'silver', shape: 'ribbon' },
+  { x: 56, dx: -16, dy: 142, rot: 280, delay: 210, dur: 2950, w: 7, h: 7, tone: 'team', shape: 'square' },
+  { x: 61, dx: 26, dy: 120, rot: -330, delay: 20, dur: 2490, w: 5, h: 11, tone: 'gold', shape: 'ribbon' },
+  { x: 66, dx: -20, dy: 134, rot: 245, delay: 170, dur: 2810, w: 5, h: 5, tone: 'champagne', shape: 'dot' },
+  { x: 71, dx: 22, dy: 124, rot: -275, delay: 90, dur: 2620, w: 6, h: 13, tone: 'team', shape: 'ribbon' },
+  { x: 76, dx: -24, dy: 144, rot: 305, delay: 260, dur: 3010, w: 7, h: 7, tone: 'gold', shape: 'square' },
+  { x: 81, dx: 14, dy: 116, rot: -230, delay: 50, dur: 2540, w: 5, h: 11, tone: 'silver', shape: 'ribbon' },
+  { x: 86, dx: -18, dy: 138, rot: 265, delay: 140, dur: 2880, w: 6, h: 12, tone: 'team', shape: 'ribbon' },
+  { x: 91, dx: 20, dy: 122, rot: -300, delay: 320, dur: 2700, w: 5, h: 5, tone: 'gold', shape: 'dot' },
+  { x: 14, dx: 32, dy: 148, rot: 350, delay: 370, dur: 3120, w: 6, h: 11, tone: 'gold', shape: 'ribbon' },
+  { x: 29, dx: -30, dy: 130, rot: -280, delay: 410, dur: 2940, w: 5, h: 5, tone: 'champagne', shape: 'dot' },
+  { x: 44, dx: 28, dy: 142, rot: 250, delay: 340, dur: 3060, w: 6, h: 12, tone: 'team', shape: 'ribbon' },
+  { x: 59, dx: -26, dy: 126, rot: -320, delay: 440, dur: 2840, w: 7, h: 7, tone: 'silver', shape: 'square' },
+  { x: 74, dx: 18, dy: 140, rot: 295, delay: 390, dur: 3080, w: 6, h: 12, tone: 'gold', shape: 'ribbon' },
+  { x: 88, dx: -22, dy: 132, rot: -255, delay: 470, dur: 2960, w: 5, h: 10, tone: 'team', shape: 'ribbon' },
+] as const;
+
+export function F1ChampionCelebration({ burstId }: { burstId: number }) {
+  const reduced = useF1ReducedMotion();
+  if (reduced) return null;
+  return <div key={burstId} className="f1-celebration-fx" aria-hidden="true">
+    <span className="f1-celebration-sheen" />
+    {CELEBRATION_PIECES.map((piece, index) => (
+      <span
+        key={index}
+        className={`f1-confetti f1-confetti-${piece.tone} f1-confetti-${piece.shape}`}
+        style={{
+          '--f1-cx': `${piece.x}%`,
+          '--f1-dx': `${piece.dx}px`,
+          '--f1-dy': `${piece.dy}px`,
+          '--f1-rot': `${piece.rot}deg`,
+          '--f1-delay': `${piece.delay}ms`,
+          '--f1-dur': `${piece.dur}ms`,
+          '--f1-w': `${piece.w}px`,
+          '--f1-h': `${piece.h}px`,
+        } as CSSProperties}
+      />
+    ))}
+  </div>;
 }

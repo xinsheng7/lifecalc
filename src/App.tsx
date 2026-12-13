@@ -1,6 +1,8 @@
+import { Compass } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { RouteErrorBoundary } from '@/src/components/common/RouteErrorBoundary';
+import { FinanceWorkflowProvider } from '@/src/components/finance/FinanceWorkflows';
 import { QuickActions } from '@/src/components/common/QuickActions';
 import { LoadingSpinner, NetworkActivity } from '@/src/components/common/LoadingIndicator';
 import { ScrollRegion } from '@/src/components/common/ScrollRegion';
@@ -14,8 +16,9 @@ import type { TravelTab } from '@/src/types/travel';
 import type { F1Tab } from '@/src/types/f1';
 import { F1Page } from '@/src/views/F1Page';
 import { FootballPage } from '@/src/views/FootballPage';
+import { StocksPage } from '@/src/views/StocksPage';
 import { NbaPage } from '@/src/views/NbaPage';
-import { CommutePage } from '@/src/views/CommutePage';
+import { BadmintonPage } from '@/src/views/BadmintonPage';
 import { DashboardPage } from '@/src/views/DashboardPage';
 import { FinancePage } from '@/src/views/FinancePage';
 import { GoalsPage } from '@/src/views/GoalsPage';
@@ -24,22 +27,25 @@ import { TravelPage } from '@/src/views/TravelPage';
 import { ListsPage } from '@/src/views/ListsPage';
 import { WorkLogPage } from '@/src/views/WorkLogPage';
 import { PokemonGoPage } from '@/src/views/PokemonGoPage';
+import { GamingHubPage, type GamingHubTab } from '@/src/views/GamingHubPage';
 
 type Theme = 'light' | 'dark';
-type Page = 'home' | 'commute' | 'finance' | 'travel' | 'goals' | 'parking' | 'work' | 'f1' | 'football' | 'nba' | 'pokemon-go' | 'lists' | 'not-found';
+type Page = 'stocks' | 'home' | 'finance' | 'travel' | 'goals' | 'parking' | 'work' | 'f1' | 'football' | 'nba' | 'badminton' | 'pokemon-go' | 'gaming' | 'lists' | 'not-found';
+type PokemonGoTab = 'bag' | 'rotations';
 
 interface RouteState {
   page: Page;
   financeTab?: FinanceTab;
   travelTab?: TravelTab;
   f1Tab?: F1Tab;
+  pokemonGoTab?: PokemonGoTab;
+  gamingTab?: GamingHubTab;
 }
 
 const PAGE_PATHS: Record<Exclude<Page, 'not-found'>, string> = {
   lists: '/lists',
   home: '/',
-  commute: '/commute',
-  finance: '/finance/cash',
+  finance: '/finance/overview',
   travel: '/travel/budget',
   goals: '/goals',
   parking: '/parking-saman',
@@ -47,7 +53,10 @@ const PAGE_PATHS: Record<Exclude<Page, 'not-found'>, string> = {
   f1: '/f1/drivers',
   football: '/football',
   nba: '/nba',
+  badminton: '/badminton',
+  stocks: '/stocks',
   'pokemon-go': '/pokemon-go',
+  gaming: '/gaming',
 };
 
 const THEME_STORAGE_KEY = 'lifecalc.theme';
@@ -70,32 +79,53 @@ function getRouteState(pathname = window.location.pathname): RouteState {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/lists') return { page: 'lists' };
   if (path === '/') return { page: 'home' };
-  if (path === '/commute') return { page: 'commute' };
   if (path === '/goals') return { page: 'goals' };
   if (path === '/parking-saman') return { page: 'parking' };
   if (path === '/work') return { page: 'work' };
   if (path === '/football') return { page: 'football' };
+  if (path === '/stocks') return { page: 'stocks' };
   if (path === '/nba') return { page: 'nba' };
-  if (path === '/pokemon-go') return { page: 'pokemon-go' };
+  if (path === '/badminton') return { page: 'badminton' };
+  if (path === '/pokemon-go' || path === '/pokemon-go/rotations') return { page: 'pokemon-go', pokemonGoTab: 'rotations' };
+  if (path === '/pokemon-go/bag') return { page: 'pokemon-go', pokemonGoTab: 'bag' };
+  if (path === '/gaming' || path === '/gaming/updates') return { page: 'gaming', gamingTab: 'updates' };
+  if (path === '/gaming/planner' || path === '/gaming/passes') return { page: 'gaming', gamingTab: 'planner' };
   if (path === '/f1' || path === '/f1/drivers') return { page: 'f1', f1Tab: 'drivers' };
   if (path === '/f1/dashboard') return { page: 'f1', f1Tab: 'dashboard' };
   if (path === '/f1/teams') return { page: 'f1', f1Tab: 'teams' };
   if (path === '/f1/calendar') return { page: 'f1', f1Tab: 'calendar' };
   if (path === '/f1/result') return { page: 'f1', f1Tab: 'result' };
-  if (path === '/finance' || path === '/finance/cash') return { page: 'finance', financeTab: 'cash' };
+  if (path === '/finance' || path === '/finance/overview') return { page: 'finance', financeTab: 'overview' };
+  if (path === '/finance/cash' || path === '/finance/accounts') return { page: 'finance', financeTab: 'accounts' };
+  if (path === '/finance/activity') return { page: 'finance', financeTab: 'activity' };
+  if (path === '/finance/planning') return { page: 'finance', financeTab: 'planning' };
+  if (path === '/finance/salary') return { page: 'finance', financeTab: 'salary' };
+  if (path === '/finance/tax') return { page: 'finance', financeTab: 'tax' };
   if (path === '/finance/runway') return { page: 'finance', financeTab: 'runway' };
+  if (path === '/finance/timeline') return { page: 'finance', financeTab: 'timeline' };
   if (path === '/finance/subscriptions') return { page: 'finance', financeTab: 'subscriptions' };
-  if (path === '/finance/lists' || path === '/finance/snapshots') return { page: 'finance', financeTab: 'lists' };
+  if (path === '/finance/lists') return { page: 'finance', financeTab: 'lists' };
+  if (path === '/finance/snapshots') return { page: 'finance', financeTab: 'snapshots' };
   if (path === '/travel' || path === '/travel/budget') return { page: 'travel', travelTab: 'budget' };
   if (path === '/travel/transport') return { page: 'travel', travelTab: 'transport' };
   if (path === '/travel/itinerary') return { page: 'travel', travelTab: 'itinerary' };
+  if (path === '/travel/tracker') return { page: 'travel', travelTab: 'tracker' };
   return { page: 'not-found' };
 }
 
 function getPageTitle(route: RouteState) {
   if (route.page === 'home') return 'LifeCalc — Everyday trade-offs, made clear';
   if (route.page === 'not-found') return 'Page not found — LifeCalc';
-  if (route.page === 'pokemon-go') return 'Pokémon GO · Item bag — LifeCalc';
+  if (route.page === 'pokemon-go') {
+    return route.pokemonGoTab === 'bag'
+      ? 'Pokémon GO · Item bag — LifeCalc'
+      : 'Pokémon GO · Raid & Max timeline — LifeCalc';
+  }
+  if (route.page === 'gaming') {
+    return route.gamingTab === 'planner'
+      ? 'Gaming Hub · Passes & spend — LifeCalc'
+      : 'Gaming Hub · Patch schedules — LifeCalc';
+  }
   if (route.page === 'nba') return 'NBA — LifeCalc';
   const tab = route.financeTab ?? route.travelTab ?? route.f1Tab;
   const tabLabel = tab ? ` · ${tab.charAt(0).toUpperCase()}${tab.slice(1)}` : '';
@@ -113,6 +143,7 @@ export default function Home() {
   const [pendingPersistenceKeys, setPendingPersistenceKeys] = useState<Set<string>>(() => new Set());
   const [storageMessage, setStorageMessage] = useState('');
   const [storageChecked, setStorageChecked] = useState(() => !usesLocalSqlite());
+  const [storageSetupRequired, setStorageSetupRequired] = useState(false);
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const storageAvailable = failedPersistenceKeys.size === 0 && pendingPersistenceKeys.size === 0;
   const activePage = route.page;
@@ -236,10 +267,8 @@ export default function Home() {
       const key = event.key.toLowerCase();
       if (key === '1' || key === 'h') {
         navigate('/');
-      } else if (key === '2' || key === 'c') {
-        navigate('/commute');
       } else if (key === '3' || key === 'f') {
-        navigate('/finance/cash');
+        navigate('/finance/overview');
       } else if (key === '4' || key === 'v') {
         navigate('/travel/budget');
       } else if (key === '5' || key === 'g') {
@@ -305,22 +334,22 @@ export default function Home() {
             </a>
             <span className="sidebar-group-label">Plan</span>
             <a
-              href="/commute" title="Commute"
-              aria-current={activePage === 'commute' ? 'page' : undefined}
-              className={activePage === 'commute' ? 'nav-item nav-item-active' : 'nav-item'}
-              onClick={(event) => handleNavigation(event, '/commute')}
-            >
-              <span className="nav-dot nav-dot-coral" aria-hidden="true" /><NavIcon page="commute" />
-              <span><strong>Commute</strong><small>Compare your routes</small></span>
-            </a>
-            <a
-              href="/finance/cash" title="Finance"
+              href="/finance/overview" title="Finance"
               aria-current={activePage === 'finance' ? 'page' : undefined}
               className={activePage === 'finance' ? 'nav-item nav-item-active' : 'nav-item'}
-              onClick={(event) => handleNavigation(event, '/finance/cash')}
+              onClick={(event) => handleNavigation(event, '/finance/overview')}
             >
               <span className="nav-dot nav-dot-green" aria-hidden="true" /><NavIcon page="finance" />
               <span><strong>Finance</strong><small>Plan your cash</small></span>
+            </a>
+            <a
+              href="/stocks" title="Stocks"
+              aria-current={activePage === 'stocks' ? 'page' : undefined}
+              className={activePage === 'stocks' ? 'nav-item nav-item-active' : 'nav-item'}
+              onClick={(event) => handleNavigation(event, '/stocks')}
+            >
+              <span className="nav-dot nav-dot-green" aria-hidden="true" /><NavIcon page="stocks" />
+              <span><strong>Stocks</strong><small>US & Malaysia watchlist</small></span>
             </a>
             <a
               href="/travel/budget" title="Travel planner"
@@ -351,13 +380,17 @@ export default function Home() {
               <span><strong>Parking Saman</strong><small>Keep a simple record</small></span>
             </a>
             <a
-              href="/work" title="Work Log"
+              href="/work" title="Work"
               aria-current={activePage === 'work' ? 'page' : undefined}
               className={activePage === 'work' ? 'nav-item nav-item-active' : 'nav-item'}
               onClick={(event) => handleNavigation(event, '/work')}
             >
               <span className="nav-dot nav-dot-work" aria-hidden="true" /><NavIcon page="work" />
-              <span><strong>Work Log</strong><small>Track version dates</small></span>
+              <span><strong>Work</strong><small>Holidays &amp; work log</small></span>
+            </a>
+            <a href="/gaming" title="Gaming Hub" aria-current={activePage === 'gaming' ? 'page' : undefined} className={activePage === 'gaming' ? 'nav-item nav-item-active' : 'nav-item'} onClick={(event) => handleNavigation(event, '/gaming')}>
+              <span className="nav-dot nav-dot-green" aria-hidden="true" /><NavIcon page="gaming" />
+              <span><strong>Gaming</strong><small>Patches, passes &amp; spend</small></span>
             </a>
             <a href="/pokemon-go" title="Pokémon GO" aria-current={activePage === 'pokemon-go' ? 'page' : undefined} className={activePage === 'pokemon-go' ? 'nav-item nav-item-active' : 'nav-item'} onClick={(event) => handleNavigation(event, '/pokemon-go')}>
               <span className="nav-dot nav-dot-green" aria-hidden="true" /><NavIcon page="pokemon-go" />
@@ -372,6 +405,10 @@ export default function Home() {
               <a href="/nba" title="NBA" aria-current={activePage === 'nba' ? 'page' : undefined} className={activePage === 'nba' ? 'nav-item nav-item-active' : 'nav-item'} onClick={(event) => handleNavigation(event, '/nba')}>
                 <span className="nav-dot nav-dot-coral" aria-hidden="true" /><NavIcon page="nba" />
                 <span><strong>NBA</strong><small>Your teams · Malaysia time</small></span>
+              </a>
+              <a href="/badminton" title="Badminton" aria-current={activePage === 'badminton' ? 'page' : undefined} className={activePage === 'badminton' ? 'nav-item nav-item-active' : 'nav-item'} onClick={(event) => handleNavigation(event, '/badminton')}>
+                <span className="nav-dot nav-dot-green" aria-hidden="true" /><NavIcon page="badminton" />
+                <span><strong>Badminton</strong><small>Main BWF tournaments</small></span>
               </a>
               <a href="/football" title="Football" aria-current={activePage === 'football' ? 'page' : undefined} className={activePage === 'football' ? 'nav-item nav-item-active' : 'nav-item'} onClick={(event) => handleNavigation(event, '/football')}>
                 <span className="nav-dot nav-dot-football" aria-hidden="true" /><NavIcon page="football" />
@@ -410,12 +447,12 @@ export default function Home() {
           <p className={storageAvailable ? 'global-storage-status storage-note-saved' : 'global-storage-status storage-note-session'} role="status" title={usesLocalSqlite() ? 'Saved in a SQLite database on this computer' : 'Saved in this browser on this device'}>
             {!storageChecked || pendingPersistenceKeys.size > 0 ? <LoadingSpinner /> : <span aria-hidden="true">●</span>}{!storageChecked ? 'Checking storage…' : storageAvailable ? (activePage === 'travel' ? 'All changes saved' : 'Saved locally') : failedPersistenceKeys.size > 0 ? (activePage === 'travel' ? 'Unsaved changes' : 'Save pending') : 'Saving…'}
           </p>
-          <QuickActions key={route.page} onNavigate={navigate} travelContext={route.page === 'travel'} />
+          {route.page !== 'finance' && <QuickActions key={route.page} onNavigate={navigate} travelContext={route.page === 'travel'} />}
         </div>
         <span id="top" />
         <NetworkActivity />
-        <SqliteMigrationNotice />
-        {failedPersistenceKeys.size > 0 ? (
+        <SqliteMigrationNotice onSetupChange={setStorageSetupRequired} />
+        {failedPersistenceKeys.size > 0 && !storageSetupRequired ? (
           <section className="sqlite-migration-notice" role="status" aria-live="polite">
             <div><strong>Changes are not confirmed saved</strong><p>{storageMessage || 'Check storage and retry before closing LifeCalc.'}</p></div>
             <button type="button" onClick={() => window.dispatchEvent(new Event('focus'))}>Retry saving</button>
@@ -437,11 +474,9 @@ export default function Home() {
             ) : null}
           </section>
         ) : null}
-        <RouteErrorBoundary key={`${route.page}:${route.financeTab ?? route.travelTab ?? ''}`}>
+        <FinanceWorkflowProvider><RouteErrorBoundary key={route.page} resetKey={`${route.financeTab ?? route.travelTab ?? route.f1Tab ?? ''}`}>
           {activePage === 'home' ? (
             <DashboardPage onNavigate={(page, section) => navigate(section ? `/${page}/${section}` : PAGE_PATHS[page])} />
-          ) : activePage === 'commute' ? (
-            <CommutePage />
           ) : activePage === 'finance' ? (
             <FinancePage routeTab={route.financeTab} onRouteTabChange={(tab) => navigate(`/finance/${tab}`)} />
           ) : activePage === 'travel' ? (
@@ -458,19 +493,44 @@ export default function Home() {
             <F1Page routeTab={route.f1Tab} onRouteTabChange={(tab) => navigate(`/f1/${tab}`)} />
           ) : activePage === 'football' ? (
             <FootballPage />
+          ) : activePage === 'stocks' ? (
+            <StocksPage />
           ) : activePage === 'nba' ? (
             <NbaPage />
+          ) : activePage === 'badminton' ? (
+            <BadmintonPage />
           ) : activePage === 'pokemon-go' ? (
-            <PokemonGoPage />
+            <PokemonGoPage
+              activeTab={route.pokemonGoTab ?? 'rotations'}
+              onTabChange={(tab) => navigate(tab === 'bag' ? '/pokemon-go/bag' : '/pokemon-go')}
+            />
+          ) : activePage === 'gaming' ? (
+            <GamingHubPage
+              activeTab={route.gamingTab ?? 'updates'}
+              onTabChange={(tab) => navigate(tab === 'planner' ? '/gaming/planner' : '/gaming')}
+              onOpenPokemonGo={() => navigate('/pokemon-go')}
+            />
           ) : (
-            <div className="not-found-card">
-              <p className="eyebrow">404</p>
-              <h1>This workspace does not exist.</h1>
-              <p>The link may be outdated. Your saved LifeCalc data is still safe on this device.</p>
-              <a href="/" onClick={(event) => handleNavigation(event, '/')}>Return home</a>
+            <div className="not-found-card status-recovery-card">
+              <div className="status-recovery-header">
+                <span className="status-recovery-badge" aria-hidden="true">
+                  <Compass size={20} strokeWidth={2} />
+                </span>
+                <div>
+                  <p className="eyebrow">
+                    <span className="eyebrow-dot" aria-hidden="true" />
+                    404
+                  </p>
+                  <h1>This workspace does not exist.</h1>
+                </div>
+              </div>
+              <p className="status-recovery-copy">The link may be outdated. Your saved LifeCalc data is still safe on this device.</p>
+              <div className="status-recovery-actions">
+                <a className="status-recovery-primary" href="/" onClick={(event) => handleNavigation(event, '/')}>Return home</a>
+              </div>
             </div>
           )}
-        </RouteErrorBoundary>
+        </RouteErrorBoundary></FinanceWorkflowProvider>
       </section>
 
 
@@ -482,11 +542,14 @@ export default function Home() {
             <div className="mobile-more-grid scrollbar-subtle" role="region" aria-label="Additional workspaces" tabIndex={0}>
               <a href="/goals" aria-current={activePage === 'goals' ? 'page' : undefined} onClick={(event) => handleNavigation(event, '/goals')}><span className="nav-dot nav-dot-goals" />Goals<small>Plan what comes next</small></a>
               <a href="/parking-saman" aria-current={activePage === 'parking' ? 'page' : undefined} onClick={(event) => handleNavigation(event, '/parking-saman')}><span className="nav-dot nav-dot-parking" />Parking Saman<small>Keep a simple record</small></a>
-              <a href="/work" aria-current={activePage === 'work' ? 'page' : undefined} onClick={(event) => handleNavigation(event, '/work')}><span className="nav-dot nav-dot-work" />Work Log<small>Track version dates</small></a>
+              <a href="/work" aria-current={activePage === 'work' ? 'page' : undefined} onClick={(event) => handleNavigation(event, '/work')}><span className="nav-dot nav-dot-work" />Work<small>Holidays &amp; work log</small></a>
               <a href="/f1/drivers" aria-current={activePage === 'f1' ? 'page' : undefined} onClick={(event) => handleNavigation(event, '/f1/drivers')}><span className="nav-dot nav-dot-f1" />F1<small>Follow the championship</small></a>
               <a href="/football" aria-current={activePage === 'football' ? 'page' : undefined} onClick={(event) => handleNavigation(event, '/football')}><span className="nav-dot nav-dot-football" />Football<small>What’s happening now</small></a>
+              <a href="/stocks" aria-current={activePage === 'stocks' ? 'page' : undefined} onClick={(event) => handleNavigation(event, '/stocks')}><span className="nav-dot nav-dot-green" />Stocks<small>US & Malaysia watchlist</small></a>
               <a href="/nba" aria-current={activePage === 'nba' ? 'page' : undefined} onClick={(event) => handleNavigation(event, '/nba')}><span className="nav-dot nav-dot-coral" />NBA<small>Your teams · Malaysia time</small></a>
-              <a href="/pokemon-go" aria-current={activePage === 'pokemon-go' ? 'page' : undefined} onClick={(event) => handleNavigation(event, '/pokemon-go')}><span className="nav-dot nav-dot-green" />Pokémon GO<small>List your bag items</small></a>
+              <a href="/badminton" aria-current={activePage === 'badminton' ? 'page' : undefined} onClick={(event) => handleNavigation(event, '/badminton')}><span className="nav-dot nav-dot-green" />Badminton<small>Main BWF tournaments</small></a>
+              <a href="/gaming" aria-current={activePage === 'gaming' ? 'page' : undefined} onClick={(event) => handleNavigation(event, '/gaming')}><span className="nav-dot nav-dot-green" />Gaming<small>Patches &amp; passes</small></a>
+              <a href="/pokemon-go" aria-current={activePage === 'pokemon-go' ? 'page' : undefined} onClick={(event) => handleNavigation(event, '/pokemon-go')}><span className="nav-dot nav-dot-green" />Pokémon GO<small>Bag &amp; raid timeline</small></a>
               <button type="button" onClick={() => navigateToHomeSection('backup-title')}><span className="more-icon" aria-hidden="true">↧</span>Backup & restore<small>Manage local data</small></button>
               <button type="button" onClick={toggleTheme}><span className="more-icon" aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>Appearance<small>{theme === 'dark' ? 'Use light mode' : 'Use dark mode'}</small></button>
               <button type="button" onClick={toggleScrollbars} aria-label="Always show scrollbars" aria-pressed={visibleScrollbars}><span className="more-icon" aria-hidden="true">↕</span>Scrollbars<small>{visibleScrollbars ? 'Always visible' : 'Quiet appearance'}</small></button>
@@ -506,19 +569,10 @@ export default function Home() {
           <span>Home</span>
         </a>
         <a
-          href="/commute"
-          aria-current={activePage === 'commute' ? 'page' : undefined}
-          className={activePage === 'commute' ? 'mobile-bottom-item mobile-bottom-active' : 'mobile-bottom-item'}
-          onClick={(event) => handleNavigation(event, '/commute')}
-        >
-          <span className="bottom-nav-dot nav-dot-coral" aria-hidden="true" />
-          <span>Commute</span>
-        </a>
-        <a
-          href="/finance/cash"
+          href="/finance/overview"
           aria-current={activePage === 'finance' ? 'page' : undefined}
           className={activePage === 'finance' ? 'mobile-bottom-item mobile-bottom-active' : 'mobile-bottom-item'}
-          onClick={(event) => handleNavigation(event, '/finance/cash')}
+          onClick={(event) => handleNavigation(event, '/finance/overview')}
         >
           <span className="bottom-nav-dot nav-dot-green" aria-hidden="true" />
           <span>Finance</span>
@@ -538,7 +592,7 @@ export default function Home() {
           aria-expanded={mobileMoreOpen}
           aria-controls="mobile-more-dialog"
           aria-haspopup="dialog"
-          className={['goals', 'parking', 'work', 'f1', 'football', 'nba', 'pokemon-go'].includes(activePage) || mobileMoreOpen ? 'mobile-bottom-item mobile-bottom-active' : 'mobile-bottom-item'}
+          className={['goals', 'parking', 'work', 'f1', 'football', 'nba', 'badminton', 'pokemon-go', 'gaming', 'stocks'].includes(activePage) || mobileMoreOpen ? 'mobile-bottom-item mobile-bottom-active' : 'mobile-bottom-item'}
           onClick={() => {
             setMobileMoreOpen((open) => !open);
           }}

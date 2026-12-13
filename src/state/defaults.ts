@@ -7,14 +7,30 @@ import type {
   GoalTag,
   ProjectionPeriod,
   RunwaySettings,
+  SpendingCategory,
   SubscriptionBillingCycle,
   SubscriptionCategory,
   SubscriptionItem,
 } from '@/src/types/finance';
-import type { CurrencyCode, TravelBudgetState, TravelState, TravelTab } from '@/src/types/travel';
-import type { WorkLogState, WorkVersion } from '@/src/types/work';
+import { isSpendingCategory } from '@/src/utils/transactionLedger';
+import type {
+  CurrencyCode,
+  GeneralItineraryStop,
+  TravelActualExpense,
+  TravelBudgetState,
+  TravelChecklistCategory,
+  TravelChecklistItem,
+  TravelExpenseCategory,
+  TravelState,
+  TravelTab,
+} from '@/src/types/travel';
+import type { WorkHoliday, WorkLeaveBalance, WorkLeaveEntry, WorkLogState, WorkProject, WorkProjectStatus, WorkVersion } from '@/src/types/work';
+import { DEFAULT_WORK_HOLIDAYS_2027 } from '@/src/data/workHolidays';
 import type { GoalCommuteChoice, GoalsState, GoalType } from '@/src/types/goals';
 import { normalizeFinancialSnapshots } from '@/src/utils/snapshotCalculator';
+import { isGoalInstallmentItems } from '@/src/utils/goalInstallments';
+import { isTimelinePurchases } from '@/src/utils/financeTimeline';
+import { isTimelineRules } from '@/src/utils/timelineRules';
 import { normalizeJapanItinerary } from '@/src/utils/japanItinerary';
 import { EMPTY_JAPAN_ITINERARY } from '@/src/data/japanTravel';
 
@@ -39,6 +55,8 @@ export const DEFAULT_SUBSCRIPTIONS: SubscriptionItem[] = [
 
 export const DEFAULT_RUNWAY_SETTINGS: RunwaySettings = {
   monthlyBaseExpenses: 3500,
+  monthlyHouseholdContribution: 0,
+  monthlyInvestment: 0,
   includeSubscriptions: true,
   targetRunwayMonths: 6,
 };
@@ -53,6 +71,7 @@ export const DEFAULT_FINANCE_STATE: FinanceState = {
     { id: 'epf-retirement', name: 'EPF', balance: 0, annualRatePercent: 0, isEpf: true, fixedDepositTenureMonths: null },
   ],
   includeEpf: false,
+  includeStock: false,
   projectionPeriod: '1year',
   purchase: {
     name: 'Phone',
@@ -72,8 +91,17 @@ export const DEFAULT_FINANCE_STATE: FinanceState = {
   runway: DEFAULT_RUNWAY_SETTINGS,
 };
 
+export const DEFAULT_WORK_LEAVE_BALANCE: WorkLeaveBalance = {
+  current: 11,
+  nextYear: 12,
+};
+
 export const DEFAULT_WORK_LOG_STATE: WorkLogState = {
   entries: [],
+  projects: [],
+  holidays: DEFAULT_WORK_HOLIDAYS_2027.map((item) => ({ ...item })),
+  leaveBalance: { ...DEFAULT_WORK_LEAVE_BALANCE },
+  leaveEntries: [],
 };
 
 export const DEFAULT_GOALS_STATE: GoalsState = {
@@ -82,8 +110,10 @@ export const DEFAULT_GOALS_STATE: GoalsState = {
   targetAmount: 15000,
   targetDate: defaultGoalDate(),
   startingAmount: 2000,
+  syncFinanceSavings: true,
   monthlyIncome: 8000,
   essentialExpenses: 3500,
+  syncFinanceExpenses: true,
   plannedMonthlyContribution: 1500,
   commuteChoice: 'routeA',
   includeSubscriptions: true,
@@ -179,11 +209,108 @@ function normalizeWorkVersion(value: unknown, index: number, seenIds: Set<string
   }
   seenIds.add(id);
 
-  return {
+  const projectId = stringValue(value.projectId, '').trim();
+  const entry: WorkVersion = {
     id,
     version,
     releaseDate,
     notes: stringValue(value.notes, ''),
+  };
+  if (projectId) entry.projectId = projectId;
+  return entry;
+}
+
+const VALID_WORK_PROJECT_STATUSES = new Set<WorkProjectStatus>(['active', 'on-hold', 'done']);
+
+function normalizeWorkProject(value: unknown, index: number, seenIds: Set<string>): WorkProject | null {
+  if (!isRecord(value)) return null;
+
+  const name = stringValue(value.name, '').trim();
+  if (!name) return null;
+
+  const fallbackId = `work-project-${index + 1}`;
+  const suppliedId = stringValue(value.id, '').trim();
+  let id = suppliedId || fallbackId;
+  if (seenIds.has(id)) {
+    let suffix = index + 1;
+    while (seenIds.has(`${id}-${suffix}`)) suffix += 1;
+    id = `${id}-${suffix}`;
+  }
+  seenIds.add(id);
+
+  const project: WorkProject = {
+    id,
+    name,
+    description: stringValue(value.description, ''),
+    updatedAt: stringValue(value.updatedAt, ''),
+  };
+  if (typeof value.status === 'string' && VALID_WORK_PROJECT_STATUSES.has(value.status as WorkProjectStatus)) {
+    project.status = value.status as WorkProjectStatus;
+  }
+  return project;
+}
+
+function normalizeWorkHoliday(value: unknown, index: number, seenIds: Set<string>): WorkHoliday | null {
+  if (!isRecord(value)) return null;
+
+  const date = stringValue(value.date, '').trim();
+  const name = stringValue(value.name, '').trim();
+  if (!isValidWorkLogDate(date) || !name) return null;
+
+  const fallbackId = `work-holiday-${index + 1}`;
+  const suppliedId = stringValue(value.id, '').trim();
+  let id = suppliedId || fallbackId;
+  if (seenIds.has(id)) {
+    let suffix = index + 1;
+    while (seenIds.has(`${id}-${suffix}`)) suffix += 1;
+    id = `${id}-${suffix}`;
+  }
+  seenIds.add(id);
+
+  const holiday: WorkHoliday = {
+    id,
+    date,
+    name,
+    usEasternDates: stringValue(value.usEasternDates, '').trim(),
+    remarks: stringValue(value.remarks, '').trim(),
+  };
+  if (typeof value.highlight === 'boolean') {
+    holiday.highlight = value.highlight;
+  }
+  return holiday;
+}
+
+function normalizeWorkLeaveBalance(value: unknown): WorkLeaveBalance {
+  if (!isRecord(value)) return { ...DEFAULT_WORK_LEAVE_BALANCE };
+  return {
+    current: nonNegativeNumber(value.current, DEFAULT_WORK_LEAVE_BALANCE.current),
+    nextYear: nonNegativeNumber(value.nextYear, DEFAULT_WORK_LEAVE_BALANCE.nextYear),
+  };
+}
+
+function normalizeWorkLeaveEntry(value: unknown, index: number, seenIds: Set<string>): WorkLeaveEntry | null {
+  if (!isRecord(value)) return null;
+
+  const rawStart = stringValue(value.startDate, '').trim();
+  const rawEnd = stringValue(value.endDate, '').trim();
+  if (!isValidWorkLogDate(rawStart) || !isValidWorkLogDate(rawEnd)) return null;
+
+  const [startDate, endDate] = rawStart <= rawEnd ? [rawStart, rawEnd] : [rawEnd, rawStart];
+  const fallbackId = `work-leave-${index + 1}`;
+  const suppliedId = stringValue(value.id, '').trim();
+  let id = suppliedId || fallbackId;
+  if (seenIds.has(id)) {
+    let suffix = index + 1;
+    while (seenIds.has(`${id}-${suffix}`)) suffix += 1;
+    id = `${id}-${suffix}`;
+  }
+  seenIds.add(id);
+
+  return {
+    id,
+    startDate,
+    endDate,
+    note: stringValue(value.note, '').trim(),
   };
 }
 
@@ -195,7 +322,30 @@ export function normalizeWorkLogState(value: unknown): WorkLogState {
     .map((entry, index) => normalizeWorkVersion(entry, index, seenIds))
     .filter((entry): entry is WorkVersion => entry !== null);
 
-  return { entries };
+  const seenProjectIds = new Set<string>();
+  const projects = Array.isArray(value.projects)
+    ? value.projects
+        .map((project, index) => normalizeWorkProject(project, index, seenProjectIds))
+        .filter((project): project is WorkProject => project !== null)
+    : [];
+
+  const seenHolidayIds = new Set<string>();
+  const holidays = Array.isArray(value.holidays)
+    ? value.holidays
+        .map((holiday, index) => normalizeWorkHoliday(holiday, index, seenHolidayIds))
+        .filter((holiday): holiday is WorkHoliday => holiday !== null)
+    : DEFAULT_WORK_HOLIDAYS_2027.map((item) => ({ ...item }));
+
+  const leaveBalance = normalizeWorkLeaveBalance(value.leaveBalance);
+
+  const seenLeaveIds = new Set<string>();
+  const leaveEntries = Array.isArray(value.leaveEntries)
+    ? value.leaveEntries
+        .map((entry, index) => normalizeWorkLeaveEntry(entry, index, seenLeaveIds))
+        .filter((entry): entry is WorkLeaveEntry => entry !== null)
+    : [];
+
+  return { entries, projects, holidays, leaveBalance, leaveEntries };
 }
 
 function normalizeRoute(value: unknown, fallback: Route): Route {
@@ -234,6 +384,11 @@ const validProjectionPeriods = new Set<ProjectionPeriod>([
   '1year',
   '3years',
   '5years',
+  '10years',
+  '20years',
+  '30years',
+  '40years',
+  '50years',
 ]);
 
 function fixedDepositTenure(value: unknown): number | null {
@@ -271,6 +426,8 @@ function normalizeHolding(value: unknown, index: number, seenIds: Set<string>): 
     annualRatePercent: isStock ? 0 : nonNegativeNumber(holding.annualRatePercent, 0),
     isEpf: inferredEpf,
     isStock,
+    ...(holding.recurringInvestment!==undefined?{recurringInvestment:holding.recurringInvestment===true}:{}),
+    ...(holding.investedCapital!==undefined?{investedCapital:nonNegativeNumber(holding.investedCapital,0)}:{}),
     fixedDepositTenureMonths: inferredEpf || isStock ? null : fixedDepositTenure(holding.fixedDepositTenureMonths),
     goalTag,
     placementDate,
@@ -299,6 +456,9 @@ function normalizeSubscription(value: unknown, index: number, seenIds: Set<strin
   const renewalDate = typeof value.renewalDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.renewalDate)
     ? value.renewalDate
     : null;
+  const startDate = typeof value.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.startDate)
+    ? value.startDate
+    : null;
 
   const sub: SubscriptionItem = {
     id,
@@ -307,7 +467,9 @@ function normalizeSubscription(value: unknown, index: number, seenIds: Set<strin
     billingCycle,
     category,
     renewalDate,
+    ...(startDate ? { startDate } : {}),
     isActive: value.isActive !== false,
+    ...(Number.isInteger(value.billingAnchorDay)&&Number(value.billingAnchorDay)>=1&&Number(value.billingAnchorDay)<=31?{billingAnchorDay:Number(value.billingAnchorDay)}:{}),
   };
 
   if (typeof value.notes === 'string' && value.notes.trim()) {
@@ -321,8 +483,18 @@ function normalizeRunwaySettings(value: unknown): RunwaySettings {
   if (!isRecord(value)) return DEFAULT_RUNWAY_SETTINGS;
   return {
     monthlyBaseExpenses: nonNegativeNumber(value.monthlyBaseExpenses, DEFAULT_RUNWAY_SETTINGS.monthlyBaseExpenses),
+    monthlyHouseholdContribution: nonNegativeNumber(value.monthlyHouseholdContribution, 0),
+    monthlyInvestment: nonNegativeNumber(value.monthlyInvestment, 0),
+    ...(typeof value.investmentCapitalAsOfMonth==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(value.investmentCapitalAsOfMonth)?{investmentCapitalAsOfMonth:value.investmentCapitalAsOfMonth}:{}),
     includeSubscriptions: value.includeSubscriptions !== false,
-    targetRunwayMonths: Math.max(1, nonNegativeNumber(value.targetRunwayMonths, DEFAULT_RUNWAY_SETTINGS.targetRunwayMonths, true)),
+    targetRunwayMonths: Math.max(1, Math.min(120, nonNegativeNumber(value.targetRunwayMonths, DEFAULT_RUNWAY_SETTINGS.targetRunwayMonths, true))),
+    ...(typeof value.useSurvivalMode === 'boolean' ? { useSurvivalMode: value.useSurvivalMode } : {}),
+    ...(typeof value.survivalDailyExpense === 'number' && Number.isFinite(value.survivalDailyExpense) && value.survivalDailyExpense >= 0
+      ? { survivalDailyExpense: value.survivalDailyExpense }
+      : {}),
+    ...(typeof value.survivalIncludeHousehold === 'boolean' ? { survivalIncludeHousehold: value.survivalIncludeHousehold } : {}),
+    ...(typeof value.survivalIncludeSubscriptions === 'boolean' ? { survivalIncludeSubscriptions: value.survivalIncludeSubscriptions } : {}),
+    ...(typeof value.survivalIncludeFd === 'boolean' ? { survivalIncludeFd: value.survivalIncludeFd } : {}),
   };
 }
 
@@ -367,8 +539,9 @@ export function normalizeFinanceState(value: unknown): FinanceState {
     ];
   }
 
-  const activeTab: FinanceTab = value.activeTab === 'runway'
+  const activeTab: FinanceTab = value.activeTab === 'overview' || value.activeTab === 'accounts' || value.activeTab === 'activity' || value.activeTab === 'planning' || value.activeTab === 'salary' || value.activeTab === 'tax' ? value.activeTab : value.activeTab === 'runway'
     ? 'runway'
+    : value.activeTab === 'timeline' ? 'timeline'
     : value.activeTab === 'subscriptions'
       ? 'subscriptions'
       : value.activeTab === 'lists' || value.activeTab === 'snapshots' ? 'lists' : 'cash';
@@ -381,13 +554,27 @@ export function normalizeFinanceState(value: unknown): FinanceState {
     : DEFAULT_SUBSCRIPTIONS;
 
   const runway = normalizeRunwaySettings(value.runway);
+  const categoryBudgets = isRecord(value.categoryBudgets)
+    ? Object.fromEntries(
+        Object.entries(value.categoryBudgets)
+          .filter(([k, v]) => isSpendingCategory(k) && typeof v === 'number' && Number.isFinite(v) && v > 0)
+          .map(([k, v]) => [k, Math.round((v as number) * 100) / 100]),
+      ) as Partial<Record<SpendingCategory, number>>
+    : undefined;
 
   return {
     activeTab,
     holdings,
+    ...(value.ledger !== undefined ? { ledger: value.ledger as FinanceState['ledger'] } : {}),
+    ...(value.workflows !== undefined ? { workflows: value.workflows as FinanceState['workflows'] } : {}),
     snapshots: normalizeFinancialSnapshots(value.snapshots),
     includeEpf: value.includeEpf === true,
+    includeStock: value.includeEpf === true || value.includeStock === true,
+    ...(categoryBudgets && Object.keys(categoryBudgets).length ? { categoryBudgets } : {}),
+    ...(isTimelinePurchases(value.timelinePurchases) ? { timelinePurchases: value.timelinePurchases } : {}),
+    ...(isTimelineRules(value.timelineRules) ? { timelineRules: value.timelineRules } : {}),
     purchase: {
+      ...(typeof purchase.ledgerPlanId==='string'&&purchase.ledgerPlanId.length>0&&purchase.ledgerPlanId.length<=100?{ledgerPlanId:purchase.ledgerPlanId}:{}),
       name: stringValue(purchase.name, DEFAULT_FINANCE_STATE.purchase.name),
       price: nonNegativeNumber(purchase.price, DEFAULT_FINANCE_STATE.purchase.price),
       paymentMode: purchase.paymentMode === 'installment' ? 'installment' : 'cash',
@@ -413,10 +600,91 @@ const VALID_CURRENCIES = new Set<CurrencyCode>([
   'MYR', 'JPY', 'THB', 'SGD', 'KRW', 'TWD', 'EUR', 'GBP', 'USD', 'CNY', 'AUD', 'IDR', 'VND',
 ]);
 
+const VALID_CHECKLIST_CATEGORIES = new Set<TravelChecklistCategory>(['documents', 'bookings', 'money', 'packing', 'other']);
+const VALID_EXPENSE_CATEGORIES = new Set<TravelExpenseCategory>(['transport', 'stay', 'food', 'activities', 'shopping']);
+
+function normalizeChecklist(value: unknown): TravelChecklistItem[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const seen = new Set<string>();
+  const items: TravelChecklistItem[] = [];
+  for (const item of value) {
+    if (!isRecord(item)) continue;
+    if (typeof item.id !== 'string' || !item.id || seen.has(item.id)) continue;
+    if (typeof item.label !== 'string' || !item.label.trim()) continue;
+    const category: TravelChecklistCategory = typeof item.category === 'string' && VALID_CHECKLIST_CATEGORIES.has(item.category as TravelChecklistCategory)
+      ? item.category as TravelChecklistCategory
+      : 'other';
+    seen.add(item.id);
+    items.push({
+      id: item.id,
+      label: item.label.trim().slice(0, 140),
+      category,
+      done: item.done === true,
+    });
+  }
+  return items.length ? items : undefined;
+}
+
+function normalizeActualExpenses(value: unknown): TravelActualExpense[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const seen = new Set<string>();
+  const items: TravelActualExpense[] = [];
+  for (const item of value) {
+    if (!isRecord(item)) continue;
+    if (typeof item.id !== 'string' || !item.id || seen.has(item.id)) continue;
+    if (typeof item.date !== 'string' || !isValidWorkLogDate(item.date)) continue;
+    if (typeof item.category !== 'string' || !VALID_EXPENSE_CATEGORIES.has(item.category as TravelExpenseCategory)) continue;
+    if (typeof item.title !== 'string' || !item.title.trim()) continue;
+    if (typeof item.amount !== 'number' || !Number.isFinite(item.amount) || item.amount < 0) continue;
+    if (typeof item.amountMyr !== 'number' || !Number.isFinite(item.amountMyr) || item.amountMyr < 0) continue;
+    const currency: CurrencyCode = typeof item.currency === 'string' && VALID_CURRENCIES.has(item.currency as CurrencyCode)
+      ? item.currency as CurrencyCode
+      : 'MYR';
+    seen.add(item.id);
+    const note = typeof item.note === 'string' && item.note.trim() ? item.note.trim().slice(0, 200) : undefined;
+    items.push({
+      id: item.id,
+      date: item.date,
+      category: item.category as TravelExpenseCategory,
+      title: item.title.trim().slice(0, 140),
+      amount: Math.round(item.amount * 100) / 100,
+      currency,
+      amountMyr: Math.round(item.amountMyr * 100) / 100,
+      ...(note ? { note } : {}),
+    });
+  }
+  return items.length ? items : undefined;
+}
+
+function normalizeCustomStops(value: unknown): GeneralItineraryStop[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const seen = new Set<string>();
+  const items: GeneralItineraryStop[] = [];
+  for (const item of value) {
+    if (!isRecord(item)) continue;
+    if (typeof item.id !== 'string' || !item.id || seen.has(item.id)) continue;
+    if (typeof item.placeName !== 'string' || !item.placeName.trim()) continue;
+    const nights = nonNegativeNumber(item.nights, 0, true);
+    seen.add(item.id);
+    const est = typeof item.estimatedCostMyr === 'number' && Number.isFinite(item.estimatedCostMyr) && item.estimatedCostMyr >= 0
+      ? Math.round(item.estimatedCostMyr * 100) / 100
+      : undefined;
+    items.push({
+      id: item.id,
+      placeName: item.placeName.trim().slice(0, 120),
+      nights,
+      activities: typeof item.activities === 'string' ? item.activities.trim().slice(0, 400) : '',
+      notes: typeof item.notes === 'string' ? item.notes.trim().slice(0, 500) : '',
+      ...(est !== undefined ? { estimatedCostMyr: est } : {}),
+    });
+  }
+  return items.length ? items : undefined;
+}
+
 export function normalizeTravelState(value: unknown): TravelState {
   if (!isRecord(value)) return DEFAULT_TRAVEL_STATE;
 
-  const activeTab: TravelTab = value.activeTab === 'transport' || value.activeTab === 'itinerary' ? value.activeTab : 'budget';
+  const activeTab: TravelTab = value.activeTab === 'transport' || value.activeTab === 'itinerary' || value.activeTab === 'tracker' ? value.activeTab : 'budget';
   const rawBudget = isRecord(value.budget) ? value.budget : {};
   const rawExpenses = isRecord(rawBudget.expenses) ? rawBudget.expenses : {};
 
@@ -448,6 +716,8 @@ export function normalizeTravelState(value: unknown): TravelState {
       contingencyPercent: nonNegativeNumber(rawExpenses.contingencyPercent, DEFAULT_TRAVEL_STATE.budget.expenses.contingencyPercent),
     },
     monthsUntilTrip: Math.max(1, nonNegativeNumber(rawBudget.monthsUntilTrip, DEFAULT_TRAVEL_STATE.budget.monthsUntilTrip, true)),
+    ...(typeof rawBudget.startDate === 'string' && isValidWorkLogDate(rawBudget.startDate) ? { startDate: rawBudget.startDate } : {}),
+    ...(typeof rawBudget.endDate === 'string' && isValidWorkLogDate(rawBudget.endDate) ? { endDate: rawBudget.endDate } : {}),
   };
 
   const rawTransport = isRecord(value.transport) ? value.transport : {};
@@ -482,11 +752,18 @@ export function normalizeTravelState(value: unknown): TravelState {
     },
   };
 
+  const checklist = normalizeChecklist(value.checklist);
+  const actualExpenses = normalizeActualExpenses(value.actualExpenses);
+  const customStops = normalizeCustomStops(value.customStops);
+
   return {
     activeTab,
     budget,
     transport,
     itinerary: normalizeJapanItinerary(value.itinerary),
+    ...(checklist ? { checklist } : {}),
+    ...(actualExpenses ? { actualExpenses } : {}),
+    ...(customStops ? { customStops } : {}),
   };
 }
 
@@ -507,12 +784,14 @@ export function normalizeGoalsState(value: unknown): GoalsState {
     goalType,
     customName: stringValue(value.customName, DEFAULT_GOALS_STATE.customName),
     targetAmount: nonNegativeNumber(value.targetAmount, DEFAULT_GOALS_STATE.targetAmount),
-    targetDate: typeof value.targetDate === 'string' && isValidWorkLogDate(value.targetDate)
+    targetDate: typeof value.targetDate === 'string' && (value.targetDate === '' || isValidWorkLogDate(value.targetDate))
       ? value.targetDate
       : DEFAULT_GOALS_STATE.targetDate,
     startingAmount: nonNegativeNumber(value.startingAmount, DEFAULT_GOALS_STATE.startingAmount),
+    syncFinanceSavings: value.syncFinanceSavings !== false,
     monthlyIncome: nonNegativeNumber(value.monthlyIncome, DEFAULT_GOALS_STATE.monthlyIncome),
     essentialExpenses: nonNegativeNumber(value.essentialExpenses, DEFAULT_GOALS_STATE.essentialExpenses),
+    syncFinanceExpenses: value.syncFinanceExpenses === true,
     plannedMonthlyContribution: nonNegativeNumber(
       value.plannedMonthlyContribution,
       DEFAULT_GOALS_STATE.plannedMonthlyContribution,
@@ -520,5 +799,11 @@ export function normalizeGoalsState(value: unknown): GoalsState {
     commuteChoice,
     includeSubscriptions: value.includeSubscriptions !== false,
     includeInstallments: value.includeInstallments !== false,
+    ...(isGoalInstallmentItems(value.installmentItems) ? { installmentItems: value.installmentItems } : {}),
+    ...(Array.isArray(value.excludedSubscriptionIds) && value.excludedSubscriptionIds.every(id => typeof id === 'string') ? { excludedSubscriptionIds: value.excludedSubscriptionIds } : {}),
+    ...(Array.isArray(value.excludedCommitmentIds) && value.excludedCommitmentIds.every(id => typeof id === 'string') ? { excludedCommitmentIds: value.excludedCommitmentIds } : {}),
+    ...(isRecord(value.cashflowOverrides) ? { cashflowOverrides: Object.fromEntries(
+      ['subscriptions', 'routeA', 'routeB', 'installment', 'installmentMonths'].filter(key => typeof value.cashflowOverrides === 'object' && value.cashflowOverrides !== null && typeof (value.cashflowOverrides as Record<string, unknown>)[key] === 'number' && Number.isFinite((value.cashflowOverrides as Record<string, number>)[key]) && (value.cashflowOverrides as Record<string, number>)[key] >= 0 && (key !== 'installmentMonths' || (Number.isInteger((value.cashflowOverrides as Record<string, number>)[key]) && (value.cashflowOverrides as Record<string, number>)[key] <= 600))).map(key => [key, (value.cashflowOverrides as Record<string, number>)[key]]),
+    ) } : {}),
   };
 }

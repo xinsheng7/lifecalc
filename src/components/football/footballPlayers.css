@@ -3,40 +3,29 @@
 .football-player-heading-title { display: flex; align-items: center; gap: var(--space-2); }
 .football-player-saved-count { padding: 2px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-soft); color: var(--muted); font-size: 12px; font-weight: 500; white-space: nowrap; }
 .football-player-scope { margin-top: var(--space-2); }
-.football-player-rail-shell { min-width: 0; margin-top: var(--space-3); }
-.football-player-rail { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: var(--space-5); min-width: 0; max-width: 100%; margin-inline: auto; }
-.football-player-window { min-width: 0; }
-.football-player-row { display: flex; gap: var(--space-4); width: var(--player-viewport-width); max-width: 100%; min-width: 0; margin-inline: auto; padding: 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-inline: 4px; cursor: grab; }
-.football-player-row::-webkit-scrollbar { display: none; }
-.football-player-row[data-dragging='true'] { scroll-snap-type: none; cursor: grabbing; user-select: none; }
-.football-player-arrow.football-button { width: 36px; min-width: 0; height: 44px; padding: 0; font-size: 28px; line-height: 1; }
-.football-player-arrow:disabled { opacity: .35; cursor: default; }
-.football-player-navigation { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-1) var(--space-3); margin-top: var(--space-2); }
-.football-player-range { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.football-player-pagination { display: flex; align-items: center; }
-.football-player-page-dot { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; }
-.football-player-page-dot > span { width: 7px; height: 7px; border-radius: 8px; background: var(--muted); opacity: .5; }
-.football-player-page-dot[aria-current='true'] > span { width: 18px; height: 7px; background: var(--ink); opacity: 1; }
-.football-player-page-dot:hover { background: var(--surface-soft); }
-.football-player-row:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; border-radius: 16px; }
-.football-player-card { position: relative; flex: 0 0 var(--player-card-width); width: var(--player-card-width); height: 276px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); scroll-snap-align: start; scroll-snap-stop: always; container: player-card / inline-size; }
+.football-player-grid { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: var(--space-4); margin-top: var(--space-4); }
+@container football (min-width: 600px) { .football-player-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container football (min-width: 850px) { .football-player-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.football-player-card { position: relative; min-width: 0; min-height: 276px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); container: player-card / inline-size; }
 .football-player-card:is(:hover, :focus-within) { border-color: var(--forest); }
 .football-player-open { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
-.football-player-content { position: relative; z-index: 2; display: flex; flex-direction: column; gap: var(--space-2); width: 100%; height: 100%; min-width: 0; padding: var(--space-4); pointer-events: none; }
+.football-player-content { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 14px; width: 100%; height: 100%; min-width: 0; padding: var(--space-5); pointer-events: none; }
 .football-player-content > * { flex-shrink: 0; }
 .football-player-content > :last-child { margin-bottom: auto; }
-.football-player-card > .football-star { position: absolute; z-index: 3; top: var(--space-2); right: var(--space-2); width: 36px; height: 36px; font-size: 21px; }
+.football-player-card > .football-star { position: absolute; z-index: 3; top: 24px; right: var(--space-5); width: 36px; height: 36px; font-size: 21px; }
 .football-player-identity { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; width: 100%; }
 .football-player-name { display: block; min-width: 0; color: var(--ink); font-size: 16px; font-weight: 750; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; }
-.football-player-card .football-player-name { padding-right: 30px; }
-.football-player-avatar { display: block; width: 36px; height: 36px; overflow: hidden; border-radius: 50%; }
+.football-player-card .football-player-name { padding-right: 44px; }
+.football-player-avatar { display: block; width: 44px; height: 44px; overflow: hidden; border-radius: 50%; }
 .football-player-photo { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
 .football-player-avatar[data-portrait='true'] .football-player-photo { height: auto; transform: scale(var(--portrait-scale)); transform-origin: var(--portrait-origin); }
-.football-player-identity:has(.football-player-avatar) { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; column-gap: var(--space-2); }
+.football-player-identity:has(.football-player-avatar) { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; column-gap: var(--space-2); }
+.football-player-card .football-player-identity:has(.football-player-avatar) { column-gap: var(--space-3); }
 .football-player-avatar { grid-column: 1; grid-row: 1; }
 .football-player-identity:has(.football-player-avatar) > :is(.football-player-name, h2) { grid-column: 2; grid-row: 1; }
 .football-player-identity:has(.football-player-avatar) > :is(.football-player-details, .football-player-meta) { grid-column: 1 / -1; }
 .football-player-identity:has(.football-player-avatar) > .football-player-details { margin-top: var(--space-1); }
+.football-player-card .football-player-identity:has(.football-player-avatar) > .football-player-details { margin-top: 6px; }
 .football-player-details { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .football-player-team { display: flex; align-items: center; gap: var(--space-2); min-width: 0; color: var(--muted); font-size: 13px; font-weight: 400; line-height: 1.4; }
 .football-player-team > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: auto; }
@@ -44,30 +33,35 @@
 .football-player-position, .football-player-label { color: var(--muted); font-size: 12px; line-height: 1.4; }
 .football-player-position { flex: 0 0 auto; padding-inline: calc(var(--space-3) / 2); border: 1px solid color-mix(in srgb, var(--muted) 30%, var(--line)); border-radius: 6px; background: color-mix(in srgb, var(--muted) 12%, var(--surface)); font-weight: 500; white-space: nowrap; }
 .football-player-meta { display: flex; align-items: center; gap: var(--space-2); min-width: 0; line-height: 1.4; }
-.football-player-season { display: grid; gap: var(--space-1); margin-top: var(--space-1); }
+.football-player-season { display: grid; gap: 6px; margin-top: 2px; }
 .football-player-label { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .football-player-totals { display: flex; gap: var(--space-8); font-variant-numeric: tabular-nums; }
-.football-player-totals > span { display: grid; }
+.football-player-totals > span { display: grid; gap: 2px; }
 .football-player-totals strong { color: var(--ink); font-size: 28px; line-height: 1.1; font-weight: 750; }
 .football-player-totals small { color: var(--muted); font-size: 12px; line-height: 1.4; }
 .football-player-recent { position: relative; display: grid; gap: var(--space-1); pointer-events: auto; }
+.football-player-card .football-player-recent { gap: 6px; }
 .football-player-form { display: flex; gap: var(--space-1); align-items: center; }
+.football-player-card .football-player-form { margin-left: -2px; }
 .football-player-dot { flex: 0 0 24px; display: grid; place-items: center; width: 24px; height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .football-player-dot::after { content: ''; width: 20px; height: 20px; border-radius: 50%; background: var(--player-dot-color); }
 .football-my-players [data-contribution='yes'] { --player-dot-color: var(--forest); }
 .football-my-players [data-contribution='no'] { --player-dot-color: #454e4a; }
-.football-player-legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-top: var(--space-2); color: var(--muted); font-size: 12px; }
+.football-player-subbar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; margin-top: var(--space-2); }
+.football-player-scope { margin: 0; font-size: 13px; }
+.football-player-scope strong { color: var(--ink); font-weight: 600; }
+.football-player-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 0; color: var(--muted); font-size: 12px; }
 .football-player-legend > span { display: inline-flex; align-items: center; gap: var(--space-2); }
 .football-player-legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--player-dot-color); }
 .football-player-form-tooltip { position: fixed; z-index: 100; display: grid; gap: var(--space-1); width: min(280px, calc(100vw - 16px)); padding: var(--space-3); border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); box-shadow: 0 8px 24px var(--card-shadow); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; pointer-events: none; }
-.football-player-last { display: block; width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; line-height: 1.4; color: var(--muted); pointer-events: auto; }
+.football-player-last { display: block; width: 100%; font-size: 12px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; pointer-events: auto; }
 .football-player-availability { padding: 2px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-soft); color: var(--coral-deep); font-size: 12px; font-weight: 650; }
-.football-player-scored { font-size: 14px; }
+.football-player-scored { flex: 0 0 auto; font-size: 14px; pointer-events: auto; }
 .football-player-warning { color: var(--muted); font-size: 11px; line-height: 1.4; }
-.football-player-unavailable { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); font-size: 14px; }
-.football-player-unavailable > strong { max-width: 100%; padding-right: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.football-player-unavailable { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-5); font-size: 14px; }
+.football-player-unavailable > strong { max-width: 100%; padding-right: 44px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .football-player-unavailable p { color: var(--football-secondary); }
-.football-player-skeleton { padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); }
+.football-player-skeleton { padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); }
 .football-player-skeleton > span { display: block; height: 36px; background: var(--surface-soft); border-radius: 8px; }
 .football-player-skeleton > span:nth-child(2) { width: 65%; height: 64px; }
 .football-player-skeleton > span:last-child { width: 80%; margin-top: auto; height: 20px; }
@@ -83,30 +77,654 @@
 .football-player-drop-slot { position: absolute; z-index: 0; inset-inline: 0; border: 1px dashed var(--line); border-radius: 8px; background: var(--surface-soft); pointer-events: none; }
 .football-player-order-help { margin-block: var(--space-2); }
 .football-player-order-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.football-player-dialog.football-dialog { width: min(640px, calc(100% - 32px)); padding: var(--space-4); }
-.football-player-dialog .football-dialog-heading { top: calc(-1 * var(--space-4)); padding: 0 0 var(--space-3); align-items: flex-start; }
+.football-player-dialog.football-dialog { width: min(620px, calc(100% - 32px)); padding: var(--space-5) var(--space-6); box-shadow: 0 24px 60px rgb(0 0 0 / .45); }
+.football-player-dialog .football-dialog-heading { top: calc(-1 * var(--space-5)); margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-6)) var(--space-4); padding: var(--space-5) var(--space-6) var(--space-4); border-bottom: 1px solid var(--line); align-items: center; }
+.football-player-dialog .football-dialog-heading > button { border-color: color-mix(in srgb, var(--line) 70%, transparent); background: transparent; color: var(--muted); }
+.football-player-dialog .football-dialog-heading > button:hover { border-color: var(--line); background: var(--surface-soft); color: var(--ink); }
 .football-player-dialog .football-dialog-heading > .football-player-identity { flex: 1; min-width: 0; }
-.football-player-overview > h3 { margin: 0 0 var(--space-2); color: var(--football-secondary); font-size: 14px; font-weight: 600; }
-.football-player-match-list { margin: 0; padding: 0; list-style: none; }
-.football-player-match-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: 68px; border-bottom: 1px solid var(--line); padding-block: var(--space-2); font-size: 14px; }
-.football-player-match-copy { display: grid; min-width: 0; gap: var(--space-1); }
-.football-player-match-copy > strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.football-player-match-detail { color: var(--football-secondary); font-size: 12px; line-height: 1.4; }
-.football-player-match-result { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
-.football-player-result-badge { padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 600; color: var(--football-secondary); background: color-mix(in srgb, var(--muted) 12%, var(--surface)); }
-.football-player-result-badge[data-result='Won'] { color: var(--forest); background: color-mix(in srgb, var(--forest) 12%, var(--surface)); }
+.football-player-dialog .football-player-identity:has(.football-player-avatar) { grid-template-columns: 48px minmax(0, 1fr); column-gap: 14px; row-gap: 6px; align-items: center; }
+.football-player-dialog .football-player-avatar { width: 48px; height: 48px; grid-column: 1; grid-row: 1 / 3; align-self: center; border: 1.5px solid color-mix(in srgb, var(--forest) 35%, var(--line)); background: var(--surface-soft); }
+.football-player-dialog .football-player-identity:has(.football-player-avatar) > h2 { grid-column: 2; grid-row: 1; font-size: 20px; line-height: 1.25; }
+.football-player-dialog .football-player-identity:has(.football-player-avatar) > .football-player-details { grid-column: 2; grid-row: 2; margin-top: 0; flex-wrap: wrap; gap: 6px; }
+.football-player-dialog .football-player-team,
+.football-player-dialog .football-player-position { display: inline-flex; align-items: center; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-soft); font-size: 12px; line-height: 1.4; }
+.football-player-dialog .football-player-team { color: var(--ink); font-weight: 500; gap: 6px; }
+.football-player-dialog .football-player-position { color: var(--muted); font-weight: 500; }
+.football-player-dialog .football-player-identity:has(.football-player-avatar) > .football-player-meta { grid-column: 2; grid-row: 3; margin-top: 2px; }
+.football-player-dialog-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 20px 0 10px; }
+.football-player-overview > .football-player-dialog-section-head:first-child { margin-top: 0; }
+.football-player-dialog-section-head h3,
+.football-player-yellow-section > h3 { margin: 0; color: var(--ink); font-size: 13px; font-weight: 650; letter-spacing: .01em; }
+.football-player-dialog-section-head span { color: var(--muted); font-size: 12px; }
+.football-player-yellow-section { margin-top: 20px; }
+.football-player-yellow-section > h3 { margin-bottom: 10px; }
+.football-player-match-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); overflow: hidden; }
+.football-player-match-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; column-gap: 8px; row-gap: 3px; min-height: 54px; padding: 11px 14px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.football-player-match-list li:last-child { border-bottom: 0; }
+.football-player-match-copy,
+.football-player-match-result { display: contents; }
+.football-player-match-copy > strong { grid-column: 1; grid-row: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 650; color: var(--ink); }
+.football-player-match-detail { grid-column: 1 / 3; grid-row: 2; color: var(--football-secondary); font-size: 12px; line-height: 1.4; }
+.football-player-result-badge { grid-column: 2; grid-row: 1; justify-self: start; align-self: center; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 600; color: var(--football-secondary); background: color-mix(in srgb, var(--muted) 12%, var(--surface)); }
+.football-player-result-badge[data-result='Won'] { color: var(--forest); background: color-mix(in srgb, var(--forest) 14%, var(--surface)); }
 .football-player-result-badge[data-result='Lost'] { color: var(--coral-deep); background: color-mix(in srgb, var(--coral-deep) 10%, var(--surface)); }
-.football-player-match-score { color: var(--ink); font-size: 18px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.football-player-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3); margin-top: var(--space-2); }
-.football-player-footer > a { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; }
+.football-player-match-score { grid-column: 3; grid-row: 1 / 3; align-self: center; text-align: right; color: color-mix(in srgb, var(--ink) 88%, var(--muted)); font-size: 15px; min-width: 32px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.football-player-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); }
+.football-player-dialog .football-player-footer > a { display: inline-flex; align-items: center; min-height: 36px; font-size: 13px; font-weight: 600; text-decoration: none; }
+.football-player-dialog .football-player-footer > a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
 .football-player-dialog .football-player-footer > p { margin: 0; font-size: 12px; }
 .football-player-footer > .football-player-photo-credit { flex-basis: 100%; min-height: 24px; color: var(--muted); font-size: 11px; }
 @container player-card (max-width: 250px) {
   .football-player-identity:has(.football-player-avatar) > .football-player-name { grid-column: 1 / -1; grid-row: 2; }
-  .football-player-card:has(.football-player-avatar) .football-player-content { gap: var(--space-1); padding-block: var(--space-2); }
+  .football-player-card:has(.football-player-avatar) .football-player-content { gap: var(--space-2); padding: var(--space-3) var(--space-4); }
+  .football-player-card > .football-star { top: 12px; right: var(--space-4); }
   .football-player-card:has(.football-player-meta) .football-player-season { margin-top: 0; }
 }
 .football-player-card[data-enter='true'] { animation: football-player-enter 280ms ease-out both; }
 @keyframes football-player-enter { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .football-player-card[data-enter='true'] { animation: none; } .football-player-saved-list[data-sorting='true'] .football-player-managed { transition: none; } }
 @media (forced-colors: active) { .football-player-dot::after { border: 1px solid CanvasText; } .football-player-form [data-contribution='yes']::after { content: '+'; } }
+
+/* NBA-style list option, with football's existing identity, forms and dialogs. */
+.football-player-view-actions { display:flex; gap:var(--space-3); align-items:center; flex-wrap:wrap; }
+.football-player-view-switch { display:inline-flex; padding:3px; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
+.football-player-view-switch button { min-height:44px; border:0; border-radius:8px; background:transparent; color:var(--muted); padding:var(--space-1) var(--space-3); font:inherit; font-size:14px; cursor:pointer; }
+.football-player-view-switch button[aria-pressed=true] { background:var(--surface-tint); color:var(--forest); font-weight:650; }
+.football-player-list-tools { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-3); margin-block:var(--space-3); }
+.football-player-list-tools p { margin:0; }
+.football-player-list-shell { min-width:0; border:1px solid var(--line); border-radius:16px; background:var(--surface); }
+.football-player-list-table { --football-list-stat:76px; --football-list-form:190px; --football-list-action:72px; width:max(100%,1000px); table-layout:fixed; border-collapse:separate; border-spacing:0; color:var(--ink); font-size:14px; font-variant-numeric:tabular-nums; }
+.football-player-list-person-col { width:calc(100% - var(--football-list-stat)*6 - var(--football-list-form) - var(--football-list-action)); }
+.football-player-list-stat-col { width:var(--football-list-stat); }
+.football-player-list-form-col { width:var(--football-list-form); }
+.football-player-list-action-col { width:var(--football-list-action); }
+.football-player-list-table :is(th,td) { padding:var(--space-3); border-bottom:1px solid var(--line); vertical-align:middle; text-align:right; }
+.football-player-list-table :is(th,td):first-child { padding-left:var(--space-4); text-align:left; }
+.football-player-list-table :is(th,td):last-child { padding-right:var(--space-4); }
+.football-player-list-table tbody tr:last-child :is(th,td) { border-bottom:0; }
+.football-player-list-table thead th { background:var(--paper); color:var(--muted); font-weight:600; }
+.football-player-list-table thead th:nth-last-child(2) { text-align:left; }
+.football-player-list-table thead small { display:block; margin-top:var(--space-1); font-size:11px; font-weight:400; }
+.football-player-list-table thead button { display:flex; justify-content:flex-end; align-items:center; gap:var(--space-1); width:100%; min-height:44px; padding:0; border:0; border-radius:4px; background:transparent; color:inherit; font:inherit; cursor:pointer; }
+.football-player-list-table thead th:first-child button { justify-content:flex-start; }
+.football-player-list-sort-arrow { display:inline-block; width:14px; flex:none; opacity:0; }
+.football-player-list-table [data-sorted=true] { background:var(--surface-tint); }
+.football-player-list-table tbody td:not(.football-player-list-recent):not(.football-player-list-follow) { padding-right:calc(var(--space-3) + 18px); font-weight:600; }
+.football-player-list-person { display:flex; align-items:center; gap:var(--space-2); min-width:0; }
+.football-player-list-copy { min-width:0; flex:1; }
+.football-player-list-open { display:block; width:100%; min-height:44px; text-align:left; padding:0; background:transparent; color:inherit; border:0; border-radius:6px; cursor:pointer; font:inherit; }
+.football-player-list-table .football-player-identity { display:grid; grid-template-columns:44px minmax(0,1fr); gap:var(--space-1) var(--space-2); }
+.football-player-list-table .football-player-avatar { grid-column:1; grid-row:1/4; }
+.football-player-list-table .football-player-name { grid-column:2; grid-row:1; font-size:14px; font-weight:650; white-space:normal; overflow-wrap:anywhere; }
+.football-player-list-table .football-player-identity > .football-player-details { grid-column:2; grid-row:2; margin-top:0; flex-wrap:wrap; gap:var(--space-1) var(--space-2); }
+.football-player-list-table .football-player-team { min-width:0; max-width:100%; }
+.football-player-list-table .football-player-team > span { white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
+.football-player-list-table .football-player-identity > .football-player-meta { grid-column:2; grid-row:3; }
+.football-player-list-scope { display:block; color:var(--muted); font-size:12px; font-weight:400; line-height:1.5; margin-top:var(--space-1); overflow-wrap:anywhere; }
+.football-player-list-error { display:block; color:var(--muted); font-size:12px; font-weight:400; }
+.football-player-list-error button { min-height:32px; border:0; background:transparent; color:var(--forest); text-decoration:underline; cursor:pointer; }
+.football-player-list-drag { flex:none; display:grid; place-items:center; width:28px; min-height:44px; border:0; border-radius:6px; background:transparent; color:var(--muted); font-size:21px; cursor:grab; touch-action:none; }
+.football-player-list-drag:disabled { opacity:.35; cursor:not-allowed; }
+.football-player-list-table tr[data-dragging=true] { position:relative; z-index:3; background:var(--paper); box-shadow:0 0 0 1px var(--forest); opacity:.85; }
+.football-player-list-follow .football-star { position:static; }
+.football-player-list-recent .football-player-label { display:none; }
+.football-player-list-recent .football-player-form { gap:var(--space-1); }
+.football-player-list-visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap; }
+.football-player-view-switch button:focus-visible, .football-player-list-table button:focus-visible { outline:2px solid var(--forest); outline-offset:2px; }
+@container football (max-width:600px) { .football-my-players > .football-section-heading { align-items:flex-start; flex-wrap:wrap; gap:var(--space-3); } .football-player-view-actions { width:100%; justify-content:space-between; } .football-player-list-table { --football-list-stat:70px; --football-list-form:190px; --football-list-action:72px; width:max(100%,922px); } .football-player-list-person-col { width:240px; } }
+@media (prefers-reduced-motion:reduce) { .football-player-list-table tr { transition:none!important; } }
+
+.football-player-list-table .football-player-identity:not(:has(.football-player-avatar)) { grid-template-columns:minmax(0,1fr); }
+.football-player-list-table .football-player-identity:not(:has(.football-player-avatar)) > :is(.football-player-name,.football-player-details,.football-player-meta) { grid-column:1; }
+
+.football-player-list-scroll { position:relative; min-width:0; max-width:100%; overflow-x:auto; scrollbar-gutter:stable both-edges; border-radius:inherit; }
+
+.football-player-list-latest { display:grid; gap:var(--space-1); margin-top:var(--space-2); text-align:left; font-size:12px; line-height:1.5; color:var(--football-secondary); overflow-wrap:anywhere; }
+
+
+.football-player-list-table thead button:is(:hover,:focus-visible) .football-player-list-sort-arrow { opacity:1; }
+
+/* Separate match meaning from occasional ordering instructions. */
+.football-player-list-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin-top: var(--space-2); margin-bottom: var(--space-3); padding-top: var(--space-2); border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent); }
+.football-player-list-metric-key { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.football-player-list-metric-key b { color: var(--ink); font-weight: 600; }
+.football-player-list-order-label { color: var(--football-secondary); font-size: 12px; }
+.football-player-list-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 12px; margin-left: auto; }
+@media (forced-colors:none) and (prefers-contrast:no-preference) {
+  :root:not([data-scrollbars='visible']) .football-player-list-scroll { scrollbar-width:thin; scrollbar-color:var(--scrollbar-thumb, color-mix(in srgb,var(--muted) 35%,transparent)) transparent; }
+  @supports selector(::-webkit-scrollbar) {
+    :root:not([data-scrollbars='visible']) .football-player-list-scroll { scrollbar-width:auto; scrollbar-color:auto; }
+    :root:not([data-scrollbars='visible']) .football-player-list-scroll::-webkit-scrollbar { width:6px; height:6px; }
+    :root:not([data-scrollbars='visible']) .football-player-list-scroll::-webkit-scrollbar-track,
+    :root:not([data-scrollbars='visible']) .football-player-list-scroll::-webkit-scrollbar-corner { background:transparent; }
+    :root:not([data-scrollbars='visible']) .football-player-list-scroll::-webkit-scrollbar-thumb { border-radius:999px; background:color-mix(in srgb,var(--muted) 35%,transparent); }
+    :root:not([data-scrollbars='visible']) .football-player-list-scroll:is(:hover,:focus-within)::-webkit-scrollbar-thumb { background:var(--scrollbar-thumb-active, color-mix(in srgb,var(--muted) 65%,transparent)); }
+    :root:not([data-scrollbars='visible']) .football-player-list-scroll::-webkit-scrollbar-button { display:none; width:0; height:0; }
+  }
+}
+
+.football-player-list-metric-key { color:var(--muted); font-size:12px; line-height:1.6; margin-block:var(--space-2); }
+
+.football-yellow-cards { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:3px; }
+.football-yellow-card { display:block; flex:0 0 11px; width:11px; height:17px; border:1px solid #e1b82e; border-radius:2px; background:#f5d34e; box-shadow:1px 1px 0 rgb(0 0 0 / .15); }
+@media (forced-colors:active) { .football-yellow-card { border-color:CanvasText; background:Canvas; color:CanvasText; box-shadow:none; } }
+
+.football-saved-stats-icon { display:inline-flex; width:14px; height:14px; margin-left:var(--space-1); vertical-align:-2px; color:var(--muted); }
+.football-saved-stats-icon svg { display:block; width:100%; height:100%; }
+
+/* Compact, fixed-track statistics rows; full fixture text lives in the preview. */
+.football-player-list-table { --football-list-stat:72px; --football-list-form:240px; }
+.football-player-list-table :is(th,td) { padding-block:var(--space-2); padding-inline:var(--space-2); }
+.football-player-list-table tbody tr { height:80px; }
+.football-player-list-table thead th { font-size:12px; }
+.football-player-list-table tbody td:not(.football-player-list-recent):not(.football-player-list-follow) { padding-right:calc(var(--space-2) + 18px); }
+.football-player-list-table .football-player-identity { grid-template-columns:36px minmax(0,1fr); gap:2px var(--space-2); }
+.football-player-list-table .football-player-avatar { width:36px; height:36px; }
+.football-player-list-table .football-player-name { line-height:1.3; }
+.football-player-list-table .football-player-identity > .football-player-details { gap:2px var(--space-1); line-height:1.3; }
+.football-player-list-table .football-player-position, .football-player-list-table .football-player-availability { font-size:11px; padding:1px 4px; line-height:1.2; }
+.football-player-list-scope { margin-top:2px; line-height:1.3; font-size:11px; }
+.football-player-recent-inline { display:grid; grid-template-columns:86px minmax(0,1fr); align-items:center; gap:var(--space-2); min-width:0; text-align:left; }
+.football-player-list-recent .football-player-form { gap:2px; }
+.football-player-list-recent .football-player-dot { flex-basis:16px; width:16px; height:32px; }
+.football-player-list-recent .football-player-dot::after { width:12px; height:12px; }
+.football-player-next-preview { margin:0; min-width:0; width:100%; }
+.football-player-list-table .football-player-next-preview > button { display:block; width:100%; min-width:0; min-height:44px; text-align:right; font-size:11px; cursor:pointer; padding:0; }
+.football-player-next-copy { display:grid; gap:var(--space-1); min-width:0; line-height:1.4; }
+.football-player-next-copy > * { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.football-player-next-copy strong { font-weight:500; color:var(--ink); }
+.football-player-next-details { display:grid; gap:var(--space-2); }
+.football-player-next-empty { font-size:11px; line-height:1.4; color:var(--muted); }
+.football-player-list-table .football-player-list-follow .football-star { width:44px; height:44px; border-color:transparent; background:transparent; font-size:18px; }
+.football-player-list-table .football-player-list-follow .football-star:hover { background:var(--surface-tint); }
+@container football (max-width:600px) { .football-player-list-table { --football-list-stat:70px; --football-list-form:240px; width:max(100%,972px); } }
+
+/* Final list polish: consistent tracks, gutters and compact secondary text. */
+.football-my-players[data-view=list] > .football-section-heading { gap:var(--space-2) var(--space-4); align-items:center; }
+.football-player-heading-title { gap:var(--space-2); }
+.football-player-view-actions { gap:var(--space-2); }
+.football-player-view-switch { padding:2px; }
+.football-my-players[data-view=list] .football-player-scope { margin-block:0; }
+.football-my-players[data-view=list] .football-player-legend { margin-block:0; }
+.football-player-list-metric-key { margin-block:0; line-height:1.5; }
+.football-player-list-tools { margin-block:0; padding-top:0; gap:6px 12px; min-height:28px; }
+.football-player-list-help { margin:0; }
+.football-player-list-help > button { min-height:28px; padding:0; font-size:12px; color:var(--muted); cursor:pointer; }
+.football-player-list-help > button:hover { color:var(--ink); }
+@container football (max-width:700px) { .football-player-list-tools { margin-left:0; justify-content:flex-start; } }
+.football-player-list-tools > .football-button { min-height:36px; padding-block:var(--space-1); font-size:12px; }
+.football-player-list-table tbody tr { height:76px; }
+.football-player-list-table tbody :is(th,td) { vertical-align:middle; padding-block:6px; }
+.football-player-list-table .football-player-identity { align-items:center; }
+.football-player-list-table .football-player-avatar { grid-row:1/3; align-self:center; }
+.football-player-list-table .football-player-identity:not(:has(.football-player-avatar)) { grid-template-columns:36px minmax(0,1fr); }
+.football-player-list-table .football-player-identity:not(:has(.football-player-avatar)) > :is(.football-player-name,.football-player-details,.football-player-meta) { grid-column:2; }
+.football-player-list-scope { padding-left:44px; }
+.football-player-recent-inline { grid-template-columns:86px 130px; align-items:center; }
+.football-player-next-copy { grid-template-rows:16px 16px; gap:2px; align-content:center; }
+.football-player-next-empty { display:flex; align-items:center; justify-content:flex-end; min-height:44px; text-align:right; }
+.football-player-list-table .football-player-list-follow { text-align:right; padding-right:var(--space-4); }
+.football-yellow-card-help { display:flex; justify-content:flex-end; margin:0; }
+.football-player-list-table .football-yellow-card-help > button { min-height:36px; min-width:28px; padding:0; cursor:help; }
+.football-yellow-cards { display:flex; width:28px; flex-wrap:wrap; justify-content:flex-end; gap:2px; }
+.football-yellow-card { flex-basis:8px; width:8px; height:13px; box-shadow:none; }
+.football-my-players[data-view=list] > .football-table-updated { margin-top:var(--space-2); padding-inline:calc(var(--space-4) + var(--scrollbar-size,6px) + 1px); }
+@container football (max-width:600px) { .football-player-view-actions { gap:var(--space-2); } }
+
+/* One grid owns all right-side boundaries for every row, including empty states. */
+.football-player-list-right-col { width:calc(var(--football-list-form) + var(--football-list-action)); }
+.football-player-list-table thead th:last-child { text-align:left; }
+.football-player-list-table thead th:nth-last-child(2) { text-align:right; }
+.football-player-list-right-grid { display:grid; grid-template-columns:90px minmax(0,1fr) 44px; column-gap:12px; align-items:center; min-width:0; text-align:left; }
+.football-player-list-form-slot, .football-player-list-next-slot { min-width:0; margin:0; padding:0; }
+.football-player-list-form-slot .football-player-form { justify-content:flex-start; width:90px; margin:0; padding:0; gap:2px; }
+.football-player-list-form-slot .football-player-recent { margin:0; padding:0; }
+.football-player-list-next-slot .football-player-next-preview { display:block; width:100%; margin:0; padding:0; }
+.football-player-list-next-slot .football-player-next-copy { width:100%; min-width:0; }
+.football-player-list-right-grid .football-player-list-follow { display:flex; width:44px; height:44px; align-items:center; justify-content:center; margin:0; padding:0; }
+.football-player-list-form-slot > .football-context, .football-player-list-next-slot > .football-player-next-empty { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; min-height:0; margin:0; font-size:11px; line-height:14px; }
+.football-player-list-next-slot > .football-player-next-empty { text-align:right; }
+
+/* Player identity: one drag track, one avatar track, one shared text edge. */
+.football-player-list-person { display:grid; grid-template-columns:16px minmax(0,1fr); align-items:center; gap:var(--space-2); }
+.football-player-list-drag { width:16px; min-height:44px; padding:0; align-self:center; }
+.football-player-list-copy { min-width:0; }
+.football-player-list-table .football-player-identity,
+.football-player-list-table .football-player-identity:not(:has(.football-player-avatar)) { grid-template-columns:34px minmax(0,1fr); grid-template-rows:18px 18px; column-gap:var(--space-2); row-gap:3px; }
+.football-player-list-table .football-player-avatar { width:34px; height:34px; grid-row:1/3; align-self:center; }
+.football-player-list-table .football-player-name { line-height:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; overflow-wrap:normal; }
+.football-player-list-table .football-player-identity > .football-player-details { flex-wrap:nowrap; gap:6px; height:18px; min-width:0; margin:0; }
+.football-player-list-table .football-player-team { flex:0 1 auto; min-width:0; gap:6px; }
+.football-player-list-table .football-player-team > span { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.football-player-list-table .football-player-position,
+.football-player-list-table .football-player-availability { flex:0 0 auto; box-sizing:border-box; height:16px; padding:0 4px; border-radius:4px; line-height:14px; }
+.football-player-list-open { min-height:39px; }
+.football-player-list-scope { margin-top:3px; padding-left:42px; line-height:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--football-secondary); }
+
+/* Reserve enough identity width for a club logo plus compact role/status badges. */
+.football-player-list-table { width:max(100%,1024px); }
+@container football (max-width:600px) { .football-player-list-person-col { width:280px; } .football-player-list-table { width:max(100%,1012px); } }
+
+/* Two-line identity with league in a separate track inside the Player cell. */
+.football-player-list-copy { display:grid; grid-template-columns:minmax(0,1fr) 58px; align-items:center; column-gap:var(--space-2); }
+.football-player-list-open { grid-column:1; }
+.football-player-list-scope { grid-column:2; grid-row:1; padding:0; margin:0; font-size:10px; line-height:14px; text-align:right; white-space:normal; overflow-wrap:anywhere; }
+.football-player-list-error { grid-column:1/-1; }
+.football-player-list-table .football-player-identity,
+.football-player-list-table .football-player-identity:not(:has(.football-player-avatar)) { grid-template-columns:36px minmax(0,1fr); }
+.football-player-list-table .football-player-avatar { width:36px; height:36px; }
+.football-player-list-table thead th:first-child { position:relative; }
+.football-player-list-table .football-player-header-season { margin:0; text-align:left; font-size:11px; line-height:14px; color:var(--football-secondary); }
+
+.football-player-list-table .football-player-name { display:flex; align-items:center; gap:var(--space-1); }
+.football-player-list-table .football-player-name-text { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.football-player-list-table .football-player-name > :is(.football-player-availability,.football-player-scored) { flex-shrink:0; }
+
+/* Two-line identity: primary name, secondary club/role; metadata on demand. */
+.football-player-list-copy { grid-template-columns:minmax(0,1fr) 20px; gap:var(--space-1); align-items:center; }
+.football-player-list-table tbody tr { height:68px; }
+.football-player-list-table .football-player-identity,
+.football-player-list-table .football-player-identity:not(:has(.football-player-avatar)) { grid-template-columns:36px minmax(0,1fr); grid-template-rows:18px 18px; gap:3px var(--space-2); }
+.football-player-list-table .football-player-avatar { width:36px; height:36px; align-self:center; }
+.football-player-list-table .football-player-name { font-size:14px; font-weight:650; color:var(--ink); }
+.football-player-list-table .football-player-team { color:var(--football-secondary); font-size:12px; }
+.football-player-list-table .football-player-team-logo { width:14px; height:14px; flex:0 0 14px; }
+.football-player-list-table .football-player-position { height:18px; line-height:18px; border:0; border-radius:0; padding:0; background:transparent; font-size:11px; font-weight:400; color:var(--muted); }
+.football-player-list-table .football-player-position::before { content:'·'; margin-right:6px; }
+.football-player-league-help { grid-column:2; grid-row:1; margin:0; min-width:0; }
+.football-player-list-table .football-player-league-help > button { width:20px; min-height:44px; padding:0; font-size:12px; color:var(--muted); }
+.football-player-league-help .football-saved-stats-icon { margin:0; }
+.football-player-league-details { display:grid; gap:var(--space-1); }
+
+/* Inline identity metadata: no isolated info track or repeated header season. */
+.football-player-list-copy { display:block; }
+.football-player-list-table .football-player-avatar-open { grid-column:1; grid-row:1/3; display:grid; align-self:center; place-items:center; width:36px; height:36px; margin:0; padding:0; border:0; border-radius:50%; background:transparent; cursor:pointer; }
+.football-player-list-table .football-player-avatar-open .football-player-avatar { display:block; }
+.football-player-list-table .football-player-name-row { overflow:visible; min-width:0; gap:4px; }
+.football-player-name-button { flex:0 1 auto; min-width:0; max-width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; border:0; padding:0; margin:0; background:transparent; color:var(--ink); font:inherit; font-weight:650; line-height:18px; text-align:left; cursor:pointer; }
+.football-player-list-table .football-player-league-help { display:inline-flex; flex:none; width:16px; height:18px; margin:0; padding:0; }
+.football-player-list-table .football-player-league-help > button { width:16px; min-height:18px; height:18px; padding:0; margin:0; font-size:12px; }
+.football-player-list-table .football-player-club-button { grid-column:2; grid-row:2; width:100%; border:0; padding:0; background:transparent; font:inherit; text-align:left; cursor:pointer; }
+.football-player-list-table .football-player-team, .football-player-list-table .football-player-position { color:color-mix(in srgb,var(--ink) 65%,var(--muted)); }
+
+.football-player-list-table .football-player-name-row { height:18px; line-height:18px; }
+
+/* Reclaim the favorite-action column; row menus preserve keyboard and pointer removal. */
+.football-player-list-table { --football-list-action:0px; width:max(100%,920px); }
+.football-player-list-right-grid { grid-template-columns:90px minmax(0,1fr); column-gap:24px; }
+.football-player-context-menu { z-index:120; min-width:220px; max-width:calc(100vw - 16px); padding:var(--space-1); border:1px solid var(--line); border-radius:10px; background:var(--paper); color:var(--ink); box-shadow:0 8px 24px var(--card-shadow); }
+.football-player-context-menu button { display:block; width:100%; min-height:44px; padding:var(--space-2) var(--space-3); border:0; border-radius:6px; background:transparent; color:inherit; font:inherit; font-size:13px; text-align:left; cursor:pointer; }
+.football-player-context-menu button:is(:hover,:focus-visible) { background:var(--surface-tint); outline:2px solid var(--forest); outline-offset:-2px; }
+@container football (max-width:600px){ .football-player-list-table { --football-list-action:0px; width:max(100%,940px); } }
+
+.football-yellow-card-details { display:grid; gap:var(--space-2); font-size:12px; line-height:1.5; }
+.football-yellow-card-details [role=list] { display:grid; gap:var(--space-2); }
+.football-yellow-card-details [role=listitem] { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:var(--space-2); border-bottom:1px solid var(--line); padding-bottom:var(--space-1); }
+.football-yellow-card-details small { color:var(--muted); font-size:11px; }
+.football-player-dialog .football-yellow-card-details { position:relative; padding:16px 16px 14px 22px; border:1px solid var(--line); border-radius:12px; background:var(--surface-soft); gap:10px; }
+.football-player-dialog .football-yellow-card-details::before { content:''; position:absolute; left:10px; top:16px; bottom:16px; width:2.5px; border-radius:999px; background:#e1b82e; }
+.football-yellow-card-summary { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:6px 12px; padding-bottom:10px; border-bottom:1px solid color-mix(in srgb, var(--line) 80%, transparent); }
+.football-player-dialog .football-yellow-card-summary strong { color:var(--ink); font-size:13px; font-weight:600; }
+.football-player-dialog .football-yellow-card-summary span { color:var(--muted); font-size:12px; }
+.football-player-dialog .football-yellow-card-details [role=list] { gap:0; }
+.football-player-dialog .football-yellow-card-details [role=listitem] { align-items:center; min-height:44px; padding:8px 0; border-bottom:1px solid color-mix(in srgb, var(--line) 65%, transparent); color:var(--ink); font-size:13px; }
+.football-player-dialog .football-yellow-card-details [role=listitem]:last-child { border-bottom:0; padding-bottom:2px; }
+.football-yellow-card-match { display:grid; gap:2px; min-width:0; }
+.football-yellow-card-match strong { font-size:13px; font-weight:600; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.football-yellow-card-date { color:var(--football-secondary); font-size:12px; }
+.football-yellow-card-icons { display:inline-flex; align-items:center; gap:3px; padding:2px 4px; }
+.football-yellow-card-mini { width:9px; height:13px; border:1px solid #e1b82e; border-radius:2px; background:#f5d34e; flex:none; }
+.football-player-dialog .football-yellow-card-details > span:not([role=list]):not(.football-yellow-card-summary) { padding-top:6px; border-top:1px solid color-mix(in srgb, var(--line) 65%, transparent); color:var(--football-secondary); font-size:12px; line-height:1.5; }
+.football-player-dialog .football-yellow-card-details small { padding-top:4px; border-top:1px solid color-mix(in srgb, var(--line) 55%, transparent); opacity:.68; font-size:11px; line-height:1.45; }
+
+@container football (min-width:600px) and (max-width:1000px) { .football-player-list-table { --football-list-stat:64px; --football-list-form:284px; width:max(100%,840px); } .football-player-list-table thead th:not(:first-child):not(:last-child) { padding-inline:4px; } .football-player-list-table tbody td:not(.football-player-list-recent) { padding-left:4px; padding-right:22px; } }
+
+/* Priority columns adapt to the actual Football container, without changing saved data. */
+.football-player-list-table { --football-visible-stats:6; --football-list-form:284px; width:100%; min-width:0; }
+.football-player-list-person-col { width:calc(100% - var(--football-list-stat)*var(--football-visible-stats) - var(--football-list-form)); }
+.football-player-list-table :is(th,td):last-child { padding-left:var(--space-6); }
+.football-hidden-stats-note { display:none; margin:var(--space-1) 0; color:var(--muted); font-size:12px; }
+.football-player-full-stats { display:grid; gap:10px; margin:0; }
+.football-player-stats-primary,
+.football-player-stats-secondary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.football-player-stat-tile { padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface-soft); }
+.football-player-stats-primary .football-player-stat-tile[data-stat='goals'] { border-color:color-mix(in srgb, var(--forest) 38%, var(--line)); background:linear-gradient(145deg, color-mix(in srgb, var(--forest) 14%, var(--surface-soft)), var(--surface-soft)); }
+.football-player-stats-secondary .football-player-stat-tile { padding:10px 14px; background:color-mix(in srgb, var(--surface-soft) 72%, transparent); }
+.football-player-full-stats dt { display:flex; align-items:baseline; gap:4px; font-size:11px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); white-space:nowrap; }
+.football-player-full-stats dd { margin:4px 0 0; font-size:20px; line-height:1.15; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; }
+.football-player-stats-primary .football-player-stat-tile dd { font-size:24px; }
+.football-player-stats-primary .football-player-stat-tile[data-stat='goals'] dd { font-size:28px; color:var(--forest); }
+.football-player-stats-secondary .football-player-stat-tile dd { font-size:18px; }
+.football-stat-sub { font-size:11px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--forest); font-variant-numeric:tabular-nums; }
+@media (max-width:480px) {
+ .football-player-dialog.football-dialog { padding:var(--space-4); }
+ .football-player-dialog .football-dialog-heading { top:calc(-1 * var(--space-4)); margin:calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-4); padding:var(--space-4) var(--space-4) var(--space-3); }
+}
+@media (max-width:420px) {
+ .football-player-stats-primary,
+ .football-player-stats-secondary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@container football (max-width:1000px){
+ .football-player-list-table { --football-visible-stats:5; --football-list-stat:64px; --football-list-form:284px; width:100%; }
+ .football-player-list-table [data-stat=shotsOnTarget] { display:none; }
+ .football-hidden-stats-note { display:block; }
+}
+@container football (max-width:880px){
+ .football-player-list-table { --football-visible-stats:4; --football-list-form:276px; }
+ .football-player-list-table :is(th,td):last-child { padding-left:20px; }
+ .football-player-list-right-grid { column-gap:20px; }
+ .football-player-list-table [data-stat=totalShots] { display:none; }
+}
+@container football (max-width:760px){
+ .football-player-list-table { --football-visible-stats:3; --football-list-stat:60px; --football-list-form:172px; }
+ .football-player-list-table [data-stat=appearances] { display:none; }
+ .football-player-list-table :is(th,td):last-child { padding-left:var(--space-2); }
+ .football-player-list-table thead th:last-child { text-align:right; }
+ .football-player-list-right-grid { grid-template-columns:minmax(0,1fr); gap:2px; }
+ .football-player-list-form-slot .football-player-form { margin-left:auto; justify-content:flex-end; }
+ .football-player-list-form-slot .football-player-dot { height:20px; }
+ .football-player-list-next-slot .football-player-next-preview > button { min-height:36px; }
+}
+@container football (max-width:640px){
+ .football-player-list-table { --football-visible-stats:2; --football-list-form:164px; }
+ .football-player-list-table [data-stat=yellowCards] { display:none; }
+}
+@container football (max-width:480px){
+ .football-player-list-table { --football-visible-stats:1; --football-list-stat:52px; --football-list-form:136px; }
+ .football-player-list-table [data-stat=assists] { display:none; }
+ .football-player-list-table thead th[data-stat=goals] { padding-inline:4px; font-size:11px; }
+ .football-player-list-table thead th[data-stat=goals] button { gap:2px; }
+ .football-player-list-table thead th[data-stat=goals] .football-player-list-sort-arrow { width:10px; }
+ .football-player-list-table tbody td[data-stat=goals] { padding-right:16px; }
+ .football-player-list-next-copy { font-size:10px; }
+ .football-player-list-table .football-player-name-row { gap:2px; }
+}
+
+/* Polished hover tooltips: Recent match dot, Next match, League info, and Yellow cards */
+.football-player-form-tooltip,
+.football-player-next-preview .info-tooltip-popover,
+.football-player-league-help .info-tooltip-popover,
+.football-yellow-card-help .info-tooltip-popover {
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, var(--line));
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 12px 28px var(--card-shadow), 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent) inset;
+  padding: 11px 13px;
+}
+
+.football-player-form-tooltip {
+  gap: 7px;
+  width: min(280px, calc(100vw - 16px));
+}
+
+.football-player-next-preview .info-tooltip-popover {
+  max-width: min(296px, calc(100vw - 24px));
+  padding: 12px 14px;
+}
+
+.football-player-league-help .info-tooltip-popover {
+  min-width: 210px;
+  max-width: min(272px, calc(100vw - 24px));
+}
+
+.football-yellow-card-help .info-tooltip-popover {
+  min-width: 264px;
+  max-width: min(304px, calc(100vw - 24px));
+  padding: 12px 14px;
+}
+
+@keyframes football-tip-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.football-player-form-tooltip[data-placement],
+:is(.football-player-next-preview, .football-player-league-help, .football-yellow-card-help) .info-tooltip-popover:popover-open {
+  animation: football-tip-enter 160ms cubic-bezier(.16, 1, .3, 1) backwards;
+}
+
+.football-tip-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.football-tip-title {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 680;
+  line-height: 1.3;
+  letter-spacing: -.01em;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+
+.football-tip-result {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--football-secondary);
+  background: color-mix(in srgb, var(--muted) 14%, var(--surface));
+}
+
+.football-tip-result[data-result='Won'] {
+  color: var(--forest);
+  background: color-mix(in srgb, var(--forest) 16%, var(--surface));
+}
+
+.football-tip-result[data-result='Lost'] {
+  color: var(--coral-deep);
+  background: color-mix(in srgb, var(--coral-deep) 14%, var(--surface));
+}
+
+.football-tip-score {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.football-tip-meta,
+.football-tip-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+}
+
+.football-tip-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  border-radius: 6px;
+  background: var(--surface-soft);
+  color: var(--football-secondary);
+  font-size: 10.5px;
+  font-weight: 620;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.football-tip-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--forest) 12%, var(--surface));
+  color: var(--forest);
+  font-size: 10.5px;
+  font-weight: 640;
+  line-height: 1.3;
+}
+
+.football-tip-date {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.football-tip-meta-list {
+  display: grid;
+  gap: 3px;
+}
+
+.football-tip-sub {
+  color: var(--football-secondary);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.football-tip-contribution {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-top: 7px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.football-tip-contribution::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: #454e4a;
+}
+
+.football-tip-contribution[data-contribution='yes'] {
+  color: var(--forest);
+  font-weight: 640;
+}
+
+.football-tip-contribution[data-contribution='yes']::before {
+  background: var(--forest);
+}
+
+.football-player-next-details {
+  display: grid;
+  gap: 8px;
+}
+
+.football-tip-disclaimer {
+  display: block;
+  padding-top: 7px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.football-player-league-details {
+  display: grid;
+  gap: 6px;
+}
+
+.football-tip-note {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.football-tip-note.is-cached {
+  color: var(--football-secondary);
+}
+
+.football-yellow-card-help .football-yellow-card-details {
+  gap: 8px;
+}
+
+.football-yellow-card-tip-head {
+  align-items: center;
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+}
+
+.football-yellow-card-help .football-yellow-card-details [role=list] {
+  gap: 0;
+}
+
+.football-yellow-card-help .football-yellow-card-details [role=listitem] {
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+
+.football-yellow-card-help .football-yellow-card-details [role=listitem]:first-child {
+  padding-top: 0;
+}
+
+.football-yellow-card-help .football-yellow-card-details [role=listitem]:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.football-yellow-card-help .football-yellow-card-match {
+  gap: 1px;
+}
+
+.football-yellow-card-help .football-yellow-card-match strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.football-yellow-card-help .football-yellow-card-date {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.football-yellow-card-help .football-yellow-card-icons {
+  padding: 0;
+  gap: 3px;
+}
+
+.football-yellow-card-help .football-yellow-card-mini {
+  width: 8px;
+  height: 12px;
+}
+
+.football-yellow-card-tip-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding-top: 7px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  color: var(--football-secondary);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.football-yellow-card-tip-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-top: 5px;
+  border-radius: 50%;
+  flex: none;
+  background: #e1b82e;
+}
+
+.football-yellow-card-tip-status[data-complete='yes']::before {
+  background: var(--forest);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .football-player-form-tooltip[data-placement],
+  :is(.football-player-next-preview, .football-player-league-help, .football-yellow-card-help) .info-tooltip-popover:popover-open {
+    animation: none;
+  }
+}

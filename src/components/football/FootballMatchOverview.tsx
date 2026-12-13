@@ -13,16 +13,16 @@ export function FootballMatchOverview({ match, data, now, teamIds, knownTeams, r
   const warning = footballFreshnessWarning(data, now, match);
   const result = footballResult(match, teamIds);
   const summary = footballResultSummary(match);
+  const upcomingCountdown = !stale && match.state === 'pre' && match.timeConfirmed && Date.parse(match.date) > now;
   return <div className="football-match-overview">
     <div className="football-overview-heading">
-      <div><strong>{competition?.name}</strong><span className={match.state === 'in' && !stale ? 'football-status football-status-live' : 'football-status'}>{footballMatchStatus(match, stale, now)}</span></div>
+      <div><strong>{competition?.name}</strong>{upcomingCountdown ? <FootballCountdown match={match} now={now} /> : <span className={match.state === 'in' && !stale ? 'football-status football-status-live' : 'football-status'}>{footballMatchStatus(match, stale, now)}</span>}</div>
       {competition ? <button type="button" className="football-button football-guide-button" onClick={onCompetition}>ⓘ What is {competition.name}?</button> : null}
     </div>
     <div className="football-detail-summary football-overview-score">
       <FootballMatchTeams match={match} favoriteTeamIds={teamIds} />
       {summary ? <div className="football-overview-result"><h3>{summary}</h3>{result?.tag ? <span className="football-result" data-result={result.tag}>{result.tag}{result.favoriteName ? ` · ${result.favoriteName}` : ''}</span> : null}</div> : null}
       {match.home.penalties !== undefined && match.away.penalties !== undefined ? <span>Penalties: {match.home.penalties}–{match.away.penalties}</span> : null}
-      <FootballCountdown match={match} now={now} />
     </div>
     <div className="football-overview-location">
       <span className="football-match-time"><time dateTime={match.date}>{footballFriendlyDate(match.date, now, match.timeConfirmed)}</time>{!match.timeConfirmed ? ' · Time not set' : ''}{footballLateNight(match) ? <span>· After midnight</span> : null}</span>

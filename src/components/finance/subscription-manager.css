@@ -1,0 +1,43 @@
+.subscription-kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:16px 0; }
+.subscription-kpis > div { min-width:0; padding:12px; border-radius:12px; background:var(--surface-soft); }
+.subscription-kpis > div > span { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:12px; min-height:24px; }
+.subscription-kpis strong { display:block; margin-top:8px; font-size:clamp(16px,1.5vw,22px); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.subscription-kpis small { display:block; margin-top:6px; color:var(--muted); font-size:11px; line-height:1.5; }
+.subscription-budget-note,.subscription-advanced,.subscription-empty { color:var(--muted); font-size:12px; line-height:1.6; }
+.subscription-scheduled-note { margin:0 0 10px; color:var(--muted); font-size:11px; line-height:1.5; }
+.subscription-category-filter { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0; }
+.subscription-category-filter button { display:flex; align-items:center; justify-content:center; gap:6px; padding:7px 10px; min-height:36px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--muted); font:inherit; font-size:12px; cursor:pointer; }
+.subscription-category-filter button[aria-pressed=true] { color:var(--forest); border-color:var(--forest); background:var(--surface-tint); }
+.subscription-manager-list .installment-identity small { line-height:1.6; }
+.subscription-advanced { margin-top:16px; }
+.subscription-advanced summary,.subscription-presets summary { cursor:pointer; }
+.subscription-presets > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:12px; }
+.subscription-presets button { display:flex; align-items:center; gap:8px; min-width:0; padding:10px; text-align:left; border:1px solid var(--line); border-radius:10px; color:var(--ink); background:var(--paper); font:inherit; font-size:12px; cursor:pointer; }
+.subscription-presets button svg { flex:none; }
+.subscription-presets button small { display:block; margin-top:4px; color:var(--muted); }
+.subscription-manager button:focus-visible,.subscription-manager summary:focus-visible { outline:2px solid var(--forest); outline-offset:3px; }
+.renewal-alerts-compact { padding:16px; }
+.renewal-alerts-compact .card-header { margin-bottom:12px; }
+.renewal-alerts-compact h2 { font-size:16px; }
+.renewal-alerts-compact .renewal-empty-state { padding:8px 0; text-align:left; }
+.renewal-alerts-compact .renewal-empty-state p { margin:0; font-size:12px; }
+.renewal-alerts-compact .renewals-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+.renewal-alerts-compact .renewal-item-card { padding:12px; }
+@media(max-width:540px) { .subscription-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; } .subscription-kpis > div:last-child { grid-column:1 / -1; } }
+@media(max-width:540px) { .subscription-manager .installment-amount small { display:block; margin-left:0; } }
+.subscription-kpis > div > span { height:28px; }
+.subscription-kpis .info-tooltip > button { min-height:24px; height:24px; width:24px; padding:0; }
+.subscription-manager { --sub-active-color:#1f6e47; --sub-active-dot:#1f9d55; --sub-scheduled-color:#b45309; --sub-scheduled-dot:#ea7a1c; }
+:root[data-theme='dark'] .subscription-manager { --sub-active-color:#7ee2a8; --sub-active-dot:#34d399; --sub-scheduled-color:#f6b26b; --sub-scheduled-dot:#fb923c; }
+.subscription-title-row { display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; min-width:0; }
+.subscription-title-row > strong { font-size:14px; font-weight:600; line-height:1.35; color:var(--ink); overflow-wrap:anywhere; }
+.lists-bills .subscription-title-row > strong { font-size:13.5px; }
+.subscription-status-badge { display:inline-flex; align-items:center; gap:5px; padding:2px 8px; border:1px solid var(--line); border-radius:999px; background:var(--surface-soft); color:var(--muted); font-size:11px; font-weight:650; line-height:1.3; white-space:nowrap; flex:none; }
+.subscription-status-dot { width:6px; height:6px; border-radius:50%; background:var(--muted); flex:none; }
+.subscription-status-badge.is-active { color:var(--sub-active-color); background:color-mix(in srgb, var(--sub-active-dot) 12%, transparent); border-color:color-mix(in srgb, var(--sub-active-dot) 38%, var(--line)); }
+.subscription-status-badge.is-active .subscription-status-dot { background:var(--sub-active-dot); }
+.subscription-status-badge.is-scheduled { color:var(--sub-scheduled-color); background:color-mix(in srgb, var(--sub-scheduled-dot) 14%, transparent); border-color:color-mix(in srgb, var(--sub-scheduled-dot) 42%, var(--line)); }
+.subscription-status-badge.is-scheduled .subscription-status-dot { background:var(--sub-scheduled-dot); }
+.subscription-manager .subscription-manager-list > li[data-subscription-status='active'] .impact-icon-tile { color:var(--sub-active-color); background:color-mix(in srgb, var(--sub-active-dot) 12%, transparent); }
+.subscription-manager .subscription-manager-list > li[data-subscription-status='scheduled'] .impact-icon-tile { color:var(--sub-scheduled-color); background:color-mix(in srgb, var(--sub-scheduled-dot) 14%, transparent); }
+.subscription-manager .subscription-manager-list > li[data-subscription-status='paused'] .impact-icon-tile { color:var(--muted); background:var(--surface-soft); }

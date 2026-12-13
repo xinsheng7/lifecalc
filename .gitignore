@@ -31,6 +31,7 @@ yarn-error.log*
 
 # local environment
 .env*
+!.env.example
 
 # deployment and generated files
 .vercel
@@ -46,3 +47,10 @@ data/*.db-wal
 # local backups and temporary tooling
 /data/backups/
 /tmp/
+/.impeccable/
+
+# Last-success market data (not holdings or source)
+/data/stock-quotes-cache.json
+/data/stock-quotes-cache.json.*.tmp
+/data/stock-quotes-tradingview-cache.json
+/data/stock-quotes-tradingview-cache.json.*.tmp

@@ -2,13 +2,15 @@ import { useState } from 'react';
 import type { SubscriptionCalculation } from '@/src/types/finance';
 import { formatCurrency } from '@/src/utils/formatters';
 import { advanceAnnualRenewal, downloadRenewalCalendar } from '@/src/utils/calendar';
+import { addWorkflowMonths } from '@/src/utils/financeWorkflows';
 
 interface RenewalAlertsCardProps {
   calculation: SubscriptionCalculation;
   onRenew: (id: string, nextDate: string) => void;
+  compact?: boolean;
 }
 
-export function RenewalAlertsCard({ calculation, onRenew }: RenewalAlertsCardProps) {
+export function RenewalAlertsCard({ calculation, onRenew, compact = false }: RenewalAlertsCardProps) {
   const { upcomingRenewals } = calculation;
   const notificationsSupported = typeof Notification !== 'undefined';
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | 'unsupported'>(
@@ -54,11 +56,11 @@ export function RenewalAlertsCard({ calculation, onRenew }: RenewalAlertsCardPro
   };
 
   return (
-    <section className="card renewal-alerts-card" aria-labelledby="renewals-title">
+    <section className={`card renewal-alerts-card${compact ? ' renewal-alerts-compact' : ''}`} aria-labelledby="renewals-title">
       <div className="card-header">
         <div>
-          <p className="eyebrow">Upcoming commitments</p>
-          <h2 id="renewals-title">Annual renewal reminders</h2>
+          {!compact && <p className="eyebrow">Upcoming commitments</p>}
+          <h2 id="renewals-title">{compact ? 'Renewal reminders' : 'Annual renewal reminders'}</h2>
         </div>
         <span className="renewal-count-badge">
           {upcomingRenewals.length} {upcomingRenewals.length === 1 ? 'Renewal scheduled' : 'Renewals scheduled'}
@@ -126,8 +128,8 @@ export function RenewalAlertsCard({ calculation, onRenew }: RenewalAlertsCardPro
                   <button
                     type="button"
                     onClick={() => {
-                      if (item.renewalDate && window.confirm(`Mark ${item.name} renewed and move it forward one year?`)) {
-                        onRenew(item.id, advanceAnnualRenewal(item.renewalDate));
+                      if (item.renewalDate && window.confirm(`Mark ${item.name} renewed and move it forward one ${item.billingCycle === 'annual' ? 'year' : 'month'}?`)) {
+                        onRenew(item.id, item.billingCycle === 'annual' ? advanceAnnualRenewal(item.renewalDate) : addWorkflowMonths(item.renewalDate, 1, item.billingAnchorDay));
                       }
                     }}
                   >
@@ -140,8 +142,8 @@ export function RenewalAlertsCard({ calculation, onRenew }: RenewalAlertsCardPro
         </div>
       ) : (
         <div className="renewal-empty-state">
-          <div className="empty-icon" aria-hidden="true">🛡️</div>
-          <p>No annual commitments or renewals scheduled. Set a <strong>Next Renewal Date</strong> on your annual subscriptions to track them here.</p>
+          {!compact && <div className="empty-icon" aria-hidden="true">🛡️</div>}
+          <p>{compact ? 'No renewals scheduled. Add a next billing date when editing a subscription.' : <>No annual commitments or renewals scheduled. Set a <strong>Next Renewal Date</strong> on your annual subscriptions to track them here.</>}</p>
         </div>
       )}
     </section>

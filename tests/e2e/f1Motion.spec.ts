@@ -40,6 +40,7 @@ test('points remain proportional and stripe-free across widths and themes', asyn
     await page.setViewportSize(size);
     await page.goto('/f1/dashboard');
     await page.evaluate(theme => { localStorage.setItem('lifecalc.theme', theme); document.documentElement.dataset.theme = theme; }, theme);
+    await page.getByRole('button', { name: 'Cards', exact: true }).click();
     const cards = page.locator('.f1-title-driver');
     await expect(cards).toHaveCount(6);
     for (const card of await cards.all()) await card.scrollIntoViewIfNeeded();

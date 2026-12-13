@@ -1,0 +1,244 @@
+.nba-players {
+  --player-background: var(--nba-card-bg, var(--surface));
+  --player-border: var(--nba-border, var(--line));
+  --player-primary: var(--nba-primary, var(--ink));
+  --player-secondary: var(--nba-secondary, var(--muted));
+  container: nba-players / inline-size;
+}
+.nba-players-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-4); }
+.nba-players-heading { min-width: 0; display: grid; gap: 6px; }
+.nba-players-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.nba-players-title h2 { margin: 0; color: var(--player-primary); }
+.nba-players-count,
+.nba-players-cache-badge { display: inline-flex; align-items: center; padding: 2px 10px; border: 1px solid var(--player-border); border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.45; white-space: nowrap; }
+.nba-players-count { background: color-mix(in srgb, var(--player-secondary) 10%, var(--player-background)); color: var(--player-primary); font-variant-numeric: tabular-nums; }
+.nba-players-cache-badge { background: color-mix(in srgb, var(--player-secondary) 8%, transparent); color: var(--player-secondary); }
+.nba-players-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; color: var(--player-secondary); font-size: 13px; }
+.nba-players-meta-season { color: var(--player-primary); font-weight: 600; }
+.nba-players-meta-chip { color: var(--player-secondary); font-weight: 400; }
+.nba-players-meta > span + span::before { content: '·'; margin-right: 8px; color: var(--player-secondary); opacity: .7; font-weight: 400; }
+.nba-players-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-3); }
+.nba-player-view-switch { display: inline-flex; padding: 3px; border: 1px solid var(--player-border); border-radius: var(--nba-card-radius); background: var(--player-background); }
+.nba-player-view-switch button { min-height: 36px; padding: var(--space-1) var(--space-3); border: 0; border-radius: 8px; background: transparent; color: var(--player-secondary); font: inherit; font-size: 14px; cursor: pointer; }
+.nba-player-view-switch button[aria-pressed='true'] { background: var(--nba-hover); color: var(--player-primary); font-weight: 650; }
+.nba-player-view-switch button:focus-visible { outline: 2px solid var(--nba-accent); outline-offset: 2px; }
+.nba-player-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.nba-player-card { min-width: 0; display: flex; flex-direction: column; padding: 20px; border: 1px solid var(--player-border); border-radius: var(--nba-card-radius); background: var(--player-background); color: var(--player-primary); }
+.nba-player-identity { display: flex; align-items: center; gap: 16px; min-width: 0; height: 68px; }
+.nba-player-identity > div { min-width: 0; }
+.nba-player-avatar { width: 56px; height: 56px; flex: none; display: grid; place-items: center; border: 1px solid var(--player-border); border-radius: 50%; color: var(--player-secondary); font-size: 14px; font-weight: 600; overflow: hidden; }
+.nba-player-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.nba-player-identity h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 0; color: var(--player-primary); font-size: 16px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.nba-player-identity > div > span, .nba-player-season, .nba-player-source { color: var(--player-secondary); font-size: 13px; }
+.nba-player-identity > div > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nba-player-season { margin: 16px 0 12px; }
+.nba-player-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin-bottom: 16px; }
+.nba-player-stats strong, .nba-player-stats span { display: block; }
+.nba-player-stats strong { font-size: 22px; line-height: 1.25; font-weight: 600; font-variant-numeric: tabular-nums; }
+.nba-player-stats span { margin-top: var(--space-1); font-size: 12px; font-weight: 600; color: var(--player-secondary); }
+.nba-player-stats abbr, .nba-player-season abbr { text-decoration: none; }
+.nba-player-footer { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-2); margin-top: auto; padding-top: var(--space-3); border-top: 1px solid var(--player-border); }
+.nba-player-source { margin: 0; }
+.nba-player-footer a { margin-left: auto; color: var(--player-primary); font-size: 13px; font-weight: 600; text-underline-offset: 3px; white-space: nowrap; }
+.nba-player-manager { display: grid; gap: var(--space-5); margin-top: var(--space-4); }
+.nba-player-manager-search { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--line); border-radius: 14px; background: var(--surface-soft); }
+.nba-player-manager-search label { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
+.nba-player-search-field { position: relative; display: flex; align-items: center; }
+.nba-player-search-icon { position: absolute; left: 12px; color: var(--nba-secondary); pointer-events: none; }
+.nba-player-search-field input { width: 100%; margin: 0; padding-left: 38px; border-radius: 10px; background: var(--surface-input, var(--nba-card-bg)); }
+.nba-player-search-status { margin: 0; font-size: 12px; color: var(--nba-secondary); }
+.nba-player-search-results { margin-top: var(--space-2); }
+.nba-player-manager-followed { display: grid; gap: var(--space-3); }
+.nba-player-manager-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.nba-player-manager-head h3 { margin: 0; font-size: 15px; font-weight: 650; color: var(--ink); }
+.nba-player-manager-count { display: inline-flex; align-items: center; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-soft); color: var(--nba-secondary); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nba-player-manager-count.is-full { border-color: color-mix(in srgb, var(--nba-accent) 45%, var(--line)); background: color-mix(in srgb, var(--nba-accent) 14%, transparent); color: var(--nba-accent); }
+.nba-player-manager-meter { height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--line) 85%, transparent); overflow: hidden; }
+.nba-player-manager-meter > span { display: block; height: 100%; border-radius: inherit; background: var(--nba-accent); transition: width .2s ease; }
+.nba-player-manager-list { display: grid; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-soft); overflow: hidden; }
+.nba-player-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; transition: background-color .15s ease; }
+.nba-player-option + .nba-player-option { border-top: 1px solid var(--line); }
+.nba-player-option:hover { background: var(--nba-hover); }
+.nba-player-option-identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.nba-player-option-avatar { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--nba-card-bg); color: var(--nba-secondary); font-size: 12px; font-weight: 650; overflow: hidden; }
+.nba-player-option-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.nba-player-option-meta { display: grid; gap: 2px; min-width: 0; }
+.nba-player-option-meta strong { font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
+.nba-player-option-meta span { display: flex; align-items: center; gap: 5px; font-size: 12px; line-height: 1.3; color: var(--nba-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nba-player-option-meta .nba-player-team-logo { width: 14px; height: 14px; margin-right: 0; flex: none; }
+.nba-player-action { min-height: 34px; padding: 5px 12px; border-radius: 9px; font-size: 13px; font-weight: 600; flex-shrink: 0; }
+.nba-player-action-follow { border-color: color-mix(in srgb, var(--nba-accent) 45%, var(--line)); background: color-mix(in srgb, var(--nba-accent) 16%, transparent); color: var(--nba-accent); }
+.nba-player-action-follow:hover:not(:disabled) { background: color-mix(in srgb, var(--nba-accent) 26%, transparent); }
+.nba-player-action-remove { color: var(--nba-secondary); }
+.nba-player-action-remove:is(:hover, :focus-visible):not(:disabled) { border-color: color-mix(in srgb, var(--nba-loss) 45%, var(--line)); background: color-mix(in srgb, var(--nba-loss) 12%, transparent); color: var(--nba-loss); }
+.nba-player-manager-empty { margin: 0; padding: var(--space-5) var(--space-4); border: 1px dashed var(--line); border-radius: 14px; color: var(--nba-secondary); font-size: 13px; text-align: center; }
+.nba-player-list-controls { display: flex; justify-content: flex-end; margin-bottom: var(--space-2); }
+.nba-player-list-controls .football-button { min-height: 36px; padding: var(--space-1) var(--space-3); }
+.nba-player-list-info { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: var(--space-3); padding: 2px 0; color: var(--player-secondary); font-size: 12px; line-height: 1.45; }
+.nba-player-list-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.nba-player-update-chip { display: inline-flex; align-items: center; color: var(--player-secondary); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.nba-player-list-legend { display: inline-flex; align-items: center; gap: 6px; color: var(--player-secondary); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.nba-player-legend-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--nba-accent); box-shadow: 0 0 6px color-mix(in srgb, var(--nba-accent) 55%, transparent); }
+:root[data-theme='dark'] .nba-player-legend-dot { background: #f5a574; box-shadow: 0 0 6px rgb(245 165 116 / 45%); }
+.nba-player-list-legend .info-tooltip { display: inline-flex; align-items: center; margin-left: 0; }
+.nba-player-list-legend .info-tooltip > button { display: inline-grid; place-items: center; width: 20px; height: 20px; min-height: 20px; padding: 0; border-radius: 50%; color: var(--player-secondary); font-size: 12px; line-height: 1; }
+.nba-player-list-legend .info-tooltip > button:is(:hover, :focus-visible) { color: var(--player-primary); background: color-mix(in srgb, var(--player-primary) 10%, transparent); }
+.nba-player-list-meta-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; min-width: 0; margin-left: auto; }
+.nba-player-sample-notice { color: var(--player-secondary); font-size: 12px; }
+.nba-player-sample-mark { color: var(--nba-accent); font-weight: 700; }
+.nba-player-list-info .football-button { min-height: 32px; padding: 4px 12px; font-size: 12px; }
+.nba-player-list-shell { border: 1px solid var(--player-border); border-radius: var(--nba-card-radius); background: var(--player-background); }
+.nba-player-list-scroll { max-height: 760px; overflow-y: auto; border-radius: inherit; }
+/* Reserve space before the five game tiles, as well as the outer gutter. */
+.nba-player-list-table { --nba-player-table-gutter: 16px; --nba-player-identity-width: 336px; --nba-player-recent-width: 188px; width: max(100%, 852px); table-layout: fixed; border-collapse: separate; border-spacing: 0; color: var(--player-primary); font-size: 13px; font-variant-numeric: tabular-nums; }
+.nba-player-list-player-column { width: var(--nba-player-identity-width); }
+.nba-player-list-games-column { width: 70px; }
+.nba-player-list-stat-column { width: calc((100% - var(--nba-player-identity-width) - var(--nba-player-recent-width) - 70px) / 5); }
+.nba-player-list-table tbody td:first-of-type { white-space: nowrap; }
+.nba-player-stat-value { display: flex; align-items: center; justify-content: flex-end; }
+.nba-player-list-recent-column { width: var(--nba-player-recent-width); }
+.nba-player-list-table th, .nba-player-list-table td { padding: var(--space-2); border-bottom: 1px solid var(--player-border); text-align: right; vertical-align: middle; }
+.nba-player-list-table thead th { position: sticky; top: 0; z-index: 2; background: var(--player-background); color: var(--player-secondary); font-weight: 600; }
+.nba-player-list-table th:first-child { position: sticky; left: 0; z-index: 1; padding-left: var(--nba-player-table-gutter); background: var(--player-background); text-align: left; }
+.nba-player-list-table thead th:first-child { z-index: 3; }
+.nba-player-list-table :is(th, td):last-child { padding-right: var(--nba-player-table-gutter); }
+.nba-player-list-table tbody td { padding-right: calc(var(--space-2) + 12px); }
+.nba-player-list-table tbody td:last-child { padding-right: calc(var(--nba-player-table-gutter) + 12px); }
+.nba-player-list-table tbody td.nba-recent-cell { padding-left: 0; padding-right: var(--nba-player-table-gutter); }
+.nba-player-list-table .nba-recent-heading { text-align: right; white-space: nowrap; vertical-align: bottom; }
+.nba-recent-heading-main { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; }
+.nba-recent-heading-main .info-tooltip { margin: 0; }
+.nba-recent-heading-main .info-tooltip > button { width: auto; min-height: 0; padding: 0 2px; justify-content: center; }
+.nba-recent-heading-dir { display: block; color: var(--player-secondary); font-size: 11px; font-weight: 500; }
+.nba-recent-games-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; width: max-content; margin-left: auto; }
+.nba-recent-games { display: flex; justify-content: flex-end; gap: 4px; }
+.nba-recent-tile.info-tooltip { margin: 0; flex: none; }
+.nba-recent-tile.info-tooltip > button, .nba-recent-empty { display: grid; place-items: center; box-sizing: border-box; width: 28px; height: 28px; padding: 0; border: 1px solid var(--player-border); border-radius: 5px; color: var(--player-primary); background: color-mix(in srgb, var(--player-secondary) 10%, var(--player-background)); font-size: 12px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.nba-recent-tile.info-tooltip > button { cursor: help; }
+.nba-recent-tile.info-tooltip > button:is(:hover, :focus-visible) { color: var(--player-primary); filter: brightness(1.12); }
+.nba-recent-tile.info-tooltip > button:focus-visible { outline: 2px solid var(--nba-accent); outline-offset: 2px; }
+.nba-recent-win.info-tooltip > button { background: color-mix(in srgb, var(--nba-win) 28%, var(--player-background)); border-color: color-mix(in srgb, var(--nba-win) 45%, var(--player-border)); }
+.nba-recent-loss.info-tooltip > button { background: color-mix(in srgb, var(--nba-loss) 28%, var(--player-background)); border-color: color-mix(in srgb, var(--nba-loss) 45%, var(--player-border)); }
+.nba-recent-neutral.info-tooltip > button, .nba-recent-empty { color: var(--player-secondary); background: color-mix(in srgb, var(--player-secondary) 14%, var(--player-background)); }
+.nba-recent-no-points.info-tooltip > button { font-size: 9px; }
+.nba-recent-retry { border: 0; padding: 0; background: transparent; color: var(--player-secondary); font: inherit; font-size: 11px; text-decoration: underline; cursor: pointer; }
+.nba-recent-tile .info-tooltip-popover { width: 292px; max-width: calc(100vw - 24px); padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--player-background) 92%, transparent); backdrop-filter: blur(12px); }
+.nba-recent-tile .info-tooltip-popover:popover-open { animation: nba-recent-tip-enter 180ms cubic-bezier(.2, 1.25, .3, 1) both; }
+@keyframes nba-recent-tip-enter { from { opacity: 0; scale: .95; } to { opacity: 1; scale: 1; } }
+.nba-recent-tip { display: grid; gap: 6px; }
+.nba-recent-tip-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.nba-recent-tip-row strong { min-width: 0; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.nba-recent-tip-row > span { white-space: nowrap; }
+@media (max-width: 319px) { .nba-recent-tip-row strong { white-space: normal; } }
+.nba-recent-tip-meta { color: var(--player-secondary); font-size: 12px; }
+.nba-recent-tip-pts { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.nba-recent-tip-result { flex: none; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.nba-recent-tip-result[data-result='W'] { color: var(--nba-win); background: color-mix(in srgb, var(--nba-win) 16%, var(--player-background)); }
+.nba-recent-tip-result[data-result='L'] { color: var(--nba-loss); background: color-mix(in srgb, var(--nba-loss) 16%, var(--player-background)); }
+.nba-player-list-table thead button { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); width: 100%; min-height: 40px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.nba-player-list-table thead th:first-child button { justify-content: flex-start; }
+.nba-player-list-table thead th:not(:first-child) button { padding-right: 12px; }
+.nba-player-list-table .nba-recent-heading .info-tooltip > button { display: grid; width: auto; min-height: 0; padding: 0 2px; }
+.nba-player-list-table thead button:hover { color: var(--player-primary); }
+.nba-player-list-table thead button:focus-visible { outline: 2px solid var(--nba-accent); outline-offset: 1px; }
+.nba-player-sort-label { position: relative; }
+.nba-player-sort-arrow { position: absolute; left: calc(100% + 2px); width: 10px; text-align: center; }
+.nba-player-list-table thead th:not([data-sorted='true']) .nba-player-sort-arrow { opacity: 0; }
+.nba-player-list-table thead th:not([data-sorted='true']) button:is(:hover, :focus) .nba-player-sort-arrow { opacity: 1; }
+.nba-player-list-table [data-leader='true'] { color: var(--nba-accent); font-weight: 700; }
+:root[data-theme='dark'] .nba-player-list-table [data-leader='true'] { color: #f5a574; }
+.nba-player-list-table [data-leader='true'] { text-shadow: 0 0 10px color-mix(in srgb, var(--nba-accent) 28%, transparent); }
+.nba-player-list-table [data-sorted='true'] { background: color-mix(in srgb, var(--player-primary) 6%, var(--player-background)); }
+.nba-player-list-table thead [data-sorted='true'] { color: var(--player-primary); }
+.nba-player-list-table thead [data-sorted='true'] .nba-player-sort-arrow { color: var(--nba-accent); }
+.nba-player-list-table tbody tr { height: 64px; }
+.nba-player-list-table tbody :is(th, td) { transition: background-color 160ms ease; }
+.nba-player-list-table tbody tr:hover :is(th, td) { background: color-mix(in srgb, var(--player-primary) 4%, var(--player-background)); }
+.nba-player-list-table tbody tr:hover [data-sorted='true'] { background: color-mix(in srgb, var(--player-primary) 8%, var(--player-background)); }
+.nba-player-list-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.nba-player-list-identity { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; min-width: 0; font-weight: 400; }
+.nba-player-list-identity > div { flex: 0 1 auto; min-width: 0; }
+.nba-player-list-identity strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nba-player-list-details { display: block; overflow-wrap: anywhere; }
+.nba-player-list-identity strong { font-size: 14px; font-weight: 600; }
+.nba-player-list-identity span:not(.nba-player-list-avatar), .nba-player-list-source time { color: var(--player-secondary); font-size: 13px; }
+.nba-player-team-logo { display: inline-block; width: 16px; height: 16px; margin-right: 5px; object-fit: contain; vertical-align: -3px; }
+.nba-player-team-logo[hidden] { display: none; }
+.nba-player-list-avatar { display: grid; place-items: center; flex: none; width: 40px; height: 40px; overflow: hidden; border: 1px solid var(--player-border); border-radius: 50%; color: var(--player-secondary); font-size: 12px; }
+.nba-player-list-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.nba-player-list-identity .nba-player-list-error { display: block; color: var(--player-secondary); }
+.nba-player-list-error button { min-height: 28px; padding: 0; border: 0; background: transparent; color: var(--player-primary); font: inherit; text-decoration: underline; cursor: pointer; }
+.nba-player-list-link { flex: none; color: var(--player-secondary); opacity: .65; font-size: 15px; text-decoration: none; border-radius: 4px; }
+@media (hover: hover) { .nba-player-list-link { opacity: 0; } }
+.nba-player-list-table tbody tr:is(:hover, :focus-within) .nba-player-list-link { opacity: 1; }
+.nba-player-list-link:hover, .nba-player-list-link:focus-visible { color: var(--player-primary); }
+.nba-player-list-link:focus-visible { outline: 2px solid var(--nba-accent); outline-offset: 2px; }
+.nba-player-list-identity .nba-player-drag-handle { color: var(--player-primary); opacity: .85; }
+.nba-player-list-table tbody tr:is(:hover, :focus-within) .nba-player-drag-handle:not(:disabled) { opacity: 1; background: var(--nba-hover); }
+.nba-player-list-identity .nba-player-drag-handle:disabled { opacity: .35; }
+.nba-player-list-shell .scroll-region-cue { color: var(--player-primary); font-size: 13px; }
+@container nba-players (max-width: 800px) { .nba-player-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container nba-players (min-width: 940px) { .nba-player-list-table { --nba-player-recent-width: 205px; } }
+@container nba-players (min-width: 1040px) { .nba-player-list-table { --nba-player-recent-width: 220px; } }
+@container nba-players (max-width: 640px) { .nba-players-header { flex-wrap: wrap; } .nba-players-actions { width: 100%; justify-content: space-between; } .nba-player-list-meta-actions { margin-left: 0; justify-content: flex-start; } }
+@container nba-players (max-width: 520px) { .nba-player-grid { grid-template-columns: minmax(0, 1fr); } }
+@container nba-players (max-width: 520px) { .nba-player-list-player-column { width: 250px; } .nba-player-list-stat-column { width: calc((100% - 250px - var(--nba-player-recent-width)) / 6); } }
+@container nba-players (max-width: 400px) { .nba-players-header { align-items: flex-start; flex-wrap: wrap; } }
+
+.nba-player-sortable-card { position: relative; }
+.nba-player-sortable-card .nba-player-identity { padding-right: 24px; }
+.nba-player-sortable-card > .nba-player-drag-handle { position: absolute; top: 12px; right: 12px; }
+.nba-player-drag-handle { flex: none; display: grid; place-items: center; width: 28px; height: 32px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--player-secondary); font-size: 20px; line-height: 1; cursor: grab; touch-action: none; user-select: none; }
+.nba-player-drag-handle:hover, .nba-player-drag-handle:focus-visible { background: var(--nba-hover); color: var(--player-primary); }
+.nba-player-drag-handle:focus-visible { outline: 2px solid var(--nba-accent); outline-offset: 1px; }
+.nba-player-drag-handle:active { cursor: grabbing; }
+.nba-player-drag-handle:disabled { opacity: .35; cursor: not-allowed; }
+.nba-player-drag-placeholder { opacity: .28; outline: 2px dashed var(--player-secondary); outline-offset: -2px; }
+.nba-player-drag-overlay { opacity: .94; transform: scale(1.02); box-shadow: 0 12px 32px rgb(0 0 0 / 30%); pointer-events: none; user-select: none; }
+.nba-player-drag-row-overlay { padding: var(--space-3); border: 1px solid var(--player-border); border-radius: var(--nba-card-radius); background: var(--player-background); color: var(--player-primary); }
+.nba-player-drag-preview { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; margin-bottom: var(--space-3); }
+.nba-player-drag-preview img, .nba-player-drag-preview > span { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border: 1px solid var(--player-border); border-radius: 50%; object-fit: cover; }
+.nba-player-drag-preview strong, .nba-player-drag-preview small { display: block; }
+.nba-player-drag-preview small { color: var(--player-secondary); }
+.nba-player-list-identity { gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .nba-player-sortable-card, .nba-player-list-table tbody tr, .nba-player-list-table tbody :is(th, td) { transition-duration: 0ms !important; } .nba-recent-tile .info-tooltip-popover:popover-open { animation: none; } }
+
+/* GP needs room for played / team games; rate stats keep equal-width columns. */
+.nba-player-list-table { --nba-visible-stats:5; --nba-player-games-width:80px; --nba-priority-stat-width:64px; width:100%; min-width:0; }
+.nba-player-list-player-column { width:calc(100% - var(--nba-player-games-width) - var(--nba-priority-stat-width)*var(--nba-visible-stats) - var(--nba-player-recent-width)); }
+.nba-player-list-games-column { width:var(--nba-player-games-width); }
+.nba-player-list-stat-column { width:var(--nba-priority-stat-width); }
+.nba-player-name-with-stats { display:flex; align-items:center; gap:var(--space-1); min-width:0; }
+.nba-player-name-with-stats > strong { min-width:0; }
+.nba-player-full-stats-help { display:none; margin:0; flex:none; }
+.nba-player-list-table .nba-player-full-stats-help > button { width:20px; min-height:28px; padding:0; }
+.nba-player-full-stats { display:grid; gap:var(--space-1); }
+.nba-player-hidden-stats-note { display:none; color:var(--player-secondary); font-size:12px; margin:var(--space-2) 0; }
+@container nba-players (max-width:940px){
+ .nba-player-list-table { --nba-visible-stats:4; }
+ .nba-player-list-table [data-stat=threePointPct] { display:none; }
+ .nba-player-full-stats-help { display:inline-flex; }
+ .nba-player-hidden-stats-note { display:block; }
+}
+@container nba-players (max-width:820px){
+ .nba-player-list-table { --nba-visible-stats:3; --nba-player-recent-width:170px; }
+ .nba-player-list-table [data-stat=fieldGoalPct] { display:none; }
+ .nba-player-list-identity { gap:var(--space-2); }
+}
+@container nba-players (max-width:700px){
+ .nba-player-list-table { --nba-player-games-width:0px; --nba-visible-stats:3; --nba-player-recent-width:156px; }
+ .nba-player-list-table [data-stat=games] { display:none; }
+ .nba-player-list-table .nba-recent-cell { padding-inline:var(--space-2); }
+ .nba-recent-games { gap:3px; }
+ .nba-recent-tile.info-tooltip > button, .nba-recent-empty { width:25px; height:28px; font-size:11px; }
+}
+@container nba-players (max-width:580px){
+ .nba-player-list-table { --nba-visible-stats:2; --nba-player-recent-width:0px; }
+ .nba-player-list-table [data-stat=recent], .nba-player-list-table [data-stat=assists] { display:none; }
+}
+@container nba-players (max-width:460px){
+ .nba-player-list-table { --nba-visible-stats:1; }
+ .nba-player-list-table [data-stat=rebounds] { display:none; }
+ .nba-player-list-avatar { width:34px; height:34px; }
+ .nba-player-list-identity { gap:6px; }
+}

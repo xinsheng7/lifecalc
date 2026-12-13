@@ -153,9 +153,9 @@ test('favorite accents, selective glow, live priority and compact next matches w
 test('seconds tick locally, never turn a scheduled fixture live and reduced motion disables every effect', async ({ page }) => {
   await page.goto('/football');
   const seconds = page.locator('[data-match-id="esp.1:seconds"] .football-start-label');
-  await expect(seconds).toHaveText('Starts in 9 min 32 sec');
+  await expect(seconds).toHaveText('9 m 32 s');
   await page.clock.runFor(1000);
-  await expect(seconds).toHaveText('Starts in 9 min 31 sec');
+  await expect(seconds).toHaveText('9 m 31 s');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const effects = await page.locator('.football-page *').evaluateAll(elements => elements.flatMap(element => [null, '::before', '::after'].map(pseudo => getComputedStyle(element, pseudo))).filter(style => style.animationName !== 'none' || parseFloat(style.transitionDuration) > 0).length);
   expect(effects).toBe(0);

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from '@/src/App';
 import { RouteErrorBoundary } from '@/src/components/common/RouteErrorBoundary';
@@ -56,6 +56,7 @@ describe('shared controls', () => {
     window.history.replaceState({}, '', '/travel/budget');
     try {
       render(<App />);
+      fireEvent.click(screen.getByRole('button', { name: /Currency settings/i }));
       const currencySelect = screen.getByLabelText('Expense currency');
       currencySelect.focus();
 
@@ -127,7 +128,7 @@ describe('local storage updates', () => {
 });
 
 describe('fixed deposit state', () => {
-  it('adds a stock/share holding with its own type', () => {
+  it('adds a stock/share holding with its own type', async () => {
     const holdings: CashHolding[] = [{
       id: 'cash', name: 'Cash', balance: 100, annualRatePercent: 2,
       isEpf: false, fixedDepositTenureMonths: null,
@@ -138,12 +139,14 @@ describe('fixed deposit state', () => {
     });
 
     render(<CashHoldingsCard holdings={holdings} includeEpf={false} onIncludeEpfChange={vi.fn()} onChange={onChange} />);
-    fireEvent.click(screen.getByRole('button', { name: '+ Add Stock/Share' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add holding' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add Stock/Share' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add account' }));
 
-    expect(nextHoldings[1]).toMatchObject({ isStock: true, fixedDepositTenureMonths: null, annualRatePercent: 0, goalTag: 'investment' });
+    await waitFor(() => expect(nextHoldings[1]).toMatchObject({ isStock: true, fixedDepositTenureMonths: null, annualRatePercent: 0, goalTag: 'investment' }));
   });
 
-  it('persists a local placement date when a fixed deposit is added', () => {
+  it('persists a local placement date when a fixed deposit is added', async () => {
     const holdings: CashHolding[] = [{
       id: 'cash',
       name: 'Cash',
@@ -160,9 +163,11 @@ describe('fixed deposit state', () => {
     const today = new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 
     render(<CashHoldingsCard holdings={holdings} includeEpf={false} onIncludeEpfChange={vi.fn()} onChange={onChange} />);
-    fireEvent.click(screen.getByRole('button', { name: '+ Add FD' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add holding' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add FD' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add account' }));
 
-    expect(nextHoldings[1]).toMatchObject({ fixedDepositTenureMonths: 12, placementDate: today });
+    await waitFor(() => expect(nextHoldings[1]).toMatchObject({ fixedDepositTenureMonths: 12, placementDate: today }));
   });
 
   it('reorders holdings from the compact balance view', () => {
@@ -194,13 +199,15 @@ describe('work log rendering', () => {
     window.localStorage.setItem('lifecalc.workLog', JSON.stringify({ entries }));
 
     render(<WorkLogPage />);
+    fireEvent.click(screen.getByRole('tab', { name: /Work Log/i }));
+    const workLogPanel = screen.getByRole('tabpanel', { name: /Work Log/i });
 
-    expect(screen.getAllByRole('listitem')).toHaveLength(50);
-    expect(screen.getByText('Page 1 of 2 · 1–50 of 75')).toBeInTheDocument();
+    expect(within(workLogPanel).getAllByRole('listitem')).toHaveLength(50);
+    expect(within(workLogPanel).getByText('Page 1 of 2 · 1–50 of 75')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getAllByRole('listitem')).toHaveLength(25);
-    expect(screen.getByText('Page 2 of 2 · 51–75 of 75')).toBeInTheDocument();
+    fireEvent.click(within(workLogPanel).getByRole('button', { name: 'Next' }));
+    expect(within(workLogPanel).getAllByRole('listitem')).toHaveLength(25);
+    expect(within(workLogPanel).getByText('Page 2 of 2 · 51–75 of 75')).toBeInTheDocument();
   });
 });
 
@@ -212,9 +219,9 @@ describe('goals page rendering', () => {
     try {
       render(<App />);
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/\S/);
-      expect(screen.getByRole('heading', { name: 'Build the plan' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Your plan' })).toBeInTheDocument();
       expect(screen.getByText('Target')).toBeInTheDocument();
-      expect(screen.getAllByText('Already saved').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText('Available liquid cash').length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText('Projected at date')).toBeInTheDocument();
     } finally {
       window.history.replaceState({}, '', '/');
@@ -357,5 +364,23 @@ describe('complete record reset', () => {
       await waitFor(() => expect(window.localStorage.getItem('lifecalc.parkingSaman')).toBeNull());
       expect(screen.getByText(/All saved records, including parking saman, were reset/)).toBeInTheDocument();
     } finally { confirm.mockRestore(); }
+  });
+
+  it('renders Backup & restore controls with the Last exported badge inside the card footer', () => {
+    window.history.replaceState({}, '', '/');
+    window.localStorage.setItem('lifecalc.lastExported', '2026-09-02T04:00:00.000Z');
+    render(<App />);
+
+    const backupCard = screen.getByRole('region', { name: 'Backup & restore' });
+    expect(within(backupCard).getByText('Local data')).toBeInTheDocument();
+    expect(within(backupCard).getByRole('button', { name: 'Export data' })).toBeInTheDocument();
+    expect(within(backupCard).getByRole('button', { name: 'Download JSON copy', hidden: true })).toBeInTheDocument();
+    expect(within(backupCard).getByRole('button', { name: 'Import data', hidden: true })).toBeInTheDocument();
+    expect(within(backupCard).getByRole('button', { name: 'Reset all data', hidden: true })).toBeInTheDocument();
+
+    const footer = backupCard.querySelector('.dashboard-backup-footer');
+    expect(footer).not.toBeNull();
+    expect(within(footer as HTMLElement).getByText(/Exported JSON is not encrypted/)).toBeInTheDocument();
+    expect(within(footer as HTMLElement).getByText(/Last exported:\s*2 Sept 2026/)).toBeInTheDocument();
   });
 });

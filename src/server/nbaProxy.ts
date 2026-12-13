@@ -1,4 +1,4 @@
-import { NBA_TEAMS } from '../data/nbaTeams.ts';
+import { NBA_TEAM_DIRECTORY as NBA_TEAMS } from '../data/nbaTeamDirectory.ts';
 import { nbaMonthWindow, nbaRefreshMs, nbaSafeLogo, nbaSafeUrl, nbaWindow } from '../utils/nba.ts';
 import type { NbaGame, NbaLeaderStat, NbaPlayerLeader, NbaSnapshot, NbaTeam, NbaTeamLeaders, NbaSeasonInfo, NbaSeasonType, NbaTeamStats, NbaPeriodScore } from '../types/nba.ts';
 import { fetchFootballProvider, FootballProviderError } from './footballProvider.ts';
@@ -12,6 +12,18 @@ function nbaNumber(value: unknown) {
 }
 function nbaPhase(value: unknown): NbaSeasonType {
   return Number(value) === 1 ? 'preseason' : Number(value) === 2 ? 'regular' : Number(value) === 3 ? 'playoffs' : 'unknown';
+}
+function normalizeNbaCup(competition: NbaObject, event: NbaObject): string | undefined {
+  const notes = Array.isArray(competition.notes) ? competition.notes : [];
+  const match = (value: unknown) => {
+    const text = nbaText(value);
+    return text && text.length <= 160 && /\bNBA Cup\b/i.test(text) ? text : undefined;
+  };
+  const fromNotes = notes.map(note => match(nbaObject(note).headline)).find(Boolean);
+  if (fromNotes) return fromNotes;
+  const fromGameNote = match(event.gameNote);
+  if (fromGameNote) return fromGameNote;
+  return nbaText(nbaObject(competition.type).abbreviation) === 'CC' ? 'NBA Cup Championship' : undefined;
 }
 function normalizeNbaPeriods(value: unknown, score?: number, final = false): NbaPeriodScore[] {
   if (!Array.isArray(value) || value.length > 20) return [];
@@ -84,7 +96,8 @@ export function normalizeNbaScoreboard(value: unknown): NbaGame[] {
     const links = Array.isArray(event.links) ? event.links : [];
     const year = Number(nbaObject(event.season).year);
     const eventSeason = Number.isInteger(year) && year > 1946 && year < 2200 ? `${year - 1}-${String(year).slice(-2)}` : season;
-    return { id, date, home, away, state, statusCode: code, status: nbaText(type.shortDetail) ?? nbaText(type.description) ?? code, timeConfirmed: competition.timeValid === true, venue: nbaText(nbaObject(competition.venue).fullName), season: eventSeason, seasonType: nbaPhase(nbaObject(event.season).type), url: links.map(link => nbaSafeUrl(nbaObject(link).href)).find(Boolean) };
+    const nbaCup = normalizeNbaCup(competition, event);
+    return { id, date, home, away, state, statusCode: code, status: nbaText(type.shortDetail) ?? nbaText(type.description) ?? code, timeConfirmed: competition.timeValid === true, venue: nbaText(nbaObject(competition.venue).fullName), season: eventSeason, seasonType: nbaPhase(nbaObject(event.season).type), ...(nbaCup ? { nbaCup } : {}), url: links.map(link => nbaSafeUrl(nbaObject(link).href)).find(Boolean) };
   });
   return games.filter(game => NBA_TEAMS.some(team => team.id === game.home.id || team.id === game.away.id));
 }
@@ -158,6 +171,18 @@ export function createNbaService(provider: (url: string) => Promise<Response> = 
     })().finally(() => pending.delete(month));
     pending.set(month, task); return task;
   };
+  const loadMonths = async (list: string[], concurrency = 3): Promise<NbaMonth[]> => {
+    const results = new Array<NbaMonth>(list.length);
+    let next = 0;
+    const worker = async () => {
+      while (next < list.length) {
+        const index = next++;
+        results[index] = await loadMonth(list[index]);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(concurrency, list.length) }, worker));
+    return results;
+  };
   return async (request: Request): Promise<Response> => {
     const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
     const url = new URL(request.url);
@@ -179,7 +204,7 @@ export function createNbaService(provider: (url: string) => Promise<Response> = 
             const game = normalizeNbaSummary(await response.json(), id);
             const responseDate = Date.parse(response.headers.get('date') ?? ''), age = Number(response.headers.get('age') ?? 0);
             const fetched = Math.min(clock(), Number.isFinite(responseDate) ? responseDate : clock()) - (Number.isFinite(age) && age > 0 ? age * 1000 : 0);
-            const result: NbaSnapshot = { version: 1, source: 'ESPN', fetchedAt: new Date(fetched).toISOString(), refreshAt: new Date(fetched + nbaRefreshMs([game], clock())).toISOString(), windowStart: game.date, windowEnd: new Date(Date.parse(game.date) + 1).toISOString(), games: [game], cached: fetched < now - 1000 };
+            const result: NbaSnapshot = { version: 1, teamCoverage: 'league', source: 'ESPN', fetchedAt: new Date(fetched).toISOString(), refreshAt: new Date(fetched + nbaRefreshMs([game], clock())).toISOString(), windowStart: game.date, windowEnd: new Date(Date.parse(game.date) + 1).toISOString(), games: [game], cached: fetched < now - 1000 };
             details.set(id, result);
             for (const key of details.keys()) if (details.size > 40 && key !== id) details.delete(key);
             return result;
@@ -206,7 +231,7 @@ export function createNbaService(provider: (url: string) => Promise<Response> = 
         if (!seasonInfo) throw new Error('ESPN has not supplied season boundaries. Try the 30-day range.');
         window = nbaMonthWindow(Date.parse(seasonInfo.start), Date.parse(seasonInfo.end) + 1);
       }
-      values = await Promise.all(window.months.map(loadMonth));
+      values = await loadMonths(window.months);
     } catch (error) {
       if (error instanceof FootballProviderError && error.retryMs) retryAt = Math.max(retryAt, clock() + error.retryMs);
       retryAt = Math.max(retryAt, clock() + 60_000);

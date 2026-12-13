@@ -14,6 +14,12 @@ LifeCalc is a private, local-first dashboard for comparing commute routes, under
 
 ## Features
 
+### Badminton
+
+- Open **Badminton** in the sidebar or **More → Badminton** on mobile for main BWF tournaments underway by their published dates.
+- Filter Super 300–1000, World Tour Finals and listed senior world championships; switch to upcoming or recent events. **Results** shows scores and winners; **Schedule** shows the next published match day, players, flags, court order and MYT times where confirmed. Match-day and singles/doubles filters use attributed independent reports, with estimated times labeled. Official BWF links remain available.
+- Official association calendars refresh automatically with dated saved/offline fallback. Calendar status does not imply a live match. See [Badminton sources and coverage](docs/Badminton.md).
+
 ### NBA
 
 - Open **NBA** in the sidebar or **More → NBA** on mobile for the 76ers, Lakers, Thunder, Spurs and Timberwolves.
@@ -287,3 +293,15 @@ run-lifecalc.bat
 ## Disclaimer
 
 LifeCalc provides planning estimates only. It is not financial, tax, investment, or retirement advice. Confirm important decisions using current account terms and professional guidance where appropriate.
+
+## Contributing and Security
+
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, verification commands, and pull request guidelines.
+- See [SECURITY.md](SECURITY.md) for how to report security vulnerabilities privately.
+
+## License
+
+LifeCalc source code is licensed under the [MIT License](LICENSE).
+
+Third-party logos, flags, driver photos, team marks, and game item icons referenced or bundled for display remain the property of their respective owners and are not covered by the MIT license.
+

@@ -45,14 +45,14 @@ export function QuickActions({ onNavigate, travelContext = false }: { onNavigate
   }}>
     <button ref={trigger} className="quick-actions-trigger" type="button" aria-expanded={open} aria-haspopup="menu" aria-controls="global-quick-actions" onClick={() => setOpen(previous => !previous)} onKeyDown={(event) => {
       if (!open && event.key === 'ArrowDown') { event.preventDefault(); setOpen(true); }
-    }}><span aria-hidden="true">+</span><strong>{travelContext ? 'Travel actions' : 'Quick add'}</strong></button>
+    }}><span aria-hidden="true">+</span><strong>{travelContext ? 'Travel actions' : 'Quick actions'}</strong></button>
     {open ? <div ref={menu} id="global-quick-actions" className="quick-actions-menu scrollbar-subtle" role="menu" aria-label="Quick actions">
       <p>Quick actions</p>
       {[
-        ...(travelContext ? [['Edit trip expenses', '/travel/budget'], ['Add itinerary stop', '/travel/itinerary?addStop=1']] : []),
-        ['Add parking saman', '/parking-saman'], ['Add subscription', '/finance/subscriptions'],
-        ['Add a to-do or purchase', '/finance/lists'], ['Create a goal', '/goals'], ['Plan a trip', '/travel/budget'],
-      ].map(([label, path]) => <button key={path} type="button" role="menuitem" onClick={() => {
+        ...(travelContext ? [['Open trip expenses', '/travel/budget'], ['Add itinerary stop', '/travel/itinerary?addStop=1']] : []),
+        ['Open parking records', '/parking-saman'], ['Manage subscriptions', '/finance/subscriptions'],
+        ['Open planned purchases & trips', '/finance/timeline'], ['Open goal planner', '/goals'], ['Open trip budget', '/travel/budget'],
+      ].map(([label, path]) => <button key={label} type="button" role="menuitem" onClick={() => {
         setOpen(false); trigger.current?.focus(); onNavigate(path);
         if (path.includes('addStop=1')) window.dispatchEvent(new Event('lifecalc.travel.add-stop'));
       }}>{label}<span aria-hidden="true">→</span></button>)}

@@ -9,7 +9,7 @@ import { F1DriverLink } from './F1DriverLink';
 import { F1WdcScenarioDialog } from './F1WdcScenarioDialog';
 import { F1CountryFlag } from './F1CountryFlag';
 import { F1ClinchDialog } from './F1ClinchDialog';
-import { F1PointsRange } from './F1RacingMotion';
+import { F1ChampionCelebration, F1PointsRange, useF1ReducedMotion } from './F1RacingMotion';
 
 const dateFormat = new Intl.DateTimeFormat('en-MY', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kuala_Lumpur' });
 const checkFormat = new Intl.DateTimeFormat('en-MY', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kuala_Lumpur' });
@@ -32,7 +32,9 @@ export function F1ChampionshipDashboard({ standings, calendar, now, onRefresh, r
   const [scenario, setScenario] = useState<Snapshot>();
   const [clinch, setClinch] = useState<{ title: TitleRace; basis: string; provisional: boolean }>();
   const clinchDialog = clinch ? <F1ClinchDialog {...clinch} onClose={() => setClinch(undefined)} /> : null;
-  const [view, setView] = useState<'cards' | 'compact'>('cards');
+  const [view, setView] = useState<'cards' | 'compact'>('compact');
+  const [celebrationBurst, setCelebrationBurst] = useState(0);
+  const reducedMotion = useF1ReducedMotion();
   const frozenSimulator = scenario ? <F1WdcScenarioDialog key={`${scenario.driverId}-${scenario.version}`} {...scenario} onClose={() => setScenario(undefined)} onRefresh={onRefresh} refreshing={refreshing} latestBasis="Latest data is incomplete. Your existing snapshot and edits are retained." refreshProvisional /> : null;
   if (!standings || !calendar) return <div className="f1-title-dashboard"><div className="f1-empty"><strong>Championship calculation is waiting for data.</strong><p>Both driver standings and the race calendar are needed. Use Refresh F1 data if either could not load.</p></div>{frozenSimulator}{clinchDialog}</div>;
   const title = calculateTitleRace(standings.data, calendar.data, now);
@@ -40,36 +42,128 @@ export function F1ChampionshipDashboard({ standings, calendar, now, onRefresh, r
   const contenders = title.drivers.filter(row => row.status !== 'eliminated');
   const eliminated = title.drivers.filter(row => row.status === 'eliminated');
   const leader = title.drivers[0].driver;
-  const uncertain = Boolean(standings.saved || calendar.saved || standings.error || calendar.error || standings.data.warning || calendar.data.warning);
+  const runnerUp = title.drivers[1]?.driver;
+  const winningMargin = runnerUp ? Number((leader.points - runnerUp.points).toFixed(2)) : undefined;
+  const seasonComplete = title.clinched && title.events.length === 0;
+  const warningText = standings.data.warning ?? calendar.data.warning;
+  const uncertain = Boolean(standings.saved || calendar.saved || standings.error || calendar.error || warningText);
   const signature = snapshotKey(title);
   const basis = `${standings.data.season} · ${standings.data.raceName ?? 'Published standings'} · Standings checked ${checkFormat.format(new Date(standings.fetchedAt))} MYT · Calendar checked ${checkFormat.format(new Date(calendar.fetchedAt))} MYT`;
   const checkedAt = Date.parse(standings.fetchedAt) <= Date.parse(calendar.fetchedAt) ? standings.fetchedAt : calendar.fetchedAt;
   const openScenario = (driverId: string, version = 0) => setScenario({ title, driverId, basis, checkedAt, provisional: uncertain || title.awaitingStandings, signature, version });
   const scale = Math.max(1, title.drivers[0].maximum);
+  const totalRaces = Math.max(1, calendar.data.races.length);
+  const totalDrivers = Math.max(1, title.drivers.length);
+  const noticeTone = title.awaitingStandings || standings.error || calendar.error ? 'alert' : 'info';
   return <div className="f1-title-dashboard">
-    {uncertain || title.awaitingStandings ? <details className="f1-data-notice" open={title.awaitingStandings || Boolean(standings.error || calendar.error)}><summary><F1Icon name="warning" />{title.awaitingStandings ? 'Results awaiting standings update' : standings.error || calendar.error ? 'Saved data · refresh unavailable' : 'Provisional championship snapshot'}<span className="f1-notice-toggle">Data details</span></summary><p role="status">{title.awaitingStandings ? 'Some sessions have started but are not yet included in these standings. Their points remain available here until the standings update. ' : ''}{uncertain ? 'Saved or potentially delayed data. Refresh to check the latest title picture.' : 'The title picture is provisional until those results are incorporated.'}</p></details> : null}
-    <div className="f1-title-metrics">
-      <div><span><F1Icon name="flag" />Grands Prix remaining</span><strong data-testid="title-races">{title.grandsPrix}</strong><small>{title.completed} of {calendar.data.races.length} included in standings</small></div>
-      <div className="f1-title-primary-metric"><span><F1Icon name="trophy" />Points still available</span><strong data-testid="title-points">{title.points}</strong><small>Per driver · {title.grandsPrix} × 25{title.sprints ? ` + ${title.sprints} × 8 sprint points` : ''}</small></div>
-      <div><span><F1Icon name="driver" />Drivers in contention</span><strong data-testid="title-contenders">{contenders.length}</strong><small>{eliminated.length} mathematically eliminated</small></div>
-    </div>
-    <p className="f1-sprint-context"><F1Icon name="clock" /><span data-testid="title-sprints">{title.sprints}</span> {title.sprints === 1 ? 'sprint' : 'sprints'} remaining{title.sprints ? ` · Up to ${title.sprints * 8} points per driver, included above` : ' · No additional sprint points'}</p>
-    <section className="f1-title-timeline" aria-label="Championship timeline">
-      <div className="f1-title-section-heading"><h3>Championship timeline</h3><span>Mathematical possibilities · not predictions</span></div>
-      <div className="f1-title-window">
-        <article className="f1-title-clinch f1-team-themed" style={f1TeamStyle(leader.team, leader.teamId)}>
-          <span className="f1-title-eyebrow"><F1Icon name="trophy" />{title.clinched ? 'Title secured mathematically' : 'Earliest possible clinch'}</span>
-          <h3>{title.clinched ? leader.name : title.earliest ? eventName(title.earliest) : 'Countback still unresolved'}</h3>
-          {title.earliest && !title.clinched ? <strong>{eventDate(title.earliest)} · MYT</strong> : null}
-          <p>{title.clinched ? 'Secured on points or verified GP-win countback.' : title.earliest ? `A possible title-clinching path for ${leader.name}. See the required results below.` : 'Deeper countback is needed to establish a champion.'}</p>
-          {title.earliest && !title.clinched ? <button type="button" className="f1-clinch-action" aria-haspopup="dialog" aria-label={`${leader.name} clinch conditions at ${eventName(title.earliest)}`} onClick={() => setClinch({ title, basis, provisional: uncertain || title.awaitingStandings })}>View clinch conditions <span aria-hidden="true">→</span></button> : null}
-        </article>
-        <article><span className="f1-title-eyebrow"><F1Icon name="calendar" />{title.clinched ? 'Championship status' : 'Final scheduled points opportunity'}</span><h3>{title.clinched ? 'The title is already decided' : title.latest ? eventName(title.latest) : 'Season complete'}</h3>{title.latest && !title.clinched ? <strong>{eventDate(title.latest)} · MYT</strong> : null}<p>{title.clinched ? 'Remaining races can still change the other championship positions.' : title.latest ? 'Last chance to score. The title may be settled earlier; equal points require countback.' : 'No scheduled points remain. Equal totals require verified countback.'}</p></article>
+    {uncertain || title.awaitingStandings ? <details className="f1-data-notice" data-tone={noticeTone} open={title.awaitingStandings || Boolean(standings.error || calendar.error)}><summary><F1Icon name={noticeTone === 'alert' ? 'warning' : 'clock'} /><span>{title.awaitingStandings ? 'Results awaiting standings update' : standings.error || calendar.error ? 'Saved data · refresh unavailable' : 'Provisional championship snapshot'}</span><span className="f1-notice-toggle">Data details</span></summary><p role="status">{title.awaitingStandings ? 'Some sessions have started but are not yet included in these standings. Their points remain available here until the standings update. ' : ''}{warningText ? `${warningText} ` : uncertain ? 'Saved or potentially delayed data. Refresh to check the latest title picture. ' : 'The title picture is provisional until those results are incorporated. '}{warningText ? <a href={`https://www.formula1.com/en/results/${standings.data.season}/drivers`} target="_blank" rel="noreferrer">Check official standings</a> : null}</p></details> : null}
+    <div className={`f1-title-metrics${seasonComplete ? ' f1-title-metrics-complete' : ''}`} style={seasonComplete ? f1TeamStyle(leader.team, leader.teamId) : undefined}>
+      <div>
+        <span><F1Icon name="calendar" />Races left</span>
+        <div className="f1-metric-value"><strong data-testid="title-races">{title.grandsPrix}</strong><span className="f1-metric-unit">/ {calendar.data.races.length}</span></div>
+        <div className="f1-metric-meter" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.round((title.completed / totalRaces) * 100))}%` }} /></div>
+        <small>{title.completed} completed</small>
       </div>
+      <div className="f1-title-primary-metric">
+        <span><F1Icon name="trophy" />Max points left</span>
+        <div className="f1-metric-value"><strong data-testid="title-points">{title.points}</strong><span className="f1-metric-unit">per driver</span></div>
+        <div className="f1-metric-chips">
+          <span className="f1-metric-chip">{title.grandsPrix} GP × 25</span>
+          <span className="f1-metric-chip"><span data-testid="title-sprints">{title.sprints}</span> {title.sprints === 1 ? 'sprint' : 'sprints'}{title.sprints ? ` × 8 (+${title.sprints * 8})` : ''}</span>
+        </div>
+      </div>
+      <div>
+        <span><F1Icon name="driver" />In contention</span>
+        <div className="f1-metric-value"><strong data-testid="title-contenders">{contenders.length}</strong><span className="f1-metric-unit">/ {title.drivers.length}</span></div>
+        <div className="f1-metric-meter" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.round((contenders.length / totalDrivers) * 100))}%` }} /></div>
+        <small>{eliminated.length} eliminated</small>
+      </div>
+    </div>
+    <section className={`f1-title-timeline${title.clinched ? ' f1-title-timeline-clinched' : ''}`} aria-label="Championship timeline">
+      <div className="f1-title-section-heading">
+        <h3>{seasonComplete ? 'World Drivers’ Championship' : 'Championship timeline'}</h3>
+        <span className="f1-timeline-tag" title={seasonComplete ? 'No remaining championship sessions' : 'Mathematical possibilities · not predictions'}>
+          {seasonComplete ? (uncertain || title.awaitingStandings ? 'Saved snapshot' : 'Season complete') : 'Math model · not prediction'}
+        </span>
+      </div>
+      {title.clinched ? (
+        <div className={`f1-title-clinched-banner f1-champion-celebration f1-team-themed${seasonComplete ? ' f1-champion-crowned' : ''}`} style={f1TeamStyle(leader.team, leader.teamId)}>
+          <F1ChampionCelebration burstId={celebrationBurst} />
+          <div className="f1-champion-hero-top">
+            <div className="f1-clinched-identity">
+              <div className="f1-champion-avatar">
+                <F1Media type="driver" id={leader.id} name={leader.name} eager />
+                <span className="f1-champion-crown" aria-hidden="true"><F1Icon name="trophy" /></span>
+              </div>
+              <div className="f1-champion-copy">
+                <span className="f1-champion-badge">
+                  <F1Icon name="trophy" />
+                  {seasonComplete ? `${standings.data.season} World Champion` : 'Title secured'}
+                </span>
+                <h3>Congratulations, <F1DriverLink id={leader.id} name={leader.name} />!</h3>
+                <div className="f1-champion-meta">
+                  <F1TeamLink id={leader.teamId} name={leader.team} />
+                  <span className="f1-champion-summary">
+                    {seasonComplete
+                      ? `Crowned after all ${title.completed} completed rounds`
+                      : `Clinched with ${title.grandsPrix} ${title.grandsPrix === 1 ? 'race' : 'races'} remaining`}
+                  </span>
+                </div>
+              </div>
+            </div>
+            {!reducedMotion ? (
+              <button type="button" className="f1-celebrate-replay" onClick={() => setCelebrationBurst(count => count + 1)} aria-label="Replay championship celebration">
+                <F1Icon name="sparkle" />
+                Celebrate
+              </button>
+            ) : null}
+          </div>
+          <div className="f1-champion-highlights">
+            <dl className="f1-champion-stats" aria-label={`${leader.name} championship summary`}>
+              <div><dt>{seasonComplete ? 'Final points' : 'Current points'}</dt><dd>{leader.points}</dd></div>
+              {leader.wins !== null ? <div><dt>Race wins</dt><dd>{leader.wins}</dd></div> : null}
+              {winningMargin !== undefined && runnerUp ? <div><dt>Lead over P2</dt><dd>+{winningMargin}<small>{runnerUp.familyName ?? runnerUp.name}</small></dd></div> : null}
+            </dl>
+            <div className="f1-timeline-chips">
+              <span className="f1-timeline-chip f1-timeline-chip-accent">Points / win countback</span>
+              {title.grandsPrix ? <span className="f1-timeline-chip">{title.grandsPrix} {title.grandsPrix === 1 ? 'race' : 'races'} left for P2–P{title.drivers.length}</span> : null}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="f1-title-window">
+          <article className="f1-title-clinch f1-team-themed" style={f1TeamStyle(leader.team, leader.teamId)}>
+            <span className="f1-title-eyebrow"><F1Icon name="trophy" />Earliest clinch</span>
+            <div className="f1-timeline-race">
+              {title.earliest ? <F1CountryFlag country={title.earliest.race.country} /> : null}
+              <h3>{title.earliest ? eventName(title.earliest) : 'Countback unresolved'}</h3>
+            </div>
+            <div className="f1-timeline-meta">
+              <span className="f1-timeline-chip">{title.earliest ? `${eventDate(title.earliest)} · MYT` : 'Deeper countback needed'}</span>
+              {title.earliest ? <button type="button" className="f1-clinch-action" aria-haspopup="dialog" aria-label={`${leader.name} clinch conditions at ${eventName(title.earliest)}`} onClick={() => setClinch({ title, basis, provisional: uncertain || title.awaitingStandings })}>View clinch conditions <span aria-hidden="true">→</span></button> : null}
+            </div>
+          </article>
+          <article className="f1-title-finale">
+            <span className="f1-title-eyebrow"><F1Icon name="calendar" />Final points</span>
+            <div className="f1-timeline-race">
+              {title.latest ? <F1CountryFlag country={title.latest.race.country} /> : null}
+              <h3>{title.latest ? eventName(title.latest) : 'Season complete'}</h3>
+            </div>
+            <div className="f1-timeline-meta">
+              {title.latest ? <span className="f1-timeline-chip">{eventDate(title.latest)} · MYT</span> : null}
+              <span className="f1-timeline-chip">Countback if tied</span>
+            </div>
+          </article>
+        </div>
+      )}
     </section>
-    <div className="f1-title-section-heading"><h3>{title.clinched ? 'Champion' : 'Championship contenders'}</h3><div className="f1-view-switch" role="group" aria-label="Contender display">{(['cards', 'compact'] as const).map(id => <button type="button" className="f1-button" key={id} aria-pressed={view === id} onClick={() => setView(id)}><F1Icon name={id === 'cards' ? 'list' : 'table'} />{id === 'cards' ? 'Cards' : 'Compact standings'}</button>)}</div></div>
-    <div className="f1-range-key"><span><i className="f1-key-earned" />Earned points</span><span><i className="f1-key-available" />Available to earn</span><span><i />Beyond driver’s ceiling</span><small>Shared scale: {scale} points. Individual ceilings cannot all be achieved together.</small></div>
-    <div className={`f1-title-contenders${view === 'compact' ? ' f1-title-contenders-compact' : ''}`}>{contenders.map(({ driver, gap, maximum, status }, index) => <article key={driver.id} className="f1-title-driver f1-team-themed" style={{ ...f1TeamStyle(driver.team, driver.teamId), '--f1-span-two': contenderSpan(index, contenders.length, 2), '--f1-span-three': contenderSpan(index, contenders.length, 3) } as CSSProperties}>
+    <div className="f1-title-section-heading"><h3>{title.clinched ? 'Champion' : 'Championship contenders'}</h3><div className="f1-view-switch" role="group" aria-label="Contender display">{(['compact', 'cards'] as const).map(id => <button type="button" className="f1-button" key={id} aria-pressed={view === id} onClick={() => setView(id)}><F1Icon name={id === 'compact' ? 'table' : 'list'} />{id === 'compact' ? 'Compact standings' : 'Cards'}</button>)}</div></div>
+    {seasonComplete ? (
+      <div className="f1-range-key"><span><i className="f1-key-earned" />Final championship points</span><small>Season complete after {title.completed} {title.completed === 1 ? 'round' : 'rounds'}. Final winning total: {scale} points.</small></div>
+    ) : (
+      <div className="f1-range-key"><span><i className="f1-key-earned" />Earned points</span><span><i className="f1-key-available" />Available to earn</span><span><i />Beyond driver’s ceiling</span><small>Shared scale: {scale} points. Individual ceilings cannot all be achieved together.</small></div>
+    )}
+    <div className={`f1-title-contenders${view === 'compact' ? ' f1-title-contenders-compact' : ''}`}>{contenders.map(({ driver, gap, maximum, status }, index) => <article key={driver.id} className={`f1-title-driver f1-team-themed${title.clinched && status === 'leader' ? ' f1-title-driver-champion' : ''}`} style={{ ...f1TeamStyle(driver.team, driver.teamId), '--f1-span-two': contenderSpan(index, contenders.length, 2), '--f1-span-three': contenderSpan(index, contenders.length, 3) } as CSSProperties}>
       <div className="f1-title-driver-top"><F1Media type="driver" id={driver.id} name={driver.name} /><div><small title={status === 'contender' ? `P${driver.position} · Mathematically in contention` : undefined} aria-label={status === 'contender' ? `P${driver.position} · Mathematically in contention` : undefined}>P{driver.position} · {status === 'leader' ? title.clinched ? 'Champion' : 'Championship leader' : status === 'tie' ? 'Can tie · countback needed' : 'In contention'}</small><h4><F1DriverLink id={driver.id} name={driver.name} /></h4><F1TeamLink id={driver.teamId} name={driver.team} /></div></div>
       <dl><div><dt>Current</dt><dd>{driver.points}</dd></div><div><dt>Max possible</dt><dd>{maximum}</dd></div><div><dt>Gap to P1</dt><dd>{gap ? `−${Number(gap.toFixed(2))}` : 'Leader'}</dd></div></dl>
       <F1PointsRange earned={driver.points} available={title.points} scale={scale} delay={Math.min(index, 5) * 48} label={`${driver.points} earned; up to ${title.points} more available; ceiling ${maximum} on a shared ${scale}-point scale`} />

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocalStorage } from './useLocalStorage';
 import { getStorageClient, PERSISTENCE_EVENT, usesLocalSqlite } from '../state/storageClient';
 import { DEFAULT_FOOTBALL_PLAYERS, FOOTBALL_PLAYERS_CACHE_KEY, FOOTBALL_PLAYERS_KEY, isFootballPlayersSnapshot, moveFootballPlayer, normalizeFootballPlayers } from '../state/footballPlayers';
@@ -14,6 +14,7 @@ export function useFootballPlayers() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
+  const forceRefreshRef = useRef(false);
   useEffect(() => {
     let mounted = true;
     const loaded = (event: Event) => { const detail = (event as CustomEvent<{ key: string; persisted: boolean }>).detail; if (detail?.key === FOOTBALL_PLAYERS_KEY && detail.persisted) setReady(true); };
@@ -25,6 +26,8 @@ export function useFootballPlayers() {
   const ids = favorites.map(player => player.id).sort().join(',');
   useEffect(() => {
     if (!ready) return;
+    const force = forceRefreshRef.current;
+    forceRefreshRef.current = false;
     const controller = new AbortController();
     if (!ids) { queueMicrotask(() => { if (!controller.signal.aborted) { setLoading(false); setError(''); } }); return () => controller.abort(); }
     queueMicrotask(() => { if (!controller.signal.aborted) { setLoading(true); setError(''); } });
@@ -45,7 +48,7 @@ export function useFootballPlayers() {
     // Publish each card as it arrives. A slow player must not hide the other seven.
     void Promise.allSettled(requested.map(async id => {
       try {
-        const response = await fetch(`/api/football/players?ids=${id}`, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(65_000)]) });
+        const response = await fetch(`/api/football/players?ids=${id}${force ? '&refresh=1' : ''}`, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(65_000)]) });
         const value: unknown = await response.json();
         if (!response.ok || !isFootballPlayersSnapshot(value)) throw new Error('Player service unavailable');
         const player = value.players.find(p => p.id === id);
@@ -67,6 +70,6 @@ export function useFootballPlayers() {
   const reorder = useCallback((id: string, targetId: string) => {
     if (ready) void save(current => moveFootballPlayer(current, id, targetId));
   }, [ready, save]);
-  const refresh = useCallback(() => setRevision(value => value + 1), []);
+  const refresh = useCallback(() => { forceRefreshRef.current = true; setRevision(value => value + 1); }, []);
   return { favorites, players: players as FootballPlayer[], ready, loading, error, toggle, reorder, refresh };
 }

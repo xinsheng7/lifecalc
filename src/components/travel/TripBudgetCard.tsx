@@ -1,4 +1,5 @@
 import { InfoTooltip } from '@/src/components/common/InfoTooltip';
+import type { ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { BudgetSection } from '@/src/components/travel/BudgetSection';
 import { NumberInput } from '@/src/components/common/NumberInput';
@@ -21,6 +22,7 @@ interface TripBudgetCardProps {
   budget: TravelBudgetState;
   calculation: TripBudgetCalculation;
   onChange: (update: LocalStorageUpdate<TravelBudgetState>) => void;
+  afterPlanner?: ReactNode;
 }
 
 const AVAILABLE_CURRENCIES: CurrencyCode[] = [
@@ -45,7 +47,7 @@ function convertAmount(amount: number, fromRate: number, toRate: number): number
   return Math.round(val * 100) / 100;
 }
 
-export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCardProps) {
+export function TripBudgetCard({ budget, calculation, onChange, afterPlanner }: TripBudgetCardProps) {
   const [hoveredCategory, setHoveredCategory] = useState<TripCostCategory | null>(null);
   const [focusedCategory, setFocusedCategory] = useState<TripCostCategory | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<TripCostCategory | null>(null);
@@ -199,11 +201,12 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
 
   return (
     <div className="travel-planner-layout">
-      <section className="card travel-budget-card" aria-labelledby="trip-budget-title">
+      <div className="travel-planner-main">
+        <section className="card travel-budget-card" aria-labelledby="trip-budget-title">
         <div className="card-header">
-          <div><p className="eyebrow">Plan & adjust</p><h2 id="trip-budget-title">Budget planner</h2></div>
+          <div><h2 id="trip-budget-title">Budget planner</h2></div>
         </div>
-        <BudgetSection title="Trip details" icon="details" description={`${budget.destinationName} · ${budget.durationDays} days · ${budget.durationNights} nights · ${budget.paxCount} people`} defaultOpen>
+        <BudgetSection dialog title="Trip details" icon="details" description={`${budget.destinationName} · ${budget.durationDays} days · ${budget.durationNights} nights · ${budget.paxCount} people`}>
         <fieldset className="travel-fieldset">
           <legend>Trip details</legend>
           <div className="travel-details-grid">
@@ -220,7 +223,7 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
           </div>
         </fieldset>
         </BudgetSection>
-        <BudgetSection title="Currency settings" icon="currency" description={displayCurrency === 'MYR' ? 'MYR · No second currency' : `MYR · ${displayCurrency} display`}>
+        <BudgetSection dialog title="Currency settings" icon="currency" description={displayCurrency === 'MYR' ? 'MYR · No second currency' : `MYR · ${displayCurrency} display`}>
         <fieldset className="travel-fieldset">
           <legend>Currency settings</legend>
           <div className="budget-currency-help"><span>Currency roles</span><InfoTooltip label="About currency settings" explanation="Main currency: budget totals are in Malaysian ringgit. Also show in: adds an approximate conversion beside totals without changing expenses. Expense currency: chooses the foreign currency available for expense inputs; changing it converts those inputs to keep their ringgit value. Expense-entry currency chooses whether you enter those expenses in that foreign currency or ringgit. Flights always use ringgit." /></div>
@@ -264,7 +267,7 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
         </BudgetSection>
         <div className="budget-expense-sections">
         <h3>Expenses</h3>
-        <BudgetSection title="Flights & accommodation" icon="flights" summary={formatCurrency(calculation.transportCostMyr + calculation.accommodationCostMyr)}>
+        <BudgetSection dialog title="Flights & accommodation" icon="flights" summary={formatCurrency(calculation.transportCostMyr + calculation.accommodationCostMyr)}>
         <fieldset className="travel-fieldset">
           <legend>Transportation & accommodation</legend>
           {groupBreakdown(['transport', 'stay'], 'Flights & accommodation breakdown')}
@@ -275,7 +278,7 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
           </div>
         </fieldset>
         </BudgetSection>
-        <BudgetSection title="Daily expenses" icon="daily" summary={formatCurrency(calculation.foodCostMyr)}>
+        <BudgetSection dialog title="Daily expenses" icon="daily" summary={formatCurrency(calculation.foodCostMyr)}>
         <fieldset className="travel-fieldset">
           <legend>Food & daily expenses</legend>
           {groupBreakdown(['food'], 'Daily expenses breakdown')}
@@ -285,7 +288,7 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
           </div>
         </fieldset>
         </BudgetSection>
-        <BudgetSection title="Activities & shopping" icon="shopping" summary={formatCurrency(calculation.activitiesCostMyr + calculation.shoppingMiscCostMyr)}>
+        <BudgetSection dialog title="Activities & shopping" icon="shopping" summary={formatCurrency(calculation.activitiesCostMyr + calculation.shoppingMiscCostMyr)}>
         <fieldset className="travel-fieldset">
           <legend>Activities, shopping & other costs</legend>
           {groupBreakdown(['activities', 'shopping'], 'Activities & shopping breakdown')}
@@ -296,7 +299,7 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
           </div>
         </fieldset>
         </BudgetSection>
-        <BudgetSection title="Safety buffer" icon="buffer" summary={`${budget.expenses.contingencyPercent}% · ${formatCurrency(calculation.contingencyCostMyr)}`}>
+        <BudgetSection dialog title="Safety buffer" icon="buffer" summary={`${budget.expenses.contingencyPercent}% · ${formatCurrency(calculation.contingencyCostMyr)}`}>
         <fieldset className="travel-fieldset travel-buffer-fieldset">
           <legend>Contingency / safety buffer</legend>
           <div className="contingency-selector-row" role="group" aria-label="Safety buffer percentage">
@@ -312,14 +315,13 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
         </fieldset>
         </BudgetSection>
         </div>
-        <div className="budget-planner-total">
-          <div><span>Estimated total</span><strong style={metricSize(calculation.totalTripCostMyr, 22)}>{formatCurrency(calculation.totalTripCostMyr)}</strong></div>
-          <small>Includes {budget.expenses.contingencyPercent}% buffer</small>
-        </div>
-      </section>
+
+        </section>
+        {afterPlanner}
+      </div>
       <aside className="card travel-budget-overview" aria-label="Budget breakdown">
         <div className="budget-summary-content" onKeyDown={event => { if (event.key === 'Escape') clearCategory(); }}>
-        <div className="card-header"><div><p className="eyebrow">Keep your trip on track</p><h2>Budget summary</h2></div></div>
+        <div className="card-header"><div><h2>Budget summary</h2></div></div>
 
         <div className="budget-target-panel">
           <div className="budget-target-heading"><div className="budget-target-label"><h3>Budget target</h3>{budget.targetBudgetMyr === undefined ? <small>Not set</small> : null}</div><button id="budget-target-action" type="button" className="budget-target-action" aria-label={budget.targetBudgetMyr === undefined ? 'Set budget target' : 'Remove budget target'} onClick={() => {
@@ -328,7 +330,7 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
             requestAnimationFrame(() => document.getElementById(enabled ? 'trip-budget-target' : 'budget-target-action')?.focus());
           }}>{budget.targetBudgetMyr === undefined ? '+ Set target' : 'Remove target'}</button></div>
           {budget.targetBudgetMyr !== undefined ? <>
-            <TravelMoneyInput id="trip-budget-target" label="Budget target" currency="MYR" value={budget.targetBudgetMyr}
+            <TravelMoneyInput id="trip-budget-target" label="Budget target" labelClassName="budget-target-sr-label" currency="MYR" value={budget.targetBudgetMyr}
               onChange={targetBudgetMyr => onChange(current => ({ ...current, targetBudgetMyr }))} hint="Per trip · all travelers. Includes your safety buffer; changing this target does not change expenses." />
             <div className="budget-target-usage"><span>{budget.targetBudgetMyr > 0 && Number.isFinite(calculation.totalTripCostMyr / budget.targetBudgetMyr * 100) ? `${(calculation.totalTripCostMyr / budget.targetBudgetMyr * 100).toFixed(0)}% of target` : budget.targetBudgetMyr === 0 ? 'Zero target' : 'Over target'}</span><progress aria-label="Budget target used" max="100" value={budget.targetBudgetMyr > 0 ? Math.min(100, calculation.totalTripCostMyr / budget.targetBudgetMyr * 100) : calculation.totalTripCostMyr > 0 ? 100 : 0} /></div>
             <dl className={`budget-target-result${calculation.totalTripCostMyr > budget.targetBudgetMyr ? ' is-over-target' : ''}`}>
@@ -339,13 +341,14 @@ export function TripBudgetCard({ budget, calculation, onChange }: TripBudgetCard
         </div>
         <div className="budget-breakdown-heading"><h3 className="budget-largest-heading">Spending breakdown</h3><span>Excluding buffer</span></div>
         <TripCostPieChart calculation={calculation} activeCategory={activeCategory} onHoverCategory={hoverCategory} onSelectCategory={selectCategory} />
+
         <dl className="travel-cost-legend">
           {categories.map(({ key, name, amount, percentage }) =>
             <div key={key} className="budget-category-row" data-category={key} data-emphasis={activeCategory ? key === activeCategory ? 'active' : 'dimmed' : undefined}
               onPointerEnter={event => { if (event.pointerType !== 'touch' && amount > 0) hoverCategory(key); }} onPointerLeave={event => { if (event.pointerType !== 'touch') hoverCategory(null); }}>
               <dt><button type="button" className="budget-category-highlight" disabled={amount <= 0} aria-pressed={selectedCategory === key} aria-describedby={`${categoryId}-${key}`}
                 onFocus={event => { if (event.currentTarget.matches(':focus-visible')) { setHoveredCategory(null); setFocusedCategory(key); } }} onBlur={() => setFocusedCategory(null)} onPointerDown={event => { categoryPointerType.current = event.pointerType; }} onClick={event => selectCategory(key, event.detail !== 0 && categoryPointerType.current === 'touch')}>
-                <span className={`legend-dot seg-${key}`} aria-hidden="true" />{name}
+                <span className={`legend-dot seg-${key}`} aria-hidden="true" />{name}<span className="budget-category-track" aria-hidden="true"><span className={`seg-${key}`} style={{width: `${percentage}%`}} /></span>
               </button></dt><dd id={`${categoryId}-${key}`}><span>{formatCurrency(amount)}</span><small>{percentage.toFixed(1)}%</small></dd>
             </div>
           )}

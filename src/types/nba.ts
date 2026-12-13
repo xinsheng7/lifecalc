@@ -37,10 +37,12 @@ export interface NbaGame {
   venue?: string;
   season?: string;
   seasonType?: NbaSeasonType;
+  nbaCup?: string;
   url?: string;
 }
 
 export interface NbaSnapshot {
+  teamCoverage?: 'league';
   version: 1;
   source: 'ESPN';
   fetchedAt: string;

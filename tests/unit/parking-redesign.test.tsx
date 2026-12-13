@@ -82,18 +82,23 @@ describe('parking record interactions', () => {
   it('adds, edits and confirms a record; deletion requires confirmation', async () => {
     render(<ParkingSamanPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Add manually' }));
+    expect(screen.getByRole('dialog', { name: 'Manual entry' })).toBeInTheDocument();
+    expect(document.querySelector('.parking-editor-card')).toBeNull();
     expect(screen.getByLabelText('Amount (RM)')).toHaveValue(10);
     fireEvent.change(screen.getByLabelText('Incident date and time'), { target: { value: '2026-08-30T20:29' } });
     fireEvent.change(screen.getByLabelText(/Location or note/), { target: { value: 'City centre' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save record' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Manual record added'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(savedRecords()[0].incidentTimeStatus).toBe('known');
     const addedAt = savedRecords()[0].createdAt;
     fireEvent.click(screen.getByLabelText(/^Actions for record on /));
     fireEvent.click(screen.getByRole('button', { name: 'Edit record' }));
+    expect(screen.getByRole('dialog', { name: 'Edit record' })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Amount (RM)'), { target: { value: '50' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(savedRecords()[0].amount).toBe(50));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(savedRecords()[0].createdAt).toBe(addedAt);
     fireEvent.click(screen.getByLabelText(/^Actions for record on /));
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
@@ -113,6 +118,28 @@ describe('parking record interactions', () => {
     fireEvent.change(screen.getByLabelText('Amount (RM)'), { target: { value: '30' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(savedRecords()[0]).toEqual({ ...record, amount: 30 }));
+  });
+  it('closes an open record action menu when clicking outside or opening another row menu', () => {
+    store([
+      makeRecord('first', new Date(2026, 8, 10, 15, 40)),
+      makeRecord('second', new Date(2026, 8, 8, 9, 23)),
+    ]);
+    render(<ParkingSamanPage />);
+    const summaries = screen.getAllByLabelText(/^Actions for record on /);
+    fireEvent.click(summaries[0]);
+    const firstMenu = summaries[0].closest('details')!;
+    const secondMenu = summaries[1].closest('details')!;
+    expect(firstMenu).toHaveAttribute('open');
+    expect(secondMenu).not.toHaveAttribute('open');
+
+    // Opening another row's menu closes the previously open one.
+    fireEvent.click(summaries[1]);
+    expect(secondMenu).toHaveAttribute('open');
+    expect(firstMenu).not.toHaveAttribute('open');
+
+    // Clicking outside closes the open popover.
+    fireEvent.pointerDown(screen.getByRole('heading', { name: 'Your records' }));
+    expect(secondMenu).not.toHaveAttribute('open');
   });
   it('keeps all 17 historical records untouched when loading and adding a new record', async () => {
     const records = Array.from({ length: 17 }, (_, i) => makeRecord(`legacy-${i}`, new Date(2026, 8, i + 1, 20, 29)));
@@ -152,6 +179,21 @@ describe('parking record interactions', () => {
     expect(screen.getByRole('tab', { name: 'Analysis' })).toHaveFocus();
     fireEvent.keyDown(screen.getByRole('tab', { name: 'Analysis' }), { key: 'ArrowLeft' });
     expect(screen.getByLabelText(/Location or note/)).toHaveValue('Draft location');
+  });
+  it('shows total amount and working-day divided average (Tue, Wed, Thu) from the first saman through today in Analysis', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 8, 10, 12, 0));
+    store([
+      makeRecord('first', new Date(2026, 8, 1, 10, 0), { amount: 20 }),
+      makeRecord('second', new Date(2026, 8, 5, 10, 0), { amount: 40 }),
+    ]);
+    render(<ParkingSamanPage />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Analysis' }));
+    const summary = screen.getByLabelText('Analysis summary');
+    // 1 Sept (Tue) through 10 Sept (Thu) inclusive has 6 Tue/Wed/Thu working days; total RM60.00 -> RM10.00 / day
+    expect(summary).toHaveTextContent('Total recorded finesRM60.00');
+    expect(summary).toHaveTextContent('Average / working dayRM10.00 / day');
+    expect(summary).toHaveTextContent('RM60.00 ÷ 6 working days (Tue, Wed, Thu)');
   });
   it('advances the inclusive period and zero-ticket months without writing historical data', () => {
     vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 8, 30, 23, 59));

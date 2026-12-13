@@ -1,9 +1,9 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createSqliteStorage, type SqliteStorage } from '@/src/server/localSqlitePlugin';
+import { createSqliteStorage, saveLocalBackupFile, type SqliteStorage } from '@/src/server/localSqlitePlugin';
 
 const temporaryDirectories: string[] = [];
 const openStores: SqliteStorage[] = [];
@@ -115,5 +115,28 @@ describe('local SQLite storage', () => {
 
     expect(() => storage.set('other-app.data', 'x')).toThrow('Invalid LifeCalc storage key');
     expect(() => storage.importEntries({ 'not-lifecalc': 'x' })).toThrow('invalid storage entry');
+  });
+
+  it('saves valid LifeCalc JSON backups atomically into a local backups folder', () => {
+    const { databasePath } = makeStore();
+    const backupDir = join(dirname(databasePath), 'backups', 'json');
+    const payload = JSON.stringify({ format: 'lifecalc-backup', schemaVersion: 16 });
+
+    const saved = saveLocalBackupFile(backupDir, 'lifecalc-backup-2026-12-12.json', payload);
+
+    expect(saved.filename).toBe('lifecalc-backup-2026-12-12.json');
+    expect(existsSync(saved.path)).toBe(true);
+    expect(readFileSync(saved.path, 'utf8')).toBe(payload);
+  });
+
+  it('rejects path traversal filenames and non-backup JSON payloads when saving local backups', () => {
+    const { databasePath } = makeStore();
+    const backupDir = join(dirname(databasePath), 'backups', 'json');
+    const payload = JSON.stringify({ format: 'lifecalc-backup', schemaVersion: 16 });
+
+    expect(() => saveLocalBackupFile(backupDir, '../evil.json', payload)).toThrow('Invalid backup filename.');
+    expect(() => saveLocalBackupFile(backupDir, 'other.json', payload)).toThrow('Invalid backup filename.');
+    expect(() => saveLocalBackupFile(backupDir, 'lifecalc-backup-2026-12-12.json', '{bad json')).toThrow('Invalid LifeCalc backup JSON.');
+    expect(() => saveLocalBackupFile(backupDir, 'lifecalc-backup-2026-12-12.json', '{"format":"other"}')).toThrow('Invalid LifeCalc backup JSON.');
   });
 });

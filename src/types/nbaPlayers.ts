@@ -1,0 +1,4 @@
+export type NbaPlayerIdentity = { id: string; name: string };
+export type NbaRecentGame = { id: string; date: string; opponent: string; matchup: string; score?: string; result?: 'W' | 'L'; points?: number; status: 'played' | 'dnp' | 'unknown' };
+export type NbaRecentGames = { games: NbaRecentGame[]; fetchedAt: string; warning?: string };
+export type NbaPlayer = NbaPlayerIdentity & { team?: string; teamShortName?: string; teamAbbreviation?: string; teamLogo?: string; jersey?: string; position?: string; photo?: string; season: string; games?: string; teamGames?: number; minutes?: string; points?: string; rebounds?: string; assists?: string; fieldGoalPct?: string; threePointPct?: string; steals?: string; blocks?: string; seasonStatsUnavailable?: boolean; fetchedAt: string; cached?: boolean; warning?: string };

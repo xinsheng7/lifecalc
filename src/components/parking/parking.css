@@ -11,7 +11,9 @@
 .parking-saman-page .parking-tab-bar { display: flex; gap: 18px; padding: 0; margin-top: 6px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
 .parking-saman-page .parking-tab-bar button { min-width: 100px; padding: 10px 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; font-size: 14px; }
 .parking-saman-page .parking-tab-bar button[aria-selected='true'] { background: transparent; color: var(--parking-accent); border-bottom-color: currentColor; box-shadow: none; }
-.parking-saman-page :is(button,summary,select,input):focus-visible { outline: 2px solid var(--parking-accent); outline-offset: 3px; }
+.parking-saman-page :is(button,summary,input[type=checkbox],input[type=radio],input[type=range]):focus-visible { outline: 2px solid var(--parking-accent); outline-offset: 3px; }
+.parking-saman-page :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select):not(.input-control input):not(.parking-amount-input input):focus-visible { outline: 0; border-color: var(--parking-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--parking-accent) 18%, transparent); }
+.parking-saman-page :is(.input-control input, .parking-amount-input input):focus-visible { outline: 0; box-shadow: none; }
 .parking-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; color: var(--muted); font-size: 13px; }
 .parking-feedback p { margin: 10px 0 0; }
 .parking-feedback p:empty { margin: 0; }
@@ -23,16 +25,30 @@
 .parking-saman-page .parking-quick-actions button { flex: 1 1 auto; white-space: nowrap; }
 .parking-saman-page .parking-add-now { box-shadow: none; }
 .parking-saman-page button:disabled { opacity: .55; cursor: wait; transform: none; }
-.parking-saman-page :is(.parking-editor-card,.parking-history-card) { padding: 20px; border-radius: 16px; box-shadow: none; }
+.parking-saman-page .parking-history-card { padding: 20px; border-radius: 16px; box-shadow: none; }
 .parking-saman-page .parking-section-heading { align-items: center; gap: 12px; }
 .parking-saman-page .parking-section-heading h2 { font-size: 19px; }
-.parking-saman-page .parking-editor-form { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+.parking-saman-page .parking-editor-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin-top: 0; }
 .parking-saman-page .parking-field-wide { grid-column: 1 / -1; }
 .parking-saman-page .parking-field { min-width: 0; }
 .parking-saman-page .parking-field :is(input,select) { min-width: 0; width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 9px; padding: 10px; background: var(--surface-input); color: var(--ink); font: inherit; font-size: 13px; box-sizing: border-box; }
 .parking-saman-page .parking-field > span { font-size: 12px; }
 .parking-editor-help { grid-column: 1 / -1; margin: 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
 .parking-saman-page .parking-save-button { background: #9a4f20; box-shadow: none; }
+.parking-editor-dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); margin: auto; padding: 0; border: 1px solid color-mix(in srgb, var(--ink) 16%, var(--line)); border-radius: 18px; background: var(--paper); color: var(--ink); box-shadow: 0 20px 50px rgba(0, 0, 0, .45); overflow: hidden; }
+.parking-editor-dialog:not([open]) { display: none; }
+.parking-editor-dialog::backdrop { background: rgb(0 0 0 / .62); backdrop-filter: blur(2px); }
+.parking-dialog-frame { display: flex; flex-direction: column; max-height: calc(100dvh - 48px); margin: 0; }
+.parking-dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.parking-dialog-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.parking-dialog-title > div { min-width: 0; }
+.parking-dialog-title h2 { margin: 0; font-size: 16px; font-weight: 650; line-height: 1.3; color: var(--ink); }
+.parking-dialog-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 36px; height: 36px; border-radius: 10px; background: color-mix(in srgb, var(--parking-accent) 14%, transparent); color: var(--parking-accent); }
+.parking-dialog-summary { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.parking-saman-page .parking-close-editor { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-width: 44px; min-height: 44px; width: 44px; height: 44px; border-radius: 10px; }
+.parking-dialog-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 20px; }
+.parking-dialog-error { grid-column: 1 / -1; margin: 0; color: var(--coral-deep); font-size: 12.5px; font-weight: 600; }
+.parking-dialog-footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--line); background: var(--surface); }
 .parking-muted { color: var(--muted); font-size: 12px; }
 .parking-history-tools { display: grid; grid-template-columns: minmax(140px,2fr) repeat(3,minmax(115px,1fr)); gap: 12px; margin-top: 18px; }
 .parking-history-help { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 14px 0; }
@@ -46,17 +62,25 @@
 .parking-saman-page .parking-record-note p { color: var(--ink); font-size: 13px; }
 .parking-saman-page .parking-record-detail { text-align: right; white-space: nowrap; }
 .parking-saman-page .parking-record-actions { grid-row: auto; grid-column: auto; justify-self: end; display: block; position: relative; }
-.parking-record-actions summary { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--surface-soft); color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; list-style: none; box-sizing: border-box; }
+.parking-saman-page .parking-record-actions[open] { z-index: 30; }
+.parking-record-actions summary { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; list-style: none; box-sizing: border-box; transition: border-color .14s ease, background-color .14s ease, color .14s ease; }
 .parking-record-actions summary::-webkit-details-marker { display: none; }
-.parking-record-actions summary:hover { background: var(--surface-soft); color: var(--ink); }
-.parking-record-popover { position: absolute; right: 0; top: calc(100% + 2px); z-index: 5; width: 215px; padding: 8px; display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 8px 20px #0003; }
-.parking-record-popover small { padding: 6px; font-size: 11px; color: var(--muted); line-height: 1.5; }
-.parking-saman-page .parking-record-popover button { min-height: 44px; text-align: left; font-size: 13px; }
-.parking-saman-page .parking-record-popover .parking-delete-button { color: var(--coral-deep); }
+.parking-record-actions summary:hover, .parking-record-actions[open] summary { border-color: var(--line); background: var(--surface-soft); color: var(--ink); }
+.parking-record-popover { position: absolute; right: 0; top: calc(100% + 6px); z-index: 35; width: 204px; padding: 5px; display: grid; gap: 2px; border: 1px solid color-mix(in srgb, var(--ink) 16%, var(--line)); border-radius: 12px; background: var(--paper); box-shadow: 0 12px 28px rgba(0, 0, 0, .28); }
+.parking-record-popover small { display: block; padding: 6px 10px 7px; margin-bottom: 2px; border-bottom: 1px solid var(--line); font-size: 11px; color: var(--muted); line-height: 1.4; }
+.parking-saman-page .parking-record-popover > button { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; min-height: 38px; padding: 7px 10px; border: 0; border-radius: 8px; background: transparent; box-shadow: none; color: var(--ink); font-size: 13px; font-weight: 500; line-height: 1.3; text-align: left; cursor: pointer; transition: background-color .12s ease, color .12s ease; }
+.parking-saman-page .parking-record-popover > button > svg { flex: none; color: var(--muted); }
+.parking-saman-page .parking-record-popover > button:hover { border-color: transparent; background: color-mix(in srgb, var(--parking-accent) 12%, var(--surface-soft)); color: var(--ink); }
+.parking-saman-page .parking-record-popover > button:hover > svg { color: var(--parking-accent); }
+.parking-saman-page .parking-record-popover .parking-delete-button,
+.parking-saman-page .parking-record-popover .parking-delete-button > svg { color: var(--coral-deep); }
+.parking-saman-page .parking-record-popover .parking-delete-button:hover { background: var(--warning-surface); color: var(--coral-deep); }
 .parking-analysis-layout { display: grid; gap: 16px; margin-top: 18px; }
 .parking-analysis-summary { border-bottom: 1px solid var(--line); padding: 4px 0 14px; }
-.parking-analysis-summary dl { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin: 0; }
-.parking-analysis-summary dd { margin: 0 0 5px; font-size: 17px; font-weight: 650; }
+.parking-analysis-summary dl { display: grid; grid-template-columns: minmax(190px, 1.35fr) repeat(3, minmax(0, 1fr)); gap: 20px; margin: 0; }
+.parking-analysis-summary dl > div { min-width: 0; }
+.parking-analysis-summary dd { margin: 0 0 5px; font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.parking-analysis-summary .parking-daily-average dd { color: var(--parking-accent); }
 .parking-analysis-summary :is(small,p), .parking-panel-caption, .parking-chart-scale { color: var(--muted); font-size: 12px; line-height: 1.6; }
 .parking-analysis-summary p { margin: 12px 0 0; }
 .parking-data-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
@@ -101,6 +125,7 @@
 .parking-note-observations button span { color: var(--muted); }
 @container (max-width: 850px) {
   .page-shell.parking-saman-page .page-header { flex-direction: column; align-items: start; }
+  .parking-analysis-summary dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .parking-data-grid { grid-template-columns: 1fr; }
   .parking-history-tools { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .parking-search { grid-column: 1 / -1; }
@@ -110,7 +135,7 @@
   .parking-month-chart { grid-template-columns: 1fr; }
 }
 @container (max-width: 530px) {
-  .parking-saman-page :is(.parking-quick-card,.parking-editor-card,.parking-history-card,.parking-data-panel) { padding: 16px; }
+  .parking-saman-page :is(.parking-quick-card,.parking-history-card,.parking-data-panel) { padding: 16px; }
   .parking-saman-page .parking-editor-form { grid-template-columns: 1fr; }
   .parking-analysis-summary dl { grid-template-columns: 1fr; gap: 16px; }
   .parking-saman-page .parking-record { grid-template-columns: minmax(0,1fr) max-content; gap: 6px 12px; }
@@ -121,4 +146,7 @@
   .parking-chart-controls { width: 100%; }
   .parking-chart-controls > label { flex: 1; }
   .parking-history-tools { gap: 12px 8px; }
+}
+@media (max-width: 560px) {
+  .parking-saman-page .parking-editor-form { grid-template-columns: 1fr; }
 }

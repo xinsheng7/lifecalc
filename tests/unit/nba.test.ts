@@ -22,6 +22,21 @@ describe('NBA Malaysia time and data presentation', () => {
     expect(games.map(game => game.season)).toEqual(['2026-27', '2026-27', '2026-27']);
     expect(normalizeNbaScoreboard(board())[0].seasonType).toBe('unknown');
   });
+  it('extracts NBA Cup stage notes from scoreboard and summary feeds while ignoring non-Cup notes', () => {
+    const base = event('cup-group', '2026-11-07T00:30Z', 'post', 'STATUS_FINAL');
+    const groupPlay = { ...base, competitions: [{ ...base.competitions[0], notes: [{ type: 'event', headline: 'NBA Cup - Group Play' }] }] };
+    const mexico = { ...event('mexico'), competitions: [{ ...event('mexico').competitions[0], notes: [{ type: 'event', headline: 'NBA Mexico City Game' }] }] };
+    const championship = { ...event('cup-final'), competitions: [{ ...event('cup-final').competitions[0], type: { id: '39', abbreviation: 'CC' }, notes: [] }] };
+    const games = normalizeNbaScoreboard(board([groupPlay, mexico, championship]));
+    expect(games.map(game => game.nbaCup)).toEqual(['NBA Cup - Group Play', undefined, 'NBA Cup Championship']);
+    const summaryGame = normalizeNbaSummary({
+      header: { ...base, gameNote: 'NBA Cup - Quarterfinals', league: { id: '46', abbreviation: 'NBA' }, competitions: [{ ...base.competitions[0], date: base.date }] },
+    }, 'cup-group');
+    expect(summaryGame.nbaCup).toBe('NBA Cup - Quarterfinals');
+    expect(nbaSnapshotValid({ ...snapshot(), games })).toBe(true);
+    expect(nbaSnapshotValid({ ...snapshot(), games: [{ ...games[0], nbaCup: '   ' }] })).toBe(false);
+    expect(nbaSnapshotValid({ ...snapshot(), games: [{ ...games[0], nbaCup: 'x'.repeat(161) }] })).toBe(false);
+  });
   it('validates quarter totals including overtime and keeps missing or inconsistent quarters unknown', () => {
     const final = event('periods', undefined, 'post', 'STATUS_FINAL');
     const side = final.competitions[0].competitors[0];

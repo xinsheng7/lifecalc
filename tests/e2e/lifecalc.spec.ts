@@ -25,14 +25,12 @@ test('foreign budget remains equivalent when switching to MYR', async ({ page })
   expect(after).toBe(before);
 });
 
-test('goal planner connects finance targets and commute choices', async ({ page }) => {
+test('goal planner connects finance targets and savings plan', async ({ page }) => {
   await page.goto('/goals');
-  await expect(page.getByRole('heading', { name: 'Build the plan' })).toBeVisible();
-  await page.getByRole('button', { name: /Purchase Use your Finance purchase/i }).click();
+  await expect(page.getByRole('heading', { name: 'Your plan' })).toBeVisible();
+  await page.getByText('Goal details', { exact: true }).click();
+  await page.getByRole('button', { name: /Purchase.*Use your Finance purchase/i }).click();
   await expect(page.getByLabel('Target amount')).toHaveValue('4699');
-  await page.getByRole('button', { name: /Use this route Normal Road/i }).click();
-  await expect(page.getByRole('button', { name: /Current plan Normal Road/i })).toBeVisible();
-  await expect.poll(() => page.evaluate(() => JSON.parse(window.localStorage.getItem('lifecalc.goals') ?? '{}').commuteChoice)).toBe('routeB');
 });
 
 test('a delayed exchange-rate refresh preserves newer trip edits', async ({ page }) => {
@@ -52,10 +50,10 @@ test('a delayed exchange-rate refresh preserves newer trip edits', async ({ page
 });
 
 test('scenarios can be duplicated and linked', async ({ page }) => {
-  await page.goto('/commute');
+  await page.goto('/travel/budget');
   await page.getByRole('button', { name: 'Duplicate' }).click();
-  await expect(page.locator('#Commute-scenario-select option')).toHaveCount(2);
-  await expect(page).toHaveURL(/scenario=commute-/);
+  await expect(page.locator('#Travel-scenario-select option')).toHaveCount(2);
+  await expect(page).toHaveURL(/scenario=travel-/);
 });
 
 test('concurrent tabs preserve independent edits to the same record', async ({ context, page }) => {
@@ -83,7 +81,7 @@ test('mobile navigation remains available above the safe area', async ({ page },
   await page.goto('/');
   const mobileNav = page.getByRole('navigation', { name: 'Mobile workspace navigation' });
   await expect(mobileNav).toBeVisible();
-  await expect(mobileNav.getByRole('link')).toHaveCount(4);
+  await expect(mobileNav.getByRole('link')).toHaveCount(3);
   await page.getByRole('link', { name: 'Travel', exact: true }).click();
   await expect(page).toHaveURL(/\/travel\/budget/);
   await mobileNav.getByRole('button', { name: 'More' }).click();

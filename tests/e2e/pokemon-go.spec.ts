@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
 
 test('quantities persist and the clipboard contains the entire list', async ({ page, context, baseURL }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL });
-  await page.goto('/pokemon-go');
+  await page.goto('/pokemon-go/bag');
   await expect(page.getByRole('heading', { name: 'Item bag', exact: true })).toBeVisible();
   await expect(page.getByText('Count every incubator, including those holding eggs and your unlimited one. Check Pokémon → Eggs → the incubator button.')).toBeAttached();
   const itemCount = POKEMON_GO_ITEM_GROUPS.reduce((count, group) => count + group.items.length, 0);
@@ -75,7 +75,7 @@ test('clipboard denial provides the full selectable text and never claims succes
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
     configurable: true, value: { writeText: async () => { throw new Error('Clipboard denied'); } },
   }));
-  await page.goto('/pokemon-go');
+  await page.goto('/pokemon-go/bag');
   await page.getByLabel('Poké Ball quantity', { exact: true }).fill('87');
   await page.getByRole('button', { name: 'Copy entire list', exact: true }).last().click();
   const fallback = page.getByLabel('Automatic copying is unavailable. Copy the selected text below.');
@@ -88,7 +88,7 @@ test('clipboard denial provides the full selectable text and never claims succes
 
 test('item totals and remaining space update while typing and changing capacity', async ({ page, context, baseURL }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL });
-  await page.goto('/pokemon-go');
+  await page.goto('/pokemon-go/bag');
   const total = page.getByLabel('Total items', { exact: true });
   const left = page.getByLabel('Bag space left', { exact: true });
   const capacity = page.getByLabel('Bag size', { exact: true });
@@ -142,14 +142,14 @@ test('navigation exposes the new section on desktop and mobile', async ({ page }
     await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: /Pokémon GO/ }).click();
   }
   await expect(page).toHaveURL('/pokemon-go');
-  await expect(page).toHaveTitle('Pokémon GO · Item bag — LifeCalc');
+  await expect(page).toHaveTitle('Pokémon GO · Raid & Max timeline — LifeCalc');
   await page.goBack();
-  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Item bag');
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Raid & Max timeline');
 });
 
 test('list fits phone, tablet, collapsed sidebar and desktop widths in both themes', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
-  await page.goto('/pokemon-go');
+  await page.goto('/pokemon-go/bag');
   await page.getByLabel('Bag size', { exact: true }).fill('2000');
   await page.getByLabel('Daily Adventure Incense quantity', { exact: true }).fill('999999999');
   await page.getByLabel('Poké Ball quantity', { exact: true }).fill('999999999');
